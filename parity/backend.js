@@ -1,0 +1,144 @@
+/* BACKEND:START */
+/* Client for the Wren server (server/README.md). Set the server URL in Settings; sign-in is SIWE with a browser
+   wallet; the session token is a bearer token so it also works from a file:// page. Without a server the app stays
+   in its read-only public mode. */
+const BE=(()=>{
+  const ls={get:k=>{try{return localStorage.getItem('wren.'+k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('wren.'+k):localStorage.setItem('wren.'+k,v)}catch(e){}}};
+  const base=()=>(ls.get('api')||'').replace(/\/+$/,'');
+  const tok=()=>ls.get('session');const on=()=>!!(base()&&tok());
+  async function call(path,opts={}){
+    const b=base();if(!b)throw Object.assign(new Error(`No ${N} server set: add its URL in Settings.`),{error:'no_api'});
+    const r=await fetch(b+path,{...opts,headers:{'Content-Type':'application/json',...(tok()?{Authorization:'Bearer '+tok()}:{}),...(opts.headers||{})}});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401&&tok()){signOut(true)}
+    if(!r.ok)throw Object.assign(new Error(j.message||('HTTP '+r.status)),j,{status:r.status});return j;
+  }
+  const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
+  function paintBtn(){$$('.btn-signin').forEach(b=>{if(on()){b.textContent=short(ls.get('addr'));b.title='Signed in. Click to sign out.';b.dataset.be='out'}else{b.textContent='Sign in';b.title='';delete b.dataset.be}})}
+  async function signIn(){
+    if(!base()){toast(`Add your ${N} server URL in Settings first.`);go('settings');return}
+    const eth=window.ethereum;if(!eth){toast('No browser wallet found. Install MetaMask or Coinbase Wallet, then try again.');return}
+    try{
+      const [addr]=await eth.request({method:'eth_requestAccounts'});
+      const {nonce}=await call('/auth/nonce');
+      const dom=location.host||ls.get('siweDomain')||'localhost:5173',uri=location.protocol==='file:'?'http://'+dom:location.origin;
+      const msg=[`${dom} wants you to sign in with your Ethereum account:`,addr,'',`Sign in to ${N}.`,'',`URI: ${uri}`,'Version: 1','Chain ID: 8453',`Nonce: ${nonce}`,`Issued At: ${new Date().toISOString()}`,`Expiration Time: ${new Date(Date.now()+6e5).toISOString()}`].join('\n');
+      const signature=await eth.request({method:'personal_sign',params:[msg,addr]});
+      const r=await call('/auth/verify',{method:'POST',body:JSON.stringify({message:msg,signature})});
+      ls.set('session',r.token);ls.set('addr',r.user.address);paintBtn();toast('Signed in as '+short(r.user.address));rerender();
+    }catch(e){toast('Sign-in failed: '+(e.message||e))}
+  }
+  function signOut(quiet){if(!quiet)call('/auth/logout',{method:'POST'}).catch(()=>{});ls.set('session',null);ls.set('addr',null);paintBtn();if(!quiet)toast('Signed out');rerender()}
+  // sign-in buttons: real flow when a server is set, the explainer modal otherwise
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-signin],.btn-signin');if(!b)return;
+    if(b.dataset.be==='out'){e.preventDefault();e.stopImmediatePropagation();if(confirm('Sign out of '+N+'?'))signOut();return}
+    if(base()){e.preventDefault();e.stopImmediatePropagation();signIn()}
+  },true);
+
+  /* ---------- pages when signed in ---------- */
+  const box=(id,inner)=>`<div class="card be-card" id="${id}">${inner}</div>`;
+  const loading='<div class="lv-skel"></div><div class="lv-skel"></div>';
+  const when=t=>t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const fail=e=>`<div class="note">${I('alert')}<span>${esc(e.message||String(e))}</span></div>`;
+  function pageMemory(){return `<div class="page">${head('Developers','brain','Memory',`Facts your AI clients saved through the ${N} MCP, and the ones you add here. Terminal recalls them when Memory is on.`)}
+    ${box('beMemAdd',`<div class="be-row"><input id="memText" placeholder="Add a fact, e.g. I only trade on Base" maxlength="4000"><input id="memTags" placeholder="tags, comma separated" style="max-width:220px"><button class="btn light" id="memAdd">${I('plus')}Save</button></div>`)}
+    <div class="pa-search" style="margin-top:14px"><span>${I('search')}</span><input id="memQ" placeholder="Search memories"></div><div id="memList" style="margin-top:12px">${loading}</div></div>`}
+  async function fillMemory(){const el=$('#memList');if(!el)return;
+    try{const q=($('#memQ')||{}).value||'';const d=await call('/memory?limit=100'+(q?'&q='+encodeURIComponent(q):''));
+      el.innerHTML=d.items.length?d.items.map(m=>`<div class="card be-item"><div><p>${esc(m.text)}</p><small class="muted">${m.tags.map(t=>'#'+esc(t)).join(' ')} · ${esc(m.source)} · ${when(m.createdAt)}</small></div><button class="iconbtn" data-memdel="${m.id}" title="Delete">${I('trash')}</button></div>`).join('')+`<p class="fine">${d.total} memor${d.total===1?'y':'ies'}</p>`
+        :`<div class="panel empty"><span class="ib">${I('brain')}</span><b>No memories yet</b><p>Add one above, or save from Claude or Cursor with memory_add.</p></div>`}catch(e){el.innerHTML=fail(e)}}
+  let VDOC=null;
+  function pageVault(){return `<div class="page">${head('Developers','vault','Vault','Versioned documents: every save is a new version, and any version can be restored.')}
+    ${box('beVaultNew',`<div class="be-row"><input id="vTitle" placeholder="New document title"><button class="btn light" id="vNew">${I('plus')}Create</button></div>`)}
+    <div class="be-two"><div id="vList">${loading}</div><div id="vDoc"></div></div></div>`}
+  async function fillVault(){const el=$('#vList');if(!el)return;
+    try{const d=await call('/vault?limit=100');el.innerHTML=d.items.length?d.items.map(v=>`<button class="card be-item be-pick ${VDOC===v.id?'on':''}" data-vopen="${v.id}"><div><b>${esc(v.title)}</b><small class="muted">v${v.version} · ${when(v.updatedAt)}</small></div>${I('chevr')}</button>`).join('')
+      :`<div class="panel empty"><span class="ib">${I('vault')}</span><b>Your vault is empty</b><p>Create a document above, or save one from your AI client with vault_save.</p></div>`;if(VDOC)openDoc(VDOC)}catch(e){el.innerHTML=fail(e)}}
+  async function openDoc(id){VDOC=id;const el=$('#vDoc');if(!el)return;el.innerHTML=loading;$$('[data-vopen]').forEach(b=>b.classList.toggle('on',b.dataset.vopen===id));
+    try{const [d,v]=await Promise.all([call('/vault/'+id),call('/vault/'+id+'/versions')]);
+      el.innerHTML=`<div class="card" style="padding:16px"><div class="be-row"><input id="vdTitle" value="${esc(d.title)}"><span class="mtag">v${d.version}</span></div>
+        <textarea id="vdBody" rows="12" class="be-ta">${esc(d.content||'')}</textarea><div class="be-row"><input id="vdNote" placeholder="What changed (optional)"><button class="btn light" id="vdSave" data-v="${d.version}">Save as v${d.version+1}</button><button class="iconbtn" id="vdDel" title="Delete">${I('trash')}</button></div>
+        <div class="eyebrow" style="margin-top:14px">Versions</div>${v.versions.map(x=>`<div class="lv-srcrow"><div><b>v${x.version}</b><small>${esc(x.note||x.title)} · ${esc(x.source||'')}</small></div><span class="mono muted">${when(x.createdAt)}</span>${x.version===v.currentVersion?'<span class="mtag new">current</span>':`<button class="btn ghost sm" data-vrest="${x.version}">Restore</button>`}</div>`).join('')}</div>`;
+    }catch(e){el.innerHTML=fail(e)}}
+  function pageAgentsFleet(){return `${box('beAgNew',`<div class="eyebrow">Spawn an agent</div><div class="be-row" style="margin-top:8px"><input id="agName" placeholder="name, e.g. base-launch-watcher"><input id="agSched" placeholder="schedule (optional), e.g. every 6h" style="max-width:220px"></div><textarea id="agGoal" rows="2" class="be-ta" placeholder="Goal: what should it keep watching or researching?"></textarea><div class="be-row"><span class="fine" style="flex:1">Scheduled runs never move funds.</span><button class="btn light" id="agAdd">${I('bot')}Spawn</button></div>`)}<div id="agList" style="margin-top:12px">${loading}</div>`}
+  async function fillAgents(){const el=$('#agList');if(!el)return;
+    try{const d=await call('/agents');el.innerHTML=d.items.length?d.items.map(a=>`<div class="card be-item" style="display:block"><div class="be-row" style="margin:0"><b style="flex:1">${esc(a.name)}</b><span class="mtag ${a.status==='active'?'new':''}">${a.status}</span>${a.schedule?`<span class="mtag">${I('clock','width:11px;height:11px')} ${esc(a.schedule)}</span>`:''}<button class="btn ghost sm" data-agst="${a.id}" data-s="${a.status==='active'?'paused':'active'}">${a.status==='active'?'Pause':'Resume'}</button><button class="iconbtn" data-agdel="${a.id}">${I('trash')}</button></div>
+        <p class="muted" style="font-size:14px;margin:6px 0">${esc(a.goal||'')}</p><div class="be-row"><input data-agnote="${a.id}" placeholder="Add a note or learning"><button class="btn ghost sm" data-agnoteb="${a.id}">Add note</button></div></div>`).join('')
+      :`<div class="panel empty"><span class="ib">${I('bot')}</span><b>No agents yet</b><p>Spawn one above, or ask Terminal.</p></div>`}catch(e){el.innerHTML=fail(e)}}
+  function serverCard(){return box('beSrv',`<div class="eyebrow">${N} server</div><h3>Connect this app to your server</h3><p class="muted" style="font-size:14px">Run the server from the <span class="mono">server/</span> folder (see its README), then paste its API URL here. Sign-in, Memory, Vault, Agents, API keys, the AI Terminal and the app wallet all go through it.</p>
+    <div class="be-row"><input id="srvUrl" placeholder="https://api.example.com/api  or  http://127.0.0.1:8787/api" value="${esc(base())}"><button class="btn light" id="srvSave">Save</button><button class="btn ghost" id="srvTest">Test</button></div>
+    ${location.protocol==='file:'?`<div class="be-row"><input id="srvDom" placeholder="sign-in domain (one of WREN_SIWE_DOMAINS)" value="${esc(ls.get('siweDomain')||'localhost:5173')}"><span class="fine">Opened as a file: the signed message uses this domain.</span></div>`:''}
+    <p class="fine" id="srvMsg">${base()?(on()?'Signed in as '+short(ls.get('addr')):'Server set. Sign in with your wallet.'):'No server set: the app runs in public read-only mode.'}</p>`)}
+  function keysCard(){return on()?box('beKeys',`<div class="eyebrow">API keys</div><h3>Keys for your MCP client</h3><p class="muted" style="font-size:14px">A key lets the ${N} MCP act as your account (memory, vault, agents). Keys can never sign transactions. Up to 8.</p>
+    <div class="be-row"><input id="keyName" placeholder="name, e.g. laptop cursor"><button class="btn light" id="keyAdd">${I('key')}Create key</button></div><div id="keyNew"></div><div id="keyList">${loading}</div>`):''}
+  async function fillKeys(){const el=$('#keyList');if(!el)return;
+    try{const d=await call('/keys');el.innerHTML=(d.items.length?d.items.map(k=>`<div class="lv-srcrow"><div><b>${esc(k.name||'key')}</b><small class="mono">${esc(k.display||k.prefix+'…'+k.last4)}</small></div><span class="mono muted">${k.lastUsedAt?'used '+when(k.lastUsedAt):'never used'}</span><button class="btn ghost sm" data-keydel="${k.id}">Revoke</button></div>`).join(''):'<p class="muted">No keys yet.</p>')+`<p class="fine">${d.items.length} of ${d.max} keys</p>`}catch(e){el.innerHTML=fail(e)}}
+  function walletCard(){return on()?box('beWal',`<div class="eyebrow">Your app wallet · live</div><div id="walBody">${loading}</div>`):''}
+  async function fillWallet(){const el=$('#walBody');if(!el)return;
+    try{const d=await call('/wallet');el.innerHTML=`<div class="be-wal">${['base','rh','sol'].map(c=>{const b=d.balances.filter(x=>x.chain===c);return `<div class="card" style="padding:14px"><div style="display:flex;gap:8px;align-items:center">${ci(c,18)}<b>${CH[c].n}</b></div><button class="tk-addr mono" data-copy="${esc(d.addresses[c])}" style="margin-top:8px">${short(d.addresses[c])} ${I('copy')}</button>${b.map(x=>`<div class="lv-srcrow"><span>${esc(x.symbol)}</span><b>${x.error?'<span class="muted">unreadable</span>':esc(x.balance)}</b></div>`).join('')}</div>`}).join('')}</div>
+      <p class="fine">Signing is ${d.signingEnabled?`<b>on</b>: limit $${d.limits.perTxUsd}/tx and $${d.limits.dailyUsd}/day ($${(+d.limits.usedTodayUsd||0).toFixed(2)} used today). Every send needs a fresh quote and your confirmation.`:'<b>off</b> on this server (WREN_ENABLE_SIGNING is not set), so nothing can be sent or swapped. Balances are read live.'} Elysium and HyperEVM are read-only.</p>`}catch(e){el.innerHTML=fail(e)}}
+
+  // swap in the real pages when signed in
+  const R0={memory:ROUTES.memory,vault:ROUTES.vault,settings:ROUTES.settings,wallet:ROUTES.wallet,agents:ROUTES.agents};
+  ROUTES.memory=a=>on()?pageMemory():R0.memory(a);
+  ROUTES.vault=a=>on()?pageVault():R0.vault(a);
+  ROUTES.settings=a=>{let h=R0.settings(a);const add=serverCard()+keysCard();const i=h.lastIndexOf('</div>');return h.slice(0,i)+add+h.slice(i)};
+  ROUTES.wallet=a=>{let h=R0.wallet(a);if(!on()||state.wallet==='trade')return h;return h.replace(/<div class="gate">[\s\S]*$/,walletCard()+'</div>')};
+  ROUTES.agents=a=>{let h=R0.agents(a);if(!on()||state.agents!=='fleet')return h;return h.replace(/<div class="gate">[\s\S]*$/,pageAgentsFleet()+'</div>')};
+  function after(base){
+    paintBtn();
+    if(base==='settings'){const s=$('#srvSave');if(s){s.onclick=()=>{const v=$('#srvUrl').value.trim();ls.set('api',v||null);const d=$('#srvDom');if(d)ls.set('siweDomain',d.value.trim()||null);toast(v?'Server saved':'Server cleared');rerender()};
+      $('#srvTest').onclick=async()=>{const m=$('#srvMsg');const v=$('#srvUrl').value.trim().replace(/\/+$/,'');m.textContent='Testing…';try{const r=await fetch(v+'/health');const j=await r.json();m.textContent=r.ok?'Reachable: '+JSON.stringify(j).slice(0,120):'Answered '+r.status}catch(e){m.textContent='Not reachable from this page: '+e.message+' (check the URL, HTTPS and the server’s CORS origin).'}}}
+      fillKeys()}
+    if(!on())return;
+    if(base==='memory'){fillMemory();const q=$('#memQ');let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(fillMemory,300)}}
+    if(base==='vault')fillVault();
+    if(base==='agents'&&state.agents==='fleet')fillAgents();
+    if(base==='wallet'&&state.wallet!=='trade')fillWallet();
+  }
+  document.addEventListener('click',async e=>{const t=e.target;const c=(s)=>t.closest(s);let x;
+    try{
+      if(c('#memAdd')){const text=$('#memText').value.trim();if(!text)return;await call('/memory',{method:'POST',body:JSON.stringify({text,tags:$('#memTags').value.split(',').map(s=>s.trim()).filter(Boolean)})});$('#memText').value='';fillMemory()}
+      else if(x=c('[data-memdel]')){await call('/memory/'+x.dataset.memdel,{method:'DELETE'});fillMemory()}
+      else if(c('#vNew')){const title=$('#vTitle').value.trim();if(!title)return;const d=await call('/vault',{method:'POST',body:JSON.stringify({title,content:''})});VDOC=d.id;fillVault()}
+      else if(x=c('[data-vopen]'))openDoc(x.dataset.vopen);
+      else if(x=c('#vdSave')){await call('/vault/'+VDOC,{method:'PUT',body:JSON.stringify({title:$('#vdTitle').value,content:$('#vdBody').value,note:$('#vdNote').value||undefined,baseVersion:+x.dataset.v})});toast('Saved as a new version');fillVault()}
+      else if(x=c('[data-vrest]')){await call('/vault/'+VDOC+'/restore',{method:'POST',body:JSON.stringify({version:+x.dataset.vrest})});toast('Restored as a new version');fillVault()}
+      else if(c('#vdDel')){if(!confirm('Delete this document and every version?'))return;await call('/vault/'+VDOC,{method:'DELETE'});VDOC=null;$('#vDoc').innerHTML='';fillVault()}
+      else if(c('#agAdd')){const name=$('#agName').value.trim();if(!name)return;await call('/agents',{method:'POST',body:JSON.stringify({name,goal:$('#agGoal').value.trim()||undefined,schedule:$('#agSched').value.trim()||undefined})});ls.set('agent','1');fillAgents()}
+      else if(x=c('[data-agst]')){await call('/agents/'+x.dataset.agst,{method:'PATCH',body:JSON.stringify({status:x.dataset.s})});fillAgents()}
+      else if(x=c('[data-agdel]')){if(!confirm('Delete this agent?'))return;await call('/agents/'+x.dataset.agdel,{method:'DELETE'});fillAgents()}
+      else if(x=c('[data-agnoteb]')){const i=$(`[data-agnote="${x.dataset.agnoteb}"]`);if(!i.value.trim())return;await call(`/agents/${x.dataset.agnoteb}/notes`,{method:'POST',body:JSON.stringify({text:i.value.trim()})});i.value='';toast('Note saved')}
+      else if(c('#keyAdd')){const k=await call('/keys',{method:'POST',body:JSON.stringify({name:$('#keyName').value.trim()||undefined})});ls.set('mcp','1');
+        $('#keyNew').innerHTML=`<div class="note" style="margin:10px 0">${I('key')}<span><b>Copy this key now: it is shown only once.</b><br><span class="mono" style="word-break:break-all">${esc(k.key)}</span> <button class="btn ghost sm" data-copy="${esc(k.key)}">${I('copy')}Copy</button></span></div>`;fillKeys()}
+      else if(x=c('[data-keydel]')){if(!confirm('Revoke this key? Clients using it stop working.'))return;await call('/keys/'+x.dataset.keydel,{method:'DELETE'});fillKeys()}
+    }catch(er){toast(er.message||String(er))}
+  });
+
+  /* ---------- Terminal: real AI over SSE when signed in ---------- */
+  const demoAsk=ask;
+  ask=function(v){
+    if(!on())return demoAsk(v);
+    state.term='chat';if(CUR!=='terminal')CUR='terminal';
+    const hist=state.msgs.filter(m=>m.t&&m.t!=='…').map(m=>({role:m.r==='u'?'user':'assistant',content:m.t})).slice(-40);
+    state.msgs.push({r:'u',t:v},{r:'a',t:'…'});rerender();scrollTo(0,document.body.scrollHeight);
+    const out=state.msgs[state.msgs.length-1];let acc='',tools=[];
+    const paint=()=>{out.t=(tools.length?tools.map(t=>'['+t+']').join(' ')+'\n':'')+(acc||'…');const el=$$('.msg.a').pop();if(el){el.lastElementChild.textContent=out.t}scrollTo(0,document.body.scrollHeight)};
+    (async()=>{
+      try{const r=await fetch(base()+'/terminal/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:JSON.stringify({messages:hist.concat({role:'user',content:v}),chain:chainSel!=='all'?chainSel:undefined,memory:!!state.toggles.memory})});
+        if(!r.ok){const j=await r.json().catch(()=>({}));if(r.status===401)signOut(true);throw new Error(j.message||'HTTP '+r.status)}
+        const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
+        for(;;){const {value,done}=await rd.read();if(done)break;buf+=value;let i;
+          while((i=buf.indexOf('\n\n'))>=0){const ch=buf.slice(0,i);buf=buf.slice(i+2);const ev=(/^event: (.*)$/m.exec(ch)||[])[1];let d=null;try{d=JSON.parse((/^data: (.*)$/m.exec(ch)||[])[1]||'null')}catch(e){}
+            if(ev==='text')acc+=d.text;else if(ev==='tool_use')tools.push('reading '+d.name.replace('_',' ')+(d.input&&d.input.chain?' · '+d.input.chain:''));
+            else if(ev==='refusal')acc+=(acc?'\n\n':'')+d.message;else if(ev==='error')acc+=(acc?'\n\n':'')+'Error: '+d.message;paint()}}
+        if(!acc)acc='(no answer)';paint();
+      }catch(e){acc='Could not reach the AI: '+e.message;paint()}
+    })();
+  };
+  paintBtn();
+  return {after,call,on,signIn,signOut};
+})();
+{const _la2=LIVE.after;LIVE.after=(b,a)=>{_la2(b,a);BE.after(b,a)}}
+/* BACKEND:END */

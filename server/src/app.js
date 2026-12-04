@@ -1,0 +1,104 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
+import { openDb } from './db.js';
+import { createLogger } from './lib/log.js';
+import { HttpError } from './lib/errors.js';
+import { createWalletService } from './services/wallet.js';
+import { createAuthService } from './services/auth.js';
+import { authMiddleware, requireAuth, requireJson } from './middleware.js';
+import { authRoutes } from './routes/auth.js';
+import { dataRoutes } from './routes/data.js';
+import { terminalRoutes } from './routes/terminal.js';
+import { walletRoutes } from './routes/wallet.js';
+
+export const VERSION = '0.1.0';
+
+/**
+ * Build the Express app. `deps` lets tests inject a db and a mocked Anthropic client factory.
+ */
+export function createApp(cfg, deps = {}) {
+  const log = deps.log || createLogger(cfg.logLevel);
+  const db = deps.db || openDb(cfg.dbPath);
+  const wallet = createWalletService({ db, cfg, log });
+  const auth = createAuthService({ db, cfg, wallet, log });
+
+  const app = express();
+  app.disable('x-powered-by');
+  if (cfg.trustProxy) app.set('trust proxy', /^\d+$/.test(String(cfg.trustProxy)) ? Number(cfg.trustProxy) : cfg.trustProxy);
+
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+  }));
+  app.use(cors({
+    origin(origin, cb) {
+      if (!origin) return cb(null, false);
+      if (origin === 'null') return cb(null, cfg.allowNullOrigin);
+      cb(null, cfg.frontendOrigins.includes(origin));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 600,
+  }));
+
+  // request log (no query strings, no headers, no bodies)
+  app.use((req, res, next) => {
+    const t0 = process.hrtime.bigint();
+    res.on('finish', () => log.info('http', { method: req.method, path: req.originalUrl.split('?')[0], status: res.statusCode, ms: Number((process.hrtime.bigint() - t0) / 1000000n), userId: req.auth?.userId }));
+    next();
+  });
+
+  app.use(requireJson);
+  app.use(express.json({ limit: '2mb' }));
+  app.use(cookieParser());
+
+  const mkLimiter = (perMin, name) => rateLimit({
+    windowMs: 60_000, limit: perMin, standardHeaders: 'draft-8', legacyHeaders: false,
+    keyGenerator: (req) => (req.auth?.userId ? `u:${req.auth.userId}` : `ip:${ipKeyGenerator(req.ip || '')}`),
+    handler: (_req, res) => res.status(429).json({ error: 'rate_limited', message: `too many ${name} requests; slow down` }),
+  });
+  const limiters = {
+    general: mkLimiter(cfg.rateLimit.generalPerMin, 'API'),
+    auth: mkLimiter(cfg.rateLimit.authPerMin, 'auth'),
+    chat: mkLimiter(cfg.rateLimit.chatPerMin, 'chat'),
+    wallet: mkLimiter(cfg.rateLimit.walletPerMin, 'wallet'),
+  };
+
+  const api = express.Router();
+  api.get('/health', (_req, res) => res.json({
+    ok: true, version: VERSION, time: new Date().toISOString(),
+    ai: { configured: !!cfg.anthropicApiKey, model: cfg.model }, signingEnabled: cfg.enableSigning,
+  }));
+  api.use(authMiddleware({ auth, cfg }));
+  api.use(limiters.general);
+  api.use(authRoutes({ auth, wallet, cfg, limiter: limiters.auth }));
+  api.use(requireAuth);
+  api.use(dataRoutes({ db, cfg }));
+  api.use(terminalRoutes({ db, cfg, log, anthropicFactory: deps.anthropicFactory, limiter: limiters.chat }));
+  api.use(walletRoutes({ wallet, cfg, limiter: limiters.wallet }));
+  app.use('/api', api);
+
+  app.use((_req, _res, next) => next(new HttpError(404, 'not_found', 'no such endpoint')));
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, _next) => {
+    let status = err.status || err.statusCode || 500;
+    let code = err.code || 'internal';
+    let message = err.message;
+    if (err.type === 'entity.parse.failed') { status = 400; code = 'bad_json'; message = 'request body is not valid JSON'; }
+    else if (err.type === 'entity.too.large') { status = 413; code = 'too_large'; message = 'request body too large'; }
+    else if (!(err instanceof HttpError) && status >= 500) {
+      log.error('unhandled', { path: req.path, error: err.message, stack: cfg.production ? undefined : err.stack });
+      message = 'internal server error';
+      code = 'internal';
+    }
+    if (typeof code !== 'string') code = 'error';
+    if (res.headersSent) return res.end();
+    res.status(status).json({ error: code, message, ...(err.extra || {}) });
+  });
+
+  return { app, db, log, wallet, auth };
+}

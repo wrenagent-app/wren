@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in the app, the docs or the server does not work as described.
+labels: [bug]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [App (app.html), Landing (index.html), Docs (docs.html), Server (server/), Build scripts]
+    validations:
+      required: true
+  - type: input
+    id: route
+    attributes:
+      label: Page or endpoint
+      placeholder: "#/token/base/0x... or POST /api/vault"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open ...\n2. Click ...\n3. See ..."
+  - type: input
+    id: env
+    attributes:
+      label: Browser / Node version
+  - type: checkboxes
+    id: secrets
+    attributes:
+      label: Before posting
+      options:
+        - label: I removed private keys, API keys, session tokens and wallet seeds from everything above.
+          required: true

@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to this project are listed here.
+
+## [Unreleased]
+
+### Added
+- **Home** page with a self-ticking "Get started" checklist and live market movers (Token Radar, Stocks, Crypto, Solana).
+- **Markets** page with live token search by name or contract address across Elysium, Base, Robinhood Chain, Solana and HyperEVM.
+- **Developers** hub, and new navigation: Home, Terminal, Markets, Agents, Wallet, Developers, Account, Docs.
+- **All chains** overview with a KPI strip and per-chain cards: status, block, gas, sources and top tokens by 24h volume.
+- **Launchpad filter** and holder counts on chain market boards.
+- **Token Radar:** risk score, "Risk (highest first)" sort, and New / Graduating flags.
+- **Real-time swaps on Base and Robinhood Chain**, read from pool logs on the chain RPC every 2.5 s. Covers Uniswap V2/V3/V4, Aerodrome and Pons V2 pools.
+- **Honeypot screening on Elysium and HyperEVM:** Montra template bytecode check, plus a holder-to-pool transfer simulation.
+- **Documentation site** (`docs.html`), 28 pages, linked from the landing page and the app.
+- **Server** (`server/`):
+  - Wallet sign-in (SIWE), Memory, versioned Vault, Agents and API keys.
+  - Terminal chat over SSE with read-only market tools.
+  - Custodial wallet with signing off by default.
+- **Single-file mode:** `index.html` carries the app and the docs and switches between them without reloading.
+- CI for server tests and build consistency, and a GitHub Pages deploy workflow.
+
+### Fixed
+- pump.fun images fall back across IPFS gateways when one fails.
+- Token pages no longer crash when a token has no symbol yet.
+
+## Earlier work
+
+- Live newest tokens from Montra (Elysium), Bankr and Clanker (Base), Pons (Robinhood Chain) and pump.fun (Solana).
+- Token pages with live candles and buys and sells.
+- Pons Advisor token and wallet checks.
+- Honeypot filtering on every live list.
