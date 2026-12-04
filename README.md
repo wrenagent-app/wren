@@ -10,6 +10,7 @@
 <p align="center">
   <a href="https://github.com/wrenagent-app/wren/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/wrenagent-app/wren/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://x.com/wrenagentapp"><img alt="X" src="https://img.shields.io/badge/X-%40wrenagentapp-111111?style=flat-square&logo=x"></a>
+  <a href="https://github.com/wrenagent-app/wren/releases"><img alt="Release" src="https://img.shields.io/github/v/release/wrenagent-app/wren?style=flat-square&color=c9a25c"></a>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-c9a25c?style=flat-square">
   <img alt="Chains" src="https://img.shields.io/badge/chains-5-c9a25c?style=flat-square">
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-single%20HTML%20file-8a6a3a?style=flat-square">
@@ -481,12 +482,14 @@ cd server && npm test
 
 ## Roadmap
 
-- [ ] Send and swap forms in the app, with quote preview and confirmation
-- [ ] Scheduled agent runner (read-only tools, never moves funds)
-- [ ] Sell-tax measurement in the Elysium simulation
-- [ ] Publish the Wren MCP package
-- [ ] Swap support on Robinhood Chain once a keyless aggregator covers it
-- [ ] Billing and API Market backed by the server
+Each item is tracked as an issue. Comments and pull requests are welcome.
+
+- [ ] Send and swap forms in the app, with quote preview and confirmation ([#2](https://github.com/wrenagent-app/wren/issues/2))
+- [ ] Scheduled agent runner, read-only tools that never move funds ([#3](https://github.com/wrenagent-app/wren/issues/3))
+- [ ] Sell-tax measurement in the Elysium simulation ([#4](https://github.com/wrenagent-app/wren/issues/4))
+- [ ] Publish the Wren MCP package ([#5](https://github.com/wrenagent-app/wren/issues/5))
+- [ ] Swap support on Robinhood Chain once a keyless aggregator covers it ([#6](https://github.com/wrenagent-app/wren/issues/6))
+- [ ] Billing and API Market backed by the server ([#7](https://github.com/wrenagent-app/wren/issues/7))
 
 ## Contributing
 

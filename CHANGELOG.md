@@ -4,6 +4,11 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Changed
+- CI actions moved to their Node 24 versions; Dependabot checks actions and server dependencies weekly.
+
+## [0.1.0] - 2026-12-04
+
 ### Added
 - **Home** page with a self-ticking "Get started" checklist and live market movers (Token Radar, Stocks, Crypto, Solana).
 - **Markets** page with live token search by name or contract address across Elysium, Base, Robinhood Chain, Solana and HyperEVM.
@@ -31,3 +36,6 @@ All notable changes to this project are listed here.
 - Token pages with live candles and buys and sells.
 - Pons Advisor token and wallet checks.
 - Honeypot filtering on every live list.
+
+[Unreleased]: https://github.com/wrenagent-app/wren/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/wrenagent-app/wren/releases/tag/v0.1.0
