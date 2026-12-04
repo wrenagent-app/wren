@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/wrenagent-app/wren/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/wrenagent-app/wren/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://x.com/wrenagentapp"><img alt="X" src="https://img.shields.io/badge/X-%40wrenagentapp-111111?style=flat-square&logo=x"></a>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-c9a25c?style=flat-square">
   <img alt="Chains" src="https://img.shields.io/badge/chains-5-c9a25c?style=flat-square">
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-single%20HTML%20file-8a6a3a?style=flat-square">
