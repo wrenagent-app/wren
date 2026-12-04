@@ -906,7 +906,7 @@ function pageConnect(){
   </div>${TRUST}
   <div class="card trust"><div class="eyebrow">Shared with this app</div><h3>What is shared</h3><div class="trust-grid">
    ${[['brain','Memory','Facts saved with memory_add from Claude Code, Cursor or any connected client show up on the Memory page.','memory'],['vault','Vault','Documents saved with vault_save, with every version, show up on the Vault page. Agents you spawn in Terminal are stored there too.','vault'],['msg','Terminal','With the Memory toggle on, Terminal recalls your saved memories each turn, and it can resume your agents. Saving memories and writing vault entries happens through the MCP.','terminal']].map(([ic,b,p,r])=>`<div class="tw"><div class="h"><span class="ib">${I(ic)}</span><b>${b}</b></div><p>${p}</p><a class="btn ghost" href="#/${r}">Open ${b}</a></div>`).join('')}
-  </div><p class="muted" style="font-size:13px;margin-top:14px">Full guide at <a href="docs.html#/clients">docs.wrenagentic.com</a>. If you switch the MCP's memory or vault to local mode, that data stays on your machine and will not show up here.</p></div></div>`;
+  </div><p class="muted" style="font-size:13px;margin-top:14px">Full guide at <a href="docs.html#/clients">wrenagent.app/docs</a>. If you switch the MCP's memory or vault to local mode, that data stays on your machine and will not show up here.</p></div></div>`;
 }
 function pageSettings(){
   const dark=document.documentElement.classList.contains('dark');
