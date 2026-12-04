@@ -8,6 +8,8 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/wrenagent-app/wren/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/wrenagent-app/wren/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-c9a25c?style=flat-square">
   <img alt="Chains" src="https://img.shields.io/badge/chains-5-c9a25c?style=flat-square">
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-single%20HTML%20file-8a6a3a?style=flat-square">
   <img alt="Node" src="https://img.shields.io/badge/server-Node%2022-5f7f4f?style=flat-square">
@@ -44,6 +46,7 @@ The whole frontend is **plain HTML with no build tooling and no framework**. `in
 - [Contributing](#contributing)
 - [Security](#security)
 - [Disclaimer](#disclaimer)
+- [License](#license)
 
 ## Highlights
 
@@ -495,3 +498,7 @@ Please report vulnerabilities privately through GitHub's **Report a vulnerabilit
 ## Disclaimer
 
 Wren is research software. Nothing in it is financial advice. Newly launched tokens are extremely risky: a token that passes every check can still lose all of its value. The honeypot screen and the risk score reduce risk; they do not remove it. If you run the server with signing enabled, you hold other people's keys: check the legal obligations where you operate first.
+
+## License
+
+Released under the [MIT License](LICENSE).
