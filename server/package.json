@@ -10,7 +10,7 @@
   "private": true,
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@solana/web3.js": "^1.99.0",
+    "@solana/web3.js": "^3.2.1",
     "better-sqlite3": "^13.2.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
