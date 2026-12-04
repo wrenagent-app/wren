@@ -28,7 +28,7 @@ jobs:
           cp index.html app.html docs.html _site/
           cp brand/*.png brand/*.svg _site/brand/
           touch _site/.nojekyll
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
