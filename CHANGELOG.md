@@ -4,6 +4,9 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Changed
+- The contract address shows "Soon" instead of the zero address until the token launches (landing CA pill and the two token cards on Stake), with no copy button. The placeholder stays in the config; setting the real address shows it again.
+
 ### Fixed
 - Browser Back (and the phone back gesture) now returns to the previous page in the app, at the same scroll position. Before, every page change replaced the history entry, so Back left the app.
 - Long install commands no longer push the copy button out of view on phones.

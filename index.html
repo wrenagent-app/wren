@@ -731,7 +731,9 @@ $$('[data-ver]').forEach(e => e.textContent = 'v' + V);
 $$('[data-ver-plain]').forEach(e => e.textContent = 'v' + V);
 $$('[data-pkg]').forEach(e => e.textContent = P);
 $$('[data-install]').forEach(e => e.textContent = INSTALL);
-$('#caText').textContent = CONFIG.contractAddress;
+// until the token launches the config holds the zero address: show "Soon" and hide the copy button
+if (/^0x0{40}$/i.test(CONFIG.contractAddress)) { $('#caText').textContent = 'Soon'; const cb = $('#caText').nextElementSibling; if (cb) cb.style.display = 'none'; }
+else $('#caText').textContent = CONFIG.contractAddress;
 $('#year').textContent = new Date().getFullYear();
 $$('[data-link]').forEach(a => { const u = CONFIG.links[a.dataset.link]; if (u) { a.href = u; if (/^https?:/.test(u)) { a.target = '_blank'; a.rel = 'noopener'; } } });
 $$('[data-icon]').forEach(e => e.innerHTML = svg(e.dataset.icon));
