@@ -1,0 +1,52 @@
+{
+  "name": "@wrenagent/mcp",
+  "version": "0.1.0",
+  "description": "Wren MCP server: live onchain market data, honeypot checks, and your Wren memory, vault and agents in Claude, Cursor and any MCP client.",
+  "type": "module",
+  "bin": {
+    "wren": "bin/wren.js",
+    "wren-mcp": "bin/wren-mcp.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "cursor",
+    "crypto",
+    "onchain",
+    "base",
+    "solana",
+    "robinhood-chain",
+    "honeypot"
+  ],
+  "homepage": "https://wrenagent.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wrenagent-app/wren.git",
+    "directory": "mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/wrenagent-app/wren/issues"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

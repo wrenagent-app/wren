@@ -5,6 +5,7 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- `@wrenagent/mcp` 0.1.0 in `mcp/`: an MCP server with live market data, a honeypot check, and memory, vault and agent tools backed by the Wren server. Includes `wren install`, `wren login` and a publish workflow.
 - The site is live at [wrenagent.app](https://wrenagent.app). App, docs and API examples link to the new domain.
 - Sign in with Privy: email or any browser wallet. Without a server, the Wallet page shows the connected address and its live balances.
 - Link previews: Open Graph and X card tags with a 1200×630 preview image, plus robots.txt and sitemap.xml.
