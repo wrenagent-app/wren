@@ -15,3 +15,9 @@ updates:
       # v2+ of @solana/web3.js is a full rewrite with a different API; moving to it is a planned migration, not a routine bump
       - dependency-name: "@solana/web3.js"
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: npm
+    directory: /mcp
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies]

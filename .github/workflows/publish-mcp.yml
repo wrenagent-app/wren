@@ -1,0 +1,45 @@
+name: Publish MCP package
+
+# Publishes mcp/ to npm as @wrenagent/mcp with provenance.
+# Run it from the Actions tab, or push a tag named mcp-v<version> (for example mcp-v0.1.0).
+# Needs the repository secret NPM_TOKEN: an npm granular access token with read and write access to @wrenagent.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['mcp-v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+        working-directory: server
+      - run: npm ci
+        working-directory: mcp
+      - run: npm test
+        working-directory: mcp
+      - name: Tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/')
+        working-directory: mcp
+        run: test "mcp-v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - name: Skip if this version is already on npm
+        id: seen
+        working-directory: mcp
+        run: |
+          v=$(node -p "require('./package.json').name+'@'+require('./package.json').version")
+          if npm view "$v" version >/dev/null 2>&1; then echo "published=true" >> "$GITHUB_OUTPUT"; echo "$v is already on npm"; fi
+      - if: steps.seen.outputs.published != 'true'
+        run: npm publish --provenance --access public
+        working-directory: mcp
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
