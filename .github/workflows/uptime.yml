@@ -1,0 +1,74 @@
+name: Uptime
+
+# Checks the live site and API every hour. If a check fails twice in a row
+# (a minute apart), it opens an issue labelled "uptime", or comments on the open
+# one. When everything answers again, it closes that issue. GitHub emails the
+# repository watchers about new issues and comments.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check site and API
+        id: probe
+        shell: bash
+        run: |
+          check() {
+            local out=""
+            curl -fsS -m 20 -o /dev/null https://wrenagent.app/ || out+="- https://wrenagent.app/ did not answer with 2xx"$'\n'
+            local h
+            if h=$(curl -fsS -m 20 https://api.wrenagent.app/api/health); then
+              echo "$h" | grep -q '"ok":true' || out+="- /api/health answered without \"ok\":true: ${h:0:200}"$'\n'
+            else
+              out+="- https://api.wrenagent.app/api/health did not answer with 2xx"$'\n'
+            fi
+            printf '%s' "$out"
+          }
+          fail=$(check)
+          if [ -n "$fail" ]; then sleep 60; fail=$(check); fi
+          if [ -n "$fail" ]; then
+            echo "down=true" >> "$GITHUB_OUTPUT"
+            { echo 'report<<EOF'; echo "$fail"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
+            echo "::warning::Down:"; echo "$fail"
+          else
+            echo "down=false" >> "$GITHUB_OUTPUT"; echo "Site and API are up."
+          fi
+
+      - name: Open or update the uptime issue
+        if: steps.probe.outputs.down == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPORT: ${{ steps.probe.outputs.report }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create uptime --color B60205 --description "Live site or API is down" 2>/dev/null || true
+          n=$(gh issue list --label uptime --state open --json number --jq '.[0].number')
+          body=$(printf 'Checked at %s UTC.\n\n%s\n[Run log](%s)' "$(date -u '+%Y-%m-%d %H:%M')" "$REPORT" "$RUN_URL")
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"
+          else gh issue create --title "Wren is down" --label uptime --body "$body"; fi
+          exit 1
+
+      - name: Close the uptime issue when back up
+        if: steps.probe.outputs.down == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for n in $(gh issue list --label uptime --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Back up at $(date -u '+%Y-%m-%d %H:%M') UTC."
+          done
