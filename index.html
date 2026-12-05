@@ -1538,8 +1538,8 @@ const tabs=(id,list,on,cls='')=>`<div class="tabs ${cls}" id="${id}" style="marg
 const TRUST=`<div class="card trust"><div class="eyebrow">Who holds the keys</div><h3>Three wallets, three different trust models</h3><p>Check this before you fund anything: it decides who can sign.</p>
  <div class="trust-grid">
   <div class="tw"><div class="h"><span class="ib">${I('key')}</span><div><div class="eyebrow">Custodial</div><b>App wallet</b></div></div><p>${N}’s server holds an encrypted key for you and signs the swaps, sends and launches you start in the app. Base and Robinhood Chain share one address; Solana has its own. The key is never sent to your browser.</p><div class="chips">${cbadge('base')}${cbadge('rh')}${cbadge('sol')}</div></div>
-  <div class="tw"><div class="h"><span class="ib">${I('term')}</span><div><div class="eyebrow">Local</div><b>MCP wallet</b></div></div><p>Created by the ${N} MCP on your own machine (~/.${CFG.bin}/wallet.json). ${N} never holds it. Spending is default-deny: nothing leaves it until you switch spending on in the MCP’s environment, and per-call and daily caps plus a kill-switch still apply.</p></div>
-  <div class="tw"><div class="h"><span class="ib">${I('eye')}</span><div><div class="eyebrow">Read-only</div><b>Elysium</b></div></div><p>Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. Execution (buy, sell, launch, bridge) goes through the MCP wallet. The published MCP ${CFG.ver} has no wallet: its Elysium tools are read-only.</p><div class="chips">${cbadge('ely')}</div></div>
+  <div class="tw"><div class="h"><span class="ib">${I('term')}</span><div><div class="eyebrow">Read-only</div><b>MCP server</b></div></div><p>The ${N} MCP server (${CFG.pkg}) holds no wallet and has no tool that signs or sends. It reads markets, runs honeypot checks and works with your memory, vault and agents.</p></div>
+  <div class="tw"><div class="h"><span class="ib">${I('eye')}</span><div><div class="eyebrow">Read-only</div><b>Elysium</b></div></div><p>Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. To trade, use Montra directly. The MCP reads Elysium markets but cannot trade.</p><div class="chips">${cbadge('ely')}</div></div>
  </div></div>`;
 
 /* ---------- pages ---------- */
@@ -1557,7 +1557,7 @@ function pageTerminal(){
 }
 function chatView(){
   const row=(t,kind)=>`<button data-ask="${esc(t)}"><span>${esc(t)}</span><span class="rk">${kind==='YOU APPROVE'?I('shield'):I('eye')}${kind}</span></button>`;
-  const cards=['ely','base','rh','sol'].map(k=>`<div class="cc ${CH[k].cls}">${cbadge(k)}${k==='ely'?'<div class="hint">Spending happens through your local MCP wallet, which is default-deny.</div>':''}
+  const cards=['ely','base','rh','sol'].map(k=>`<div class="cc ${CH[k].cls}">${cbadge(k)}${k==='ely'?'<div class="hint">Read-only here. Trade on Montra.</div>':''}
     ${SUG_CHAIN[k].map(s=>Array.isArray(s)?row(s[0],s[1]):row(s,'READ')).join('')}</div>`).join('');
   const intro=`<div class="bigicon">${LOGO_W}</div><h1>${N} here. What do you need?</h1><p class="sub">Onchain AI. Signals, trades, DeFi, and market insights — all in one terminal.</p>
    <div class="lbl">FOR YOU</div><button class="sug" data-ask="What can you do?">${I('sparkles')}What can you do?</button><button class="sug" data-ask="Set up a recurring buy">${I('sparkles')}Set up a recurring buy</button>
@@ -1588,8 +1588,8 @@ function buildView(){
    ${tabs('buildTabs',[['create','Create','sparkles'],['gallery','Gallery','globe']],state.build)}${state.build==='create'?create:gallery}</div>`;
 }
 const TPL=[
- ['Elysium launch watcher','Follows Montra launches on Elysium that are close to graduating and logs how each one moves.',['ely'],['elysium_tokens','elysium_token','elysium_status'],'Read-only. It reports on launches; it cannot buy or sell. On Elysium the app has no wallet: spending goes through the MCP wallet on your machine, which is default-deny.','elysium-launch-watcher','Every 6h suggested'],
- ['Elysium new-launch scout','Scans the newest Montra launches on Elysium and flags concentrated or empty-looking ones.',['ely'],['elysium_status','elysium_tokens','elysium_token'],'Read-only, and holder concentration is a signal, not a safety verdict. Spending on Elysium goes through the MCP wallet (local, default-deny), never the app.','elysium-new-launch-scout','Every 12h suggested'],
+ ['Elysium launch watcher','Follows Montra launches on Elysium that are close to graduating and logs how each one moves.',['ely'],['elysium_tokens','elysium_token','elysium_status'],'Read-only. It reports on launches; it cannot buy or sell. Wren holds no Elysium wallet, so nothing here can spend.','elysium-launch-watcher','Every 6h suggested'],
+ ['Elysium new-launch scout','Scans the newest Montra launches on Elysium and flags concentrated or empty-looking ones.',['ely'],['elysium_status','elysium_tokens','elysium_token'],'Read-only, and holder concentration is a signal, not a safety verdict. Wren holds no Elysium wallet.','elysium-new-launch-scout','Every 12h suggested'],
  ['Base protocol tracker','Tracks news and token moves for protocols on Base and writes a short change log.',['base'],['web_search','get_token_data','compare_tokens','get_market_data'],`${N} has no Base protocol-specific tool: this agent works from web search and token data. Name the protocols or addresses you care about in Terminal before sending. Scheduled runs never trade, even though your Base wallet is custodial.`,'base-protocol-tracker','Every 12h suggested'],
  ['Robinhood Chain stocks watcher','Watches the tokenized stocks on Robinhood Chain and logs the biggest movers and liquidity changes.',['rh'],['get_rh_chain','get_token_data','compare_tokens'],'get_rh_chain shows a sample of tokenized stocks, not every listing. Scheduled runs never trade, even though your Robinhood Chain wallet is custodial.','robinhood-stocks-watcher','Every 6h suggested'],
  ['Solana launch monitor','Notes Solana tokens that reach real volume and liquidity, and searches the web for new launches.',['sol'],['get_top_solana_tokens','web_search'],'There is no tool that lists brand-new Solana mints: this agent sees tokens once they clear the volume and liquidity filter, and finds earlier ones only through web search. Scheduled runs never trade, even though your Solana wallet is custodial.','solana-launch-monitor','Every 6h suggested'],
@@ -1642,18 +1642,18 @@ function pageChains(){
   const cols=['ely','base','rh','sol'];
   const rows=[['App wallet',['n:None','y:Custodial (server-held key)','y:Custodial (server-held key)','y:Custodial (server-held key)']],
    ['Trade in the app',['n:No','y:Signed by the app wallet','y:Signed by the app wallet','y:Signed by the app wallet']],
-   ['Launch in the app',['n:No, via the MCP','n:No, via the MCP','n:No, via the MCP','n:No, via the MCP']],
-   ['Market data and read tools',['y:Yes','y:Yes','y:Yes','y:Yes']],['MCP tools',['y:Yes, local MCP wallet','y:Yes, local MCP wallet','y:Yes, local MCP wallet','y:Yes, local MCP wallet']],
+   ['Launch in the app',['n:No','n:No','n:No','n:No']],
+   ['Market data and read tools',['y:Yes','y:Yes','y:Yes','y:Yes']],['MCP tools',['y:Read-only','y:Read-only','y:Read-only','y:Read-only']],
    ['Native token',['HYPE','ETH','ETH','SOL']],['Chain ID',['99901','8453','4663','n/a (not EVM)']],
    ['Live status in the app',cols.map(k=>`<span class="lv-pill" data-chst="${k}"><i></i>Connecting…</span><div class="mono muted" style="font-size:12px;margin-top:6px" data-chblk="${k}">${k==='sol'?'Slot':'Block'} —</div>`)],
    ['Newest launch',cols.map(k=>`<span class="mono" data-chlp="${k}" style="display:inline-flex;gap:6px;align-items:center">—</span><div class="mono muted" style="font-size:11px;margin-top:4px" data-chlps="${k}">loading…</div>`)]];
   const cell=v=>v.startsWith('y:')?`<span class="yes">${v.slice(2)}</span>`:v.startsWith('n:')?`<span class="no">${v.slice(2)}</span>`:v;
-  const cards=[['ely','Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here.','Spending happens through your local MCP wallet, which is default-deny.'],
-   ['base','Custodial in the app: the server holds an encrypted key and signs your trades on Base.',`The ${N} MCP also exposes Base tools.`],
-   ['rh','Custodial in the app: the server holds an encrypted key and signs your trades on Robinhood Chain.',`The ${N} MCP also exposes Robinhood Chain tools.`],
-   ['sol','Custodial in the app: swaps and sends are signed by the server-held encrypted key. The MCP wallet on Solana is a separate local wallet.','The MCP signs with a local Solana wallet on your machine.']];
+  const cards=[['ely','Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here.','Trade on Montra. The MCP reads Elysium markets only.'],
+   ['base','Custodial in the app: the server holds an encrypted key and signs your trades on Base.','The MCP reads Base markets and runs honeypot checks. It cannot trade.'],
+   ['rh','Custodial in the app: the server holds an encrypted key and signs your trades on Robinhood Chain.','The MCP reads Robinhood Chain markets and runs honeypot checks. It cannot trade.'],
+   ['sol','Custodial in the app: swaps and sends are signed by the server-held encrypted key.','The MCP reads Solana markets and runs honeypot checks. It cannot trade.']];
   const bc={ely:'#3ea37a',base:'#3b6cff',rh:'#c6f432',sol:'#9945ff'};
-  return `<div class="page">${head('Chains','layers',`Chains ${N} works on`,'What the app and the MCP can do on each chain, stated plainly. The app wallet is custodial (the server holds an encrypted key); the MCP wallet is local. Elysium is read-only in the app: spending there goes through the MCP wallet, which is default-deny.')}
+  return `<div class="page">${head('Chains','layers',`Chains ${N} works on`,'What the app and the MCP can do on each chain, stated plainly. The app wallet is custodial (the server holds an encrypted key). The MCP holds no wallet and is read-only on every chain. Elysium is read-only in the app.')}
   <div class="tbl-wrap"><table class="capt"><thead><tr><th>CAPABILITY</th>${cols.map(k=>`<th><span style="display:inline-flex;gap:8px;align-items:center">${ci(k,16)}${CH[k].n.toUpperCase()}</span></th>`).join('')}</tr></thead>
   <tbody>${rows.map(([l,v])=>`<tr><td>${l}</td>${v.map(x=>`<td>${cell(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <div class="chain-grid">${cards.map(([k,d,s])=>`<div class="card chain-card" style="border-left-color:${bc[k]}"><h3>${ci(k)}${CH[k].n}</h3><p>${d}</p><div class="chips"><span class="badge c-${CH[k].cls}">${ci(k,16)}${CH[k].s}<span class="k">${kicon(CH[k].k)}${CH[k].k}</span></span></div><p style="margin-bottom:0">${s}</p>
@@ -1695,7 +1695,7 @@ function tradeBody(){
 function pageWallet(sub){
   if(sub)state.wallet='trade';
   const titles={wallet:['Wallet',`Your custodial app wallet on Base, Robinhood Chain and Solana. ${N}’s server holds the encrypted key and signs the sends and swaps you start here. Elysium is read-only in the app.`],
-   trade:['Trade',`Browse live markets on Elysium, Base, Robinhood Chain, Solana and HyperEVM. Swaps and positions on Base, Robinhood Chain and Solana are signed by your custodial app wallet. Elysium and HyperEVM are read-only here; Elysium execution goes through the ${N} MCP’s local wallet.`],
+   trade:['Trade',`Browse live markets on Elysium, Base, Robinhood Chain, Solana and HyperEVM. Swaps and positions on Base, Robinhood Chain and Solana are signed by your custodial app wallet. Elysium and HyperEVM are read-only here; Trade Elysium tokens on Montra.`],
    approvals:['Approvals','Token allowances on your custodial wallet (Base and Robinhood Chain). A revoke is signed by the server-held key and costs only network gas.']};
   const [t,d]=titles[state.wallet];
   let body='';
@@ -1717,7 +1717,7 @@ function pageWallet(sub){
 }
 function pageSimple(ic,eb,title,desc,gIc,gT,gD,extra=''){return `<div class="page">${eb?head(eb,ic,title,desc):''}${extra}${gate(gIc,gT,gD)}</div>`}
 const SKILLS=[['Token Screener','Research','Filter and rank tokens on Robinhood Chain by volume, liquidity, price change, and market cap. Quickly find trending tokens, high-liquidity pairs, or movers before making a trade.','v1.0.0',4],
- [`${N} MCP`,'Developer',`The runtime layer for Agentic AI — MCP tools for persistent memory, versioned vault storage, autonomous scheduled agents, deep research, DeFi execution, and ${N} Terminal tool calling. Works in Claude Code, Cursor, Windsurf, and any MCP-compatible client.`,'v'+CFG.ver,3],
+ [`${N} MCP`,'Developer',`MCP tools for live market data, honeypot checks, persistent memory, versioned vault storage and agent records. No tool moves funds. Works in Claude Code, Cursor, Windsurf, and any MCP-compatible client.`,'v'+CFG.ver,3],
  ['Price Alert','Monitoring','Get notified when a token on Robinhood Chain hits your target price. Set above/below thresholds and the agent monitors via DexScreener/CoinGecko and pings you in the Terminal when triggered.','v1.0.0',2],
  ['Auto DCA','Automation',`Dollar-cost average into any token on Robinhood Chain. Set a token, amount per buy, and interval — the agent schedules recurring swaps via the ${N} custodial wallet and tracks cumulative cost basis.`,'v1.0.0',2],
  ['Gas Tracker','Monitoring','Monitor Robinhood Chain gas prices and get notified on spikes or drops. Set thresholds and the agent watches the RH Chain RPC for gas price changes, alerting you to optimize transaction timing.','v1.0.0',1],
@@ -1802,7 +1802,7 @@ function pageStake(){
    <div class="trust-grid two">${rules.map(([b,p])=>`<div class="tw"><b>${b}</b><p style="margin-bottom:0">${p}</p></div>`).join('')}</div></div>
   <div class="trust-grid two">
    <div class="card stepc"><div class="eyebrow">Staking token</div><h3>${N.toUpperCase()} on Robinhood Chain</h3><p class="muted" style="font-size:13px">The ERC-20 this program stakes. Stakes, unstakes and claims are signed by your custodial app wallet; the server holds the encrypted key.</p><div style="margin:12px 0">${cbadge('rh')}</div><div class="cmd"><span class="t">${CFG.stakeToken}</span><button data-copy="${CFG.stakeToken}">${I('copy')}</button></div><p class="mono muted" style="font-size:11px">ERC-20 · 18 decimals · chain 4663 · App wallet balance n/a</p></div>
-   <div class="card stepc"><div class="eyebrow">Not the staking token</div><h3>Official $${N.toUpperCase()} (Elysium)</h3><p class="muted" style="font-size:13px">The official $${N.toUpperCase()} contract. It cannot be staked here: the app reads Elysium only, and spending it goes through your local MCP wallet.</p><div style="margin:12px 0">${cbadge('ely')}</div><div class="cmd"><span class="t">${CFG.officialToken}</span><button data-copy="${CFG.officialToken}">${I('copy')}</button></div><p class="mono muted" style="font-size:11px">ERC-20 · 18 decimals · chain 99901 · Market price n/a</p></div></div>
+   <div class="card stepc"><div class="eyebrow">Not the staking token</div><h3>Official $${N.toUpperCase()} (Elysium)</h3><p class="muted" style="font-size:13px">The official $${N.toUpperCase()} contract. It cannot be staked here: the app reads Elysium only, and Wren holds no Elysium wallet.</p><div style="margin:12px 0">${cbadge('ely')}</div><div class="cmd"><span class="t">${CFG.officialToken}</span><button data-copy="${CFG.officialToken}">${I('copy')}</button></div><p class="mono muted" style="font-size:11px">ERC-20 · 18 decimals · chain 99901 · Market price n/a</p></div></div>
   <p class="fine">Staking is not live for new deposits. Rules above describe the existing program and may change before it reopens.</p></div>`;
 }
 
@@ -1827,16 +1827,16 @@ const LIVE=(()=>{
     ely:{id:'99901',idNote:'',native:'HYPE',exp:'https://elysium.kinetiq.xyz/explorer',expL:'elysium.kinetiq.xyz/explorer',docs:'https://elysium.kinetiq.xyz/docs/what-is-elysium',
       desc:`Kinetiq's Hyperliquid L2 (chain 99901, HYPE gas). Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. Market data comes from the Elysium RPC and a merged catalog of Boxa, Montra and GeckoTerminal.`,
       cust:['Read-only','The app holds no Elysium wallet'],
-      caps:[['App wallet',0,'None: the app holds no Elysium wallet'],['Trading in the app',0,`Read-only. Execution goes through the ${N} MCP’s local wallet.`],['Launch in the app',0,`Not in the app. Launch through the ${N} MCP launchpad tools.`],['Market data and read tools',1,'Yes'],['MCP tools',1,`The ${N} MCP exposes Elysium tools; spending is default-deny.`]]},
+      caps:[['App wallet',0,'None: the app holds no Elysium wallet'],['Trading in the app',0,'Read-only. Trade on Montra.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     base:{id:'8453',idNote:'',native:'ETH',exp:'https://basescan.org',expL:'basescan.org',
       desc:'Custodial in the app: the server holds an encrypted key and signs your trades on Base.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,`Not in the app. Launch through the ${N} MCP launchpad tools.`],['Market data and read tools',1,'Yes'],['MCP tools',1,`The ${N} MCP also exposes Base tools.`]]},
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     rh:{id:'4663',idNote:'',native:'ETH',exp:'https://robinhoodchain.blockscout.com',expL:'robinhoodchain.blockscout.com',
       desc:'Custodial in the app: the server holds an encrypted key and signs your trades on Robinhood Chain.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,`Not in the app. Launch through the ${N} MCP launchpad tools.`],['Market data and read tools',1,'Yes'],['MCP tools',1,`The ${N} MCP also exposes Robinhood Chain tools.`]]},
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     sol:{id:'n/a',idNote:'Not an EVM chain',native:'SOL',exp:'https://solscan.io',expL:'solscan.io',
-      desc:'Custodial in the app: swaps and sends are signed by the server-held encrypted key. The MCP wallet on Solana is a separate local wallet.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,`Not in the app. Launch through the ${N} MCP launchpad tools.`],['Market data and read tools',1,'Yes'],['MCP tools',1,'The MCP signs with a local Solana wallet on your machine.']]},
+      desc:'Custodial in the app: swaps and sends are signed by the server-held encrypted key.',cust:['Custodial','Who holds the keys in the app'],
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
   };
   const SRC={};            // source health: name -> {ok, at, ms, rows, err}
   const cache={},inflight={};
@@ -2559,7 +2559,7 @@ const LIVE=(()=>{
       ${(()=>{const sv=secOf(st.ch,st.addr);return `<div class="tk-est"><span class="muted">Honeypot check</span><b class="${sv&&sv.v==='ok'?'up':sv&&sv.v==='hp'?'dn':''}" title="${esc(sv?sv.why:'')}">${!sv||sv.v==='pend'?'Scanning…':sv.v==='ok'?'Passed · '+esc(sv.src):sv.v==='hp'?'HONEYPOT':'Not scannable'}</b></div>`})()}
       <div class="tk-est"><span class="muted">Live price</span><b>${fp(i.price)}</b></div>
       <div class="tk-est"><span class="muted">${esc(q)} price</span><b>${i.qUsd?fp(i.qUsd):'n/a'}</b></div>
-      ${ro?`<a class="btn light tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}${st.ch==='ely'?'Trade on Montra':'Open market'}</a><p class="fine">${st.ch==='ely'?`Elysium is read-only in the app. Execution goes through the ${N} MCP’s local wallet or Montra.`:'Read-only in the app.'}</p>`
+      ${ro?`<a class="btn light tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}${st.ch==='ely'?'Trade on Montra':'Open market'}</a><p class="fine">${st.ch==='ely'?`Elysium is read-only in the app. Trade on Montra.`:'Read-only in the app.'}</p>`
         :secOf(st.ch,st.addr)&&secOf(st.ch,st.addr).v==='hp'?`<button class="btn ghost tk-go" disabled>${I('alert')}Blocked: honeypot</button>`:`<button class="btn light tk-go ${st.side}" data-signin>${I('wallet')}Sign in to ${st.side}</button><a class="btn ghost tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}Open on ${esc(st.src.kind==='gecko'?'GeckoTerminal':st.src.name.split(' ')[0])}</a>
         <p class="fine">Signed by your custodial app wallet after you sign in. Estimates use the live price and leave out fees and slippage; a new token can move several percent between quote and fill.</p>`}`;
   }
@@ -2831,8 +2831,8 @@ const PARITY=(()=>{
      <div id="mqOut"></div>
      <div class="eyebrow" style="margin-top:26px">Tools</div>
      <div class="pa-grid">${TOOLS.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"${t==='Wallet check'?' data-chkwallet':''}><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
-     <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the app wallet signs what you start. Read-only chains: look, and spend through the MCP.</p>
-     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?`Browse markets. Trading goes through the ${N} MCP.`:'Browse markets and trade with your app wallet.'}</p></a>`).join('')}</div></div>`;
+     <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the app wallet signs what you start. Read-only chains: browse and check, nothing here spends.</p>
+     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':'Browse markets and trade with your app wallet.'}</p></a>`).join('')}</div></div>`;
   }
   const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp'};
   const fromDs=p=>({sym:p.baseToken.symbol,name:p.baseToken.name,addr:p.chainId==='solana'?p.baseToken.address:String(p.baseToken.address).toLowerCase(),img:p.info&&p.info.imageUrl||'',price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,vol:p.volume&&p.volume.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,created:p.pairCreatedAt,dex:p.dexId,ch:DSCH[p.chainId]});
@@ -2882,7 +2882,7 @@ const PARITY=(()=>{
   const SRCS={ely:['rpc:ely','gecko','montra','lp:ely'],base:['rpc:base','gecko','lp:bankr','lp:clanker','dexscreener'],rh:['rpc:rh','gecko','lp:rh','dexscreener'],sol:['rpc:sol','gecko','lp:sol'],hyp:['rpc:hyp','gecko']};
   function allChains(){
     let h=pageChains();
-    h=h.replace(/<p>What the app and the MCP can do on each chain[^<]*<\/p>/,`<p>Custodial on Base, Robinhood Chain and Solana (the server holds an encrypted key). Read-only on Elysium and HyperEVM: market data here, Elysium execution through the ${N} MCP wallet, which is default-deny.</p>`);
+    h=h.replace(/<p>What the app and the MCP can do on each chain[^<]*<\/p>/,`<p>Custodial on Base, Robinhood Chain and Solana (the server holds an encrypted key). Read-only on Elysium and HyperEVM: market data here, no wallet and no trading. The MCP holds no wallet and is read-only on every chain.</p>`);
     const kpi=`<div class="pa-kpis card">${[['TOKENS SEEN','kTok','live, this session'],['LAST REFRESH','kRef','newest of any chain'],['PROVIDERS FAILING','kFail','kept at last good figures'],['ELYSIUM BLOCK','kBlk','read from the RPC']].map(([l,id,s])=>`<div><span>${l}</span><b id="${id}">—</b><small>${s}</small></div>`).join('')}</div>
      <div class="pa-chs">${ACH.map(k=>`<div class="card pa-ch"><div class="pa-chh">${ci(k,24)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}">${CH[k].k}</span><span class="lv-pill" data-pst="${k}" style="margin-left:auto"><i></i>…</span></div>
        <div class="pa-chk"><div><span>${k==='sol'?'SLOT':'BLOCK'}</span><b data-pblk="${k}">—</b></div><div><span>${k==='sol'?'FEE':'GAS'}</span><b data-pgas="${k}">—</b></div></div>

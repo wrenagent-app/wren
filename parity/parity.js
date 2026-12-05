@@ -95,8 +95,8 @@ const PARITY=(()=>{
      <div id="mqOut"></div>
      <div class="eyebrow" style="margin-top:26px">Tools</div>
      <div class="pa-grid">${TOOLS.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"${t==='Wallet check'?' data-chkwallet':''}><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
-     <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the app wallet signs what you start. Read-only chains: look, and spend through the MCP.</p>
-     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?`Browse markets. Trading goes through the ${N} MCP.`:'Browse markets and trade with your app wallet.'}</p></a>`).join('')}</div></div>`;
+     <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the app wallet signs what you start. Read-only chains: browse and check, nothing here spends.</p>
+     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':'Browse markets and trade with your app wallet.'}</p></a>`).join('')}</div></div>`;
   }
   const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp'};
   const fromDs=p=>({sym:p.baseToken.symbol,name:p.baseToken.name,addr:p.chainId==='solana'?p.baseToken.address:String(p.baseToken.address).toLowerCase(),img:p.info&&p.info.imageUrl||'',price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,vol:p.volume&&p.volume.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,created:p.pairCreatedAt,dex:p.dexId,ch:DSCH[p.chainId]});
@@ -146,7 +146,7 @@ const PARITY=(()=>{
   const SRCS={ely:['rpc:ely','gecko','montra','lp:ely'],base:['rpc:base','gecko','lp:bankr','lp:clanker','dexscreener'],rh:['rpc:rh','gecko','lp:rh','dexscreener'],sol:['rpc:sol','gecko','lp:sol'],hyp:['rpc:hyp','gecko']};
   function allChains(){
     let h=pageChains();
-    h=h.replace(/<p>What the app and the MCP can do on each chain[^<]*<\/p>/,`<p>Custodial on Base, Robinhood Chain and Solana (the server holds an encrypted key). Read-only on Elysium and HyperEVM: market data here, Elysium execution through the ${N} MCP wallet, which is default-deny.</p>`);
+    h=h.replace(/<p>What the app and the MCP can do on each chain[^<]*<\/p>/,`<p>Custodial on Base, Robinhood Chain and Solana (the server holds an encrypted key). Read-only on Elysium and HyperEVM: market data here, no wallet and no trading. The MCP holds no wallet and is read-only on every chain.</p>`);
     const kpi=`<div class="pa-kpis card">${[['TOKENS SEEN','kTok','live, this session'],['LAST REFRESH','kRef','newest of any chain'],['PROVIDERS FAILING','kFail','kept at last good figures'],['ELYSIUM BLOCK','kBlk','read from the RPC']].map(([l,id,s])=>`<div><span>${l}</span><b id="${id}">—</b><small>${s}</small></div>`).join('')}</div>
      <div class="pa-chs">${ACH.map(k=>`<div class="card pa-ch"><div class="pa-chh">${ci(k,24)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}">${CH[k].k}</span><span class="lv-pill" data-pst="${k}" style="margin-left:auto"><i></i>…</span></div>
        <div class="pa-chk"><div><span>${k==='sol'?'SLOT':'BLOCK'}</span><b data-pblk="${k}">—</b></div><div><span>${k==='sol'?'FEE':'GAS'}</span><b data-pgas="${k}">—</b></div></div>
