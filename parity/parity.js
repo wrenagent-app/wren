@@ -82,7 +82,7 @@ const PARITY=(()=>{
   }
 
   /* ---------- Markets ---------- */
-  const TOOLS=[['swap','Trade','Live markets on every chain, charts and swaps. Swaps are signed by your app wallet where it holds the key.','#/trade/base'],
+  const TOOLS=[['swap','Trade','Live markets on every chain, charts and honeypot checks. Trading from the app wallet is coming.','#/trade/base'],
     ['radar','Token Radar','New tokens from the last 7 days with liquidity, volume and a risk score where one can be computed.','#/radar'],
     ['layers','Chains','Elysium, Base, Robinhood Chain and Solana side by side: who signs, what works, live status.','#/chains'],
     ['shield','Token check','Paste a contract address and get a risk read before you trade.','#/check'],
@@ -95,8 +95,8 @@ const PARITY=(()=>{
      <div id="mqOut"></div>
      <div class="eyebrow" style="margin-top:26px">Tools</div>
      <div class="pa-grid">${TOOLS.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"${t==='Wallet check'?' data-chkwallet':''}><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
-     <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the app wallet signs what you start. Read-only chains: browse and check, nothing here spends.</p>
-     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':'Browse markets and trade with your app wallet.'}</p></a>`).join('')}</div></div>`;
+     <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the server holds an app wallet key for you; signing is off on the hosted server today. Read-only chains: browse and check, nothing here spends.</p>
+     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':'Browse markets and check tokens. Trading from the app wallet is coming.'}</p></a>`).join('')}</div></div>`;
   }
   const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp'};
   const fromDs=p=>({sym:p.baseToken.symbol,name:p.baseToken.name,addr:p.chainId==='solana'?p.baseToken.address:String(p.baseToken.address).toLowerCase(),img:p.info&&p.info.imageUrl||'',price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,vol:p.volume&&p.volume.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,created:p.pairCreatedAt,dex:p.dexId,ch:DSCH[p.chainId]});

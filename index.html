@@ -1537,7 +1537,7 @@ const head=(eb,ic,title,desc,right='')=>`<div class="ph"><div class="ph-row"><di
 const tabs=(id,list,on,cls='')=>`<div class="tabs ${cls}" id="${id}" style="margin-top:20px">${list.map(([k,l,ic])=>`<button data-k="${k}" class="${k===on?'on':''}">${ic?I(ic):''}${l}</button>`).join('')}</div>`;
 const TRUST=`<div class="card trust"><div class="eyebrow">Who holds the keys</div><h3>Three wallets, three different trust models</h3><p>Check this before you fund anything: it decides who can sign.</p>
  <div class="trust-grid">
-  <div class="tw"><div class="h"><span class="ib">${I('key')}</span><div><div class="eyebrow">Custodial</div><b>App wallet</b></div></div><p>${N}’s server holds an encrypted key for you and signs the swaps, sends and launches you start in the app. Base and Robinhood Chain share one address; Solana has its own. The key is never sent to your browser.</p><div class="chips">${cbadge('base')}${cbadge('rh')}${cbadge('sol')}</div></div>
+  <div class="tw"><div class="h"><span class="ib">${I('key')}</span><div><div class="eyebrow">Custodial</div><b>App wallet</b></div></div><p>${N}’s server holds an encrypted key for you. Sending and trading from it are coming; signing is off on the hosted server today. Base and Robinhood Chain share one address; Solana has its own. The key is never sent to your browser.</p><div class="chips">${cbadge('base')}${cbadge('rh')}${cbadge('sol')}</div></div>
   <div class="tw"><div class="h"><span class="ib">${I('term')}</span><div><div class="eyebrow">Read-only</div><b>MCP server</b></div></div><p>The ${N} MCP server (${CFG.pkg}) holds no wallet and has no tool that signs or sends. It reads markets, runs honeypot checks and works with your memory, vault and agents.</p></div>
   <div class="tw"><div class="h"><span class="ib">${I('eye')}</span><div><div class="eyebrow">Read-only</div><b>Elysium</b></div></div><p>Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. To trade, use Montra directly. The MCP reads Elysium markets but cannot trade.</p><div class="chips">${cbadge('ely')}</div></div>
  </div></div>`;
@@ -1649,9 +1649,9 @@ function pageChains(){
    ['Newest launch',cols.map(k=>`<span class="mono" data-chlp="${k}" style="display:inline-flex;gap:6px;align-items:center">—</span><div class="mono muted" style="font-size:11px;margin-top:4px" data-chlps="${k}">loading…</div>`)]];
   const cell=v=>v.startsWith('y:')?`<span class="yes">${v.slice(2)}</span>`:v.startsWith('n:')?`<span class="no">${v.slice(2)}</span>`:v;
   const cards=[['ely','Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here.','Trade on Montra. The MCP reads Elysium markets only.'],
-   ['base','Custodial in the app: the server holds an encrypted key and signs your trades on Base.','The MCP reads Base markets and runs honeypot checks. It cannot trade.'],
-   ['rh','Custodial in the app: the server holds an encrypted key and signs your trades on Robinhood Chain.','The MCP reads Robinhood Chain markets and runs honeypot checks. It cannot trade.'],
-   ['sol','Custodial in the app: swaps and sends are signed by the server-held encrypted key.','The MCP reads Solana markets and runs honeypot checks. It cannot trade.']];
+   ['base','Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.','The MCP reads Base markets and runs honeypot checks. It cannot trade.'],
+   ['rh','Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.','The MCP reads Robinhood Chain markets and runs honeypot checks. It cannot trade.'],
+   ['sol','Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.','The MCP reads Solana markets and runs honeypot checks. It cannot trade.']];
   const bc={ely:'#3ea37a',base:'#3b6cff',rh:'#c6f432',sol:'#9945ff'};
   return `<div class="page">${head('Chains','layers',`Chains ${N} works on`,'What the app and the MCP can do on each chain, stated plainly. The app wallet is custodial (the server holds an encrypted key). The MCP holds no wallet and is read-only on every chain. Elysium is read-only in the app.')}
   <div class="tbl-wrap"><table class="capt"><thead><tr><th>CAPABILITY</th>${cols.map(k=>`<th><span style="display:inline-flex;gap:8px;align-items:center">${ci(k,16)}${CH[k].n.toUpperCase()}</span></th>`).join('')}</tr></thead>
@@ -1695,8 +1695,8 @@ function tradeBody(){
 function pageWallet(sub){
   if(sub)state.wallet='trade';
   const titles={wallet:['Wallet',`Your custodial app wallet on Base, Robinhood Chain and Solana. ${N}’s server holds the encrypted key and signs the sends and swaps you start here. Elysium is read-only in the app.`],
-   trade:['Trade',`Browse live markets on Elysium, Base, Robinhood Chain, Solana and HyperEVM. Swaps and positions on Base, Robinhood Chain and Solana are signed by your custodial app wallet. Elysium and HyperEVM are read-only here; Trade Elysium tokens on Montra.`],
-   approvals:['Approvals','Token allowances on your custodial wallet (Base and Robinhood Chain). A revoke is signed by the server-held key and costs only network gas.']};
+   trade:['Trade',`Browse live markets on Elysium, Base, Robinhood Chain, Solana and HyperEVM. Trading from your app wallet on Base, Robinhood Chain and Solana is coming; for now each token opens on its market to trade there. Elysium and HyperEVM are read-only here; Trade Elysium tokens on Montra.`],
+   approvals:['Approvals','Token allowances on your custodial wallet (Base and Robinhood Chain). Revoking from the app is coming; signing is off on the hosted server today.']};
   const [t,d]=titles[state.wallet];
   let body='';
   if(state.wallet==='wallet')body=TRUST+gate('wallet','Connect your wallet to continue','Connect a wallet and sign a message to access this feature — no email, no password.');
@@ -1801,7 +1801,7 @@ function pageStake(){
   <div class="card stepc" style="margin-top:20px"><div class="eyebrow">Status</div><h3>New stakes are paused</h3><p class="muted" style="font-size:14px">Nothing is lost: positions opened earlier on Robinhood Chain stay safe, and this page switches to them automatically so you can unstake or claim.</p>
    <div class="trust-grid two">${rules.map(([b,p])=>`<div class="tw"><b>${b}</b><p style="margin-bottom:0">${p}</p></div>`).join('')}</div></div>
   <div class="trust-grid two">
-   <div class="card stepc"><div class="eyebrow">Staking token</div><h3>${N.toUpperCase()} on Robinhood Chain</h3><p class="muted" style="font-size:13px">The ERC-20 this program stakes. Stakes, unstakes and claims are signed by your custodial app wallet; the server holds the encrypted key.</p><div style="margin:12px 0">${cbadge('rh')}</div><div class="cmd"><span class="t">${CFG.stakeToken}</span><button data-copy="${CFG.stakeToken}">${I('copy')}</button></div><p class="mono muted" style="font-size:11px">ERC-20 · 18 decimals · chain 4663 · App wallet balance n/a</p></div>
+   <div class="card stepc"><div class="eyebrow">Staking token</div><h3>${N.toUpperCase()} on Robinhood Chain</h3><p class="muted" style="font-size:13px">The ERC-20 this program stakes. Staking from the app wallet is not available yet; signing is off on the hosted server today.</p><div style="margin:12px 0">${cbadge('rh')}</div><div class="cmd"><span class="t">${CFG.stakeToken}</span><button data-copy="${CFG.stakeToken}">${I('copy')}</button></div><p class="mono muted" style="font-size:11px">ERC-20 · 18 decimals · chain 4663 · App wallet balance n/a</p></div>
    <div class="card stepc"><div class="eyebrow">Not the staking token</div><h3>Official $${N.toUpperCase()} (Elysium)</h3><p class="muted" style="font-size:13px">The official $${N.toUpperCase()} contract. It cannot be staked here: the app reads Elysium only, and Wren holds no Elysium wallet.</p><div style="margin:12px 0">${cbadge('ely')}</div><div class="cmd"><span class="t">${CFG.officialToken}</span><button data-copy="${CFG.officialToken}">${I('copy')}</button></div><p class="mono muted" style="font-size:11px">ERC-20 · 18 decimals · chain 99901 · Market price n/a</p></div></div>
   <p class="fine">Staking is not live for new deposits. Rules above describe the existing program and may change before it reopens.</p></div>`;
 }
@@ -1829,14 +1829,14 @@ const LIVE=(()=>{
       cust:['Read-only','The app holds no Elysium wallet'],
       caps:[['App wallet',0,'None: the app holds no Elysium wallet'],['Trading in the app',0,'Read-only. Trade on Montra.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     base:{id:'8453',idNote:'',native:'ETH',exp:'https://basescan.org',expL:'basescan.org',
-      desc:'Custodial in the app: the server holds an encrypted key and signs your trades on Base.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
+      desc:'Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.',cust:['Custodial','Who holds the keys in the app'],
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     rh:{id:'4663',idNote:'',native:'ETH',exp:'https://robinhoodchain.blockscout.com',expL:'robinhoodchain.blockscout.com',
-      desc:'Custodial in the app: the server holds an encrypted key and signs your trades on Robinhood Chain.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
+      desc:'Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.',cust:['Custodial','Who holds the keys in the app'],
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     sol:{id:'n/a',idNote:'Not an EVM chain',native:'SOL',exp:'https://solscan.io',expL:'solscan.io',
-      desc:'Custodial in the app: swaps and sends are signed by the server-held encrypted key.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
+      desc:'Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.',cust:['Custodial','Who holds the keys in the app'],
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
   };
   const SRC={};            // source health: name -> {ok, at, ms, rows, err}
   const cache={},inflight={};
@@ -2560,8 +2560,8 @@ const LIVE=(()=>{
       <div class="tk-est"><span class="muted">Live price</span><b>${fp(i.price)}</b></div>
       <div class="tk-est"><span class="muted">${esc(q)} price</span><b>${i.qUsd?fp(i.qUsd):'n/a'}</b></div>
       ${ro?`<a class="btn light tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}${st.ch==='ely'?'Trade on Montra':'Open market'}</a><p class="fine">${st.ch==='ely'?`Elysium is read-only in the app. Trade on Montra.`:'Read-only in the app.'}</p>`
-        :secOf(st.ch,st.addr)&&secOf(st.ch,st.addr).v==='hp'?`<button class="btn ghost tk-go" disabled>${I('alert')}Blocked: honeypot</button>`:`<button class="btn light tk-go ${st.side}" data-signin>${I('wallet')}Sign in to ${st.side}</button><a class="btn ghost tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}Open on ${esc(st.src.kind==='gecko'?'GeckoTerminal':st.src.name.split(' ')[0])}</a>
-        <p class="fine">Signed by your custodial app wallet after you sign in. Estimates use the live price and leave out fees and slippage; a new token can move several percent between quote and fill.</p>`}`;
+        :secOf(st.ch,st.addr)&&secOf(st.ch,st.addr).v==='hp'?`<button class="btn ghost tk-go" disabled>${I('alert')}Blocked: honeypot</button>`:`<button class="btn light tk-go ${st.side}" data-signin>${I('wallet')}Sign in</button><a class="btn ghost tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}Open on ${esc(st.src.kind==='gecko'?'GeckoTerminal':st.src.name.split(' ')[0])}</a>
+        <p class="fine">Trading from the app wallet is coming; signing is off on the hosted server today, so trade on the market linked above. Estimates use the live price and leave out fees and slippage; a new token can move several percent between quote and fill.</p>`}`;
   }
   document.addEventListener('click',e=>{if(!TK)return;const b=e.target.closest('[data-bs]');if(b){TK.side=b.dataset.bs;const a=$('#tkAmt');if(a)a.value='';paintSide(TK);return}
     const q=e.target.closest('#tkSide [data-q]');if(q){const a=$('#tkAmt');if(a){a.value=q.dataset.q;paintSide(TK);$('#tkAmt').focus()}}});
@@ -2818,7 +2818,7 @@ const PARITY=(()=>{
   }
 
   /* ---------- Markets ---------- */
-  const TOOLS=[['swap','Trade','Live markets on every chain, charts and swaps. Swaps are signed by your app wallet where it holds the key.','#/trade/base'],
+  const TOOLS=[['swap','Trade','Live markets on every chain, charts and honeypot checks. Trading from the app wallet is coming.','#/trade/base'],
     ['radar','Token Radar','New tokens from the last 7 days with liquidity, volume and a risk score where one can be computed.','#/radar'],
     ['layers','Chains','Elysium, Base, Robinhood Chain and Solana side by side: who signs, what works, live status.','#/chains'],
     ['shield','Token check','Paste a contract address and get a risk read before you trade.','#/check'],
@@ -2831,8 +2831,8 @@ const PARITY=(()=>{
      <div id="mqOut"></div>
      <div class="eyebrow" style="margin-top:26px">Tools</div>
      <div class="pa-grid">${TOOLS.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"${t==='Wallet check'?' data-chkwallet':''}><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
-     <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the app wallet signs what you start. Read-only chains: browse and check, nothing here spends.</p>
-     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':'Browse markets and trade with your app wallet.'}</p></a>`).join('')}</div></div>`;
+     <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the server holds an app wallet key for you; signing is off on the hosted server today. Read-only chains: browse and check, nothing here spends.</p>
+     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':'Browse markets and check tokens. Trading from the app wallet is coming.'}</p></a>`).join('')}</div></div>`;
   }
   const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp'};
   const fromDs=p=>({sym:p.baseToken.symbol,name:p.baseToken.name,addr:p.chainId==='solana'?p.baseToken.address:String(p.baseToken.address).toLowerCase(),img:p.info&&p.info.imageUrl||'',price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,vol:p.volume&&p.volume.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,created:p.pairCreatedAt,dex:p.dexId,ch:DSCH[p.chainId]});
