@@ -47,4 +47,5 @@
 @media (max-width:900px){.be-two{grid-template-columns:minmax(0,1fr)}}
 .btn-signin{white-space:nowrap;flex-shrink:0}
 .m-brand{min-width:0}#mTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.stepc p a,.fine a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 /* PARITYCSS:END */

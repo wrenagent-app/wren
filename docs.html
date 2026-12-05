@@ -115,6 +115,8 @@ main{min-width:0;padding:36px 48px 64px}
 
 /* article */
 article{max-width:780px;margin:0 auto}
+.notice{margin:4px 0 22px;padding:12px 14px;border:1px solid hsl(var(--brand) / .45);border-left:3px solid hsl(var(--brand));border-radius:8px;background:hsl(var(--accent));font-size:14px;line-height:1.55}
+.notice b{color:hsl(var(--brand))}
 .crumb{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:hsl(var(--brand));margin-bottom:6px}
 article h1{font:600 46px/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 18px;letter-spacing:-.005em}
 article h2{font:600 31px/1.2 "Cormorant Garamond",Georgia,serif;margin:42px 0 12px;padding-top:12px;border-top:1px solid hsl(var(--border))}
@@ -273,8 +275,9 @@ pre{margin:0;padding:14px 16px;overflow-x:auto;color:hsl(var(--pre-fg));font-siz
     var pager = '<nav class="pager" aria-label="Pagination">' +
       (prev ? '<a class="prev" href="#/'+prev.route+'"><small>← Previous</small><b>'+esc(prev.title)+'</b></a>' : '') +
       (next ? '<a class="next" href="#/'+next.route+'"><small>Next →</small><b>'+esc(next.title)+'</b></a>' : '') + '</nav>';
-    doc.innerHTML = '<div class="crumb">'+esc(crumb)+'</div><h1>'+esc(p.title)+'</h1>' + p.html + pager +
-      '<div class="foot"><span>© Wren Agentic</span><a href="index.html">wrenagent.app</a><a href="app.html#/connect">Connect wallet</a></div>';
+    var notice = p.group === 'App' ? '' : '<div class="notice" role="note"><b>Not released yet.</b> The Wren MCP package is not on npm, so the install and CLI commands in these docs do not work yet. They describe the planned release. Follow progress in <a href="https://github.com/wrenagent-app/wren/issues/5" target="_blank" rel="noopener">issue #5</a>.</div>';
+    doc.innerHTML = '<div class="crumb">'+esc(crumb)+'</div><h1>'+esc(p.title)+'</h1>' + notice + p.html + pager +
+      '<div class="foot"><span>© Wren Agentic</span><a href="index.html">wrenagent.app</a><a href="app.html#/overview">Open the app</a></div>';
     document.title = (p.route ? p.title + ' · ' : '') + 'Wren Docs';
     Array.prototype.forEach.call(side.querySelectorAll('a'), function(a){
       var on = a.getAttribute('data-route') === p.route;
