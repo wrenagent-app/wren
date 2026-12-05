@@ -72,8 +72,8 @@ test('wallet key encryption round-trip (AES-256-GCM)', async (t) => {
   assert.equal(rows.length, 2);
   const evmRow = rows.find((r) => r.family === 'evm');
   const solRow = rows.find((r) => r.family === 'sol');
-  assert.ok(!evmRow.enc_key.includes('0x'));
   const pk = decrypt(s.cfg.masterKeyHex, evmRow.enc_key, `wren-wallet:${me.body.user.id}:evm`).toString();
+  assert.ok(!evmRow.enc_key.includes(pk.slice(2)), 'the stored value must not contain the private key');
   assert.equal(new Wallet(pk).address, evmRow.address);
   assert.equal(evmRow.address, me.body.wallet.base);
   const sk = decrypt(s.cfg.masterKeyHex, solRow.enc_key, `wren-wallet:${me.body.user.id}:sol`);

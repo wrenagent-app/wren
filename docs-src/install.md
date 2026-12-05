@@ -2,12 +2,12 @@
 route: install
 title: Install
 ---
-Always install a pinned version. The commands below pin `0.1.1`, so a new release never runs on your machine until you choose to update.
+Always install a pinned version. The commands below pin `0.1.2`, so a new release never runs on your machine until you choose to update.
 
 ## Installer
 
 ```bash
-npx -y -p @wrenagent/mcp@0.1.1 wren install
+npx -y -p @wrenagent/mcp@0.1.2 wren install
 ```
 
 The installer looks for these clients and adds a `wren` entry to each one it finds:
@@ -23,7 +23,7 @@ The installer keeps every other server in the file and saves a backup next to it
 ## Claude Code
 
 ```bash
-claude mcp add wren -s user -- npx -y -p @wrenagent/mcp@0.1.1 wren-mcp
+claude mcp add wren -s user -- npx -y -p @wrenagent/mcp@0.1.2 wren-mcp
 ```
 
 ## Manual setup
@@ -35,7 +35,7 @@ For VS Code, Zed or any other client, add a stdio server named `wren`:
   "mcpServers": {
     "wren": {
       "command": "npx",
-      "args": ["-y", "-p", "@wrenagent/mcp@0.1.1", "wren-mcp"]
+      "args": ["-y", "-p", "@wrenagent/mcp@0.1.2", "wren-mcp"]
     }
   }
 }
@@ -49,4 +49,4 @@ To use the account tools without running `wren login`, add the key to the entry:
 
 ## Update
 
-Change `0.1.1` to the new version in your client config, or run the installer for the new version. The [changelog](https://github.com/wrenagent-app/wren/blob/main/CHANGELOG.md) lists what changed.
+Change `0.1.2` to the new version in your client config, or run the installer for the new version. The [changelog](https://github.com/wrenagent-app/wren/blob/main/CHANGELOG.md) lists what changed.
