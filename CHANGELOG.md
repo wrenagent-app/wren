@@ -5,6 +5,7 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- `@wrenagent/mcp` 0.1.2 adds `mcpName` and `mcp/server.json`, and the publish workflow lists each release in the official MCP Registry as `io.github.wrenagent-app/wren`. No functional changes.
 - Hourly uptime check (`.github/workflows/uptime.yml`) for wrenagent.app and `api.wrenagent.app`. It opens an `uptime` issue when either is down and closes it when both answer again.
 - `@wrenagent/mcp` 0.1.0 is on npm. The Connect and Developers pages show the real install commands, and the docs are rebuilt from `docs-src/` (`scripts/build_docs.py`) to cover the released package.
 - The landing page now describes the trading terminal and the released MCP server: 5 chains, 15 tools, and no tool that moves funds.

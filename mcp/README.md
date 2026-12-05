@@ -11,7 +11,7 @@ None of the tools can sign, send, swap or move funds.
 ## Install
 
 ```bash
-npx -y -p @wrenagent/mcp@0.1.1 wren install
+npx -y -p @wrenagent/mcp@0.1.2 wren install
 ```
 
 This adds Wren to Claude Desktop, Cursor and Windsurf if they are installed. Restart the client afterwards.
@@ -19,10 +19,10 @@ This adds Wren to Claude Desktop, Cursor and Windsurf if they are installed. Res
 **Claude Code**
 
 ```bash
-claude mcp add wren -s user -- npx -y -p @wrenagent/mcp@0.1.1 wren-mcp
+claude mcp add wren -s user -- npx -y -p @wrenagent/mcp@0.1.2 wren-mcp
 ```
 
-**Any other client:** add a stdio server named `wren` that runs `npx -y -p @wrenagent/mcp@0.1.1 wren-mcp`.
+**Any other client:** add a stdio server named `wren` that runs `npx -y -p @wrenagent/mcp@0.1.2 wren-mcp`.
 
 The install commands pin an exact version, so a new release never runs on your machine until you choose to update.
 
@@ -34,7 +34,7 @@ The market and honeypot tools work without an account. The memory, vault and age
 2. Run:
 
    ```bash
-   npx -y -p @wrenagent/mcp@0.1.1 wren login
+   npx -y -p @wrenagent/mcp@0.1.2 wren login
    ```
 
 The key is saved to `~/.wren/config.json` with file mode 600. Instead of logging in, you can set `WREN_API_KEY` in the client's MCP entry. `wren status` shows the account the MCP is signed in as, and `wren logout` removes the saved key.

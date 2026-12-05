@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.wrenagent-app/wren",
+  "title": "Wren",
+  "description": "Onchain market data, honeypot checks, and your Wren memory, vault and agents.",
+  "websiteUrl": "https://wrenagent.app",
+  "repository": {
+    "url": "https://github.com/wrenagent-app/wren",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "version": "0.1.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@wrenagent/mcp",
+      "version": "0.1.2",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "WREN_API_KEY",
+          "description": "Wren API key for the memory, vault and agent tools. Market tools work without it.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "WREN_API_URL",
+          "description": "Wren server URL. Defaults to https://api.wrenagent.app/api.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
