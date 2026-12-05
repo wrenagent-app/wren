@@ -540,6 +540,7 @@ th.num{text-align:right}
 @media (max-width:900px){.be-two{grid-template-columns:minmax(0,1fr)}}
 .btn-signin{white-space:nowrap;flex-shrink:0}
 .m-brand{min-width:0}#mTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.stepc p a,.fine a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 /* PARITYCSS:END */
 </style>
 </head>
@@ -580,7 +581,7 @@ th.num{text-align:right}
 <script>
 (function(){
 /* =================== CONFIG =================== */
-const CFG={name:'Wren',ver:'4.9.0',pkg:'@wrenagentic/mcp',bin:'wren',appVer:'1.1.0',docs:'docs.html',
+const CFG={name:'Wren',ver:'0.1.1',pkg:'@wrenagent/mcp',bin:'wren',appVer:'1.1.0',docs:'docs.html',
   stakeToken:'0x0000000000000000000000000000000000000000',officialToken:'0x0000000000000000000000000000000000000000'};
 /* ============================================== */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -692,7 +693,7 @@ const TRUST=`<div class="card trust"><div class="eyebrow">Who holds the keys</di
  <div class="trust-grid">
   <div class="tw"><div class="h"><span class="ib">${I('key')}</span><div><div class="eyebrow">Custodial</div><b>App wallet</b></div></div><p>${N}’s server holds an encrypted key for you and signs the swaps, sends and launches you start in the app. Base and Robinhood Chain share one address; Solana has its own. The key is never sent to your browser.</p><div class="chips">${cbadge('base')}${cbadge('rh')}${cbadge('sol')}</div></div>
   <div class="tw"><div class="h"><span class="ib">${I('term')}</span><div><div class="eyebrow">Local</div><b>MCP wallet</b></div></div><p>Created by the ${N} MCP on your own machine (~/.${CFG.bin}/wallet.json). ${N} never holds it. Spending is default-deny: nothing leaves it until you switch spending on in the MCP’s environment, and per-call and daily caps plus a kill-switch still apply.</p></div>
-  <div class="tw"><div class="h"><span class="ib">${I('eye')}</span><div><div class="eyebrow">Read-only</div><b>Elysium</b></div></div><p>Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. Execution (buy, sell, launch, bridge) goes through the MCP wallet. The Elysium execution tools are not in the published MCP ${CFG.ver} yet.</p><div class="chips">${cbadge('ely')}</div></div>
+  <div class="tw"><div class="h"><span class="ib">${I('eye')}</span><div><div class="eyebrow">Read-only</div><b>Elysium</b></div></div><p>Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. Execution (buy, sell, launch, bridge) goes through the MCP wallet. The published MCP ${CFG.ver} has no wallet: its Elysium tools are read-only.</p><div class="chips">${cbadge('ely')}</div></div>
  </div></div>`;
 
 /* ---------- pages ---------- */
@@ -910,22 +911,31 @@ function pageCheck(){
    ${tabs('chkTabs',[['token','Token check'],['wallet','Wallet check']],'token')}
    <div class="card stepc" style="margin-top:16px;max-width:680px"><div class="chips">${cbadge('rh')}</div><div class="eyebrow" style="margin-top:16px" id="chkLbl">Token contract address</div>
    <div class="field"><input id="chkIn" placeholder="0x…"><button class="btn light" id="chkBtn">Run check</button></div><div id="chkOut"></div>
-   <p class="muted" style="font-size:12px;margin-top:14px">Checked by ${N} · ${N.toLowerCase()}agentic.com</p></div></div>`;
+   <p class="muted" style="font-size:12px;margin-top:14px">Checked by ${N} · wrenagent.app</p></div></div>`;
 }
 function pageConnect(){
   const cmd=c=>`<div class="cmd"><span class="t">$ ${c}</span><button data-copy="${esc(c)}">${I('copy')}</button></div>`;
-  return `<div class="page">${head('Account','plug',`Connect ${N} to your AI tools`,`This app and the ${N} MCP server run on the same account. Install the MCP in your editor or coding agent and what it saves is the memory and vault you see here.`)}
-  <div class="eyebrow" style="margin-top:24px">Runtime</div><div class="steps-list">
-   <div class="card stepc"><div class="eyebrow">Step 1 · Pinned ${CFG.ver}</div><h3>Install the MCP server</h3>${cmd(INSTALL)}<p class="muted" style="font-size:13px">Detects and adds ${N} to the MCP config of the clients below. Restart the client afterwards.</p>
-    <div class="chips" style="margin-top:10px">${['Claude Desktop','Cursor','Windsurf','VS Code','Zed'].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
-    <div class="eyebrow" style="margin-top:18px">Claude Code</div>${cmd(`claude mcp add ${CFG.bin} -s user -- npx -y -p ${CFG.pkg}@${CFG.ver} ${CFG.bin}-mcp`)}<p class="muted" style="font-size:13px">Claude Code is not auto-detected, so it registers the server with this command instead.</p>
-    <p class="muted" style="font-size:13px;margin-top:10px">Pinned on purpose to ${CFG.pkg}@${CFG.ver}, the release published on npm. We pin an exact version instead of @latest so a new release never runs unreviewed on a machine that may hold a funded wallet.</p></div>
-   <div class="card stepc"><div class="eyebrow">Step 2</div><h3>Sign in so it acts as your account</h3>${cmd(`npx -y -p ${CFG.pkg}@${CFG.ver} ${CFG.bin} login`)}<p class="muted" style="font-size:13px">Paste an API key from step 3 when prompted, or set ${CFG.bin.toUpperCase()}_API_KEY. What the MCP saves is stored under the identity it signs in as, so without this step it will not appear in your account here.</p></div>
-   <div class="card stepc"><div class="eyebrow">Step 3</div><h3>Your API keys</h3><p class="muted" style="font-size:13px">Sign in to create a key for your MCP client and revoke it any time. The install commands above work without signing in.</p><button class="btn light" style="margin-top:12px" data-signin>${I('wallet')}Connect wallet</button></div>
-  </div>${TRUST}
+  const run=`npx -y -p ${CFG.pkg}@${CFG.ver}`;
+  const st=(ic,t,d,h,l)=>`<div class="tw"><div class="h"><span class="ib">${I(ic)}</span><b>${t}</b></div><p>${d}</p>${h?`<a class="btn ghost" href="${h}">${l}</a>`:''}</div>`;
+  return `<div class="page">${head('Account','plug',`Connect ${N} to your AI tools`,`The ${N} MCP server brings live market data, honeypot checks and your ${N} memory, vault and agents into Claude, Cursor and any MCP client. None of its tools can move funds.`)}
+  <div class="eyebrow" style="margin-top:24px">Setup</div><div class="steps-list">
+   <div class="card stepc"><div class="eyebrow">Step 1 · ${CFG.pkg}@${CFG.ver}</div><h3>Install the MCP server</h3>${cmd(INSTALL)}<p class="muted" style="font-size:13px">Adds ${N} to the clients below if they are installed. Restart the client afterwards. Needs Node.js 20 or newer.</p>
+    <div class="chips" style="margin-top:10px">${['Claude Desktop','Cursor','Windsurf'].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+    <div class="eyebrow" style="margin-top:18px">Claude Code</div>${cmd(`claude mcp add ${CFG.bin} -s user -- ${run} ${CFG.bin}-mcp`)}
+    <p class="muted" style="font-size:13px;margin-top:10px">Other clients: add a stdio server named <span class="mono">${CFG.bin}</span> that runs <span class="mono">${run} ${CFG.bin}-mcp</span>. The version is pinned so a new release never runs on your machine until you update.</p></div>
+   <div class="card stepc"><div class="eyebrow">Step 2 · optional</div><h3>Sign in so it acts as your account</h3>${cmd(`${run} ${CFG.bin} login`)}<p class="muted" style="font-size:13px">Paste an API key from step 3. Market and honeypot tools work without this; memory, vault and agent tools need it.</p></div>
+   <div class="card stepc"><div class="eyebrow">Step 3</div><h3>Your API keys</h3><p class="muted" style="font-size:13px">Sign in to create a key for your MCP client and revoke it any time. A key can read and write your memory, vault and agents. It can never create keys or move funds.</p><button class="btn light" style="margin-top:12px" data-signin>${I('wallet')}Sign in</button></div>
+  </div>
+  <div class="card trust"><div class="eyebrow">Works without an account</div><h3>Market tools</h3><div class="trust-grid">
+   ${st('bars','get_token','Price, market cap, liquidity and top pools for any token on Elysium, Base, Robinhood Chain, Solana and HyperEVM.')}
+   ${st('shield','check_token','Honeypot screen before you buy: GoPlus and a honeypot.is sell simulation on Base, GoPlus on Robinhood Chain and Solana.')}
+   ${st('zap','newest_tokens','The newest pools and launches on each chain.')}
+  </div></div>
   <div class="card trust"><div class="eyebrow">Shared with this app</div><h3>What is shared</h3><div class="trust-grid">
-   ${[['brain','Memory','Facts saved with memory_add from Claude Code, Cursor or any connected client show up on the Memory page.','memory'],['vault','Vault','Documents saved with vault_save, with every version, show up on the Vault page. Agents you spawn in Terminal are stored there too.','vault'],['msg','Terminal','With the Memory toggle on, Terminal recalls your saved memories each turn, and it can resume your agents. Saving memories and writing vault entries happens through the MCP.','terminal']].map(([ic,b,p,r])=>`<div class="tw"><div class="h"><span class="ib">${I(ic)}</span><b>${b}</b></div><p>${p}</p><a class="btn ghost" href="#/${r}">Open ${b}</a></div>`).join('')}
-  </div><p class="muted" style="font-size:13px;margin-top:14px">Full guide at <a href="docs.html#/clients">wrenagent.app/docs</a>. If you switch the MCP's memory or vault to local mode, that data stays on your machine and will not show up here.</p></div></div>`;
+   ${st('brain','Memory','Facts saved with memory_add from any connected client show up on the Memory page and in Terminal.','#/memory','Open Memory')}
+   ${st('vault','Vault','Documents saved with vault_save keep every version, marked mcp in the history.','#/vault','Open Vault')}
+   ${st('bot','Agents','Agents created from your client, with their notes and run logs.','#/agents','Open Agents')}
+  </div><p class="muted" style="font-size:13px;margin-top:14px">Full guide at <a href="docs.html#/getting-started">wrenagent.app/docs</a>.</p></div></div>`;
 }
 function pageSettings(){
   const dark=document.documentElement.classList.contains('dark');
@@ -2018,7 +2028,7 @@ const PARITY=(()=>{
     const C=[['plug','Connect MCP',`Use ${N} tools from Claude, Cursor or any MCP client. One command to install.`,'#/connect'],['code','API Market','Buy model access with one key, or sell spare capacity. Settles in USDG.','#/apimarket'],['boxes','Skills','Install add-ons that teach your Terminal new jobs, or publish your own.','#/skills'],['brain','Memory','What your agents remember between sessions.','#/memory'],['vault','Vault','Saved research and files, with version history.','#/vault'],['book','Docs',`Install, configure and use ${N} from your own tools.`,CFG.docs]];
     return `<div class="page">${head('Developers','code',`Build with ${N}`,'Connect your own AI tools through the MCP, trade API access, add skills and keep what your agents learn.',`<a class="btn light" href="#/connect">${I('plug')}Connect MCP</a>`)}
      <div class="pa-grid" style="margin-top:22px">${C.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
-     <div class="card" style="margin-top:18px;padding:18px"><div class="eyebrow">Quick start</div><h3>Install the MCP server</h3><div class="cmd"><span class="t">$ ${INSTALL}</span><button data-copy="${esc(INSTALL)}">${I('copy')}</button></div><p class="fine">Pinned ${CFG.ver}. Full guide at <a href="${CFG.docs}#/install">docs.${N.toLowerCase()}agentic.com</a></p></div></div>`;
+     <div class="card" style="margin-top:18px;padding:18px"><div class="eyebrow">Quick start · ${CFG.pkg}@${CFG.ver}</div><h3>Install the MCP server</h3><div class="cmd"><span class="t">$ ${INSTALL}</span><button data-copy="${esc(INSTALL)}">${I('copy')}</button></div><p class="fine">Adds ${N} to Claude Desktop, Cursor and Windsurf. Full guide in the <a href="${CFG.docs}#/install">docs</a>.</p></div></div>`;
   }
 
   /* ---------- All chains: KPI strip + per-chain cards ---------- */

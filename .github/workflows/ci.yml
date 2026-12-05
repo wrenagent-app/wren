@@ -28,6 +28,27 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8787/api/health && exit 0; sleep 1; done
           docker logs wren; exit 1
 
+  mcp:
+    name: MCP package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            mcp/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm ci
+        working-directory: mcp
+      - run: npm test
+        working-directory: mcp
+      - run: npm pack --dry-run
+        working-directory: mcp
+
   build:
     name: Frontend build is up to date
     runs-on: ubuntu-latest
@@ -36,6 +57,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - run: pip install markdown==3.7
       - run: ./scripts/build.sh
       - name: Committed HTML matches the build
-        run: git diff --exit-code -- app.html index.html
+        run: git diff --exit-code -- app.html index.html docs.html

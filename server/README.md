@@ -61,21 +61,23 @@ Never commit `.env`; it is listed in `.gitignore`.
 The repository ships a `Dockerfile` and `railway.json` in this folder.
 
 1. In Railway, create a project with **Deploy from GitHub repo** and pick this repository.
-2. In the service settings, set **Root Directory** to `/server`. Railway then builds the `Dockerfile` and health-checks `/api/health`.
+2. In the service settings, set **Root Directory** to `/server` and **Railway Config File** to `/server/railway.json`. Railway then builds the `Dockerfile` and health-checks `/api/health`.
 3. Add a **Volume** to the service, mounted at `/data`. The SQLite file is `/data/wren.db`.
 4. Set the variables below, then deploy.
-5. Under **Networking**, add the custom domain `api.wrenagent.app` and create the CNAME record Railway shows at your DNS provider.
+5. Under **Networking**, add the custom domain `api.wrenagent.app` with target port `8787`, and create the CNAME and TXT records Railway shows at your DNS provider.
 
 | Variable | Value |
 |---|---|
-| `WREN_MASTER_KEY` | Output of `openssl rand -hex 32`. Keep a copy offline; without it the custodial keys cannot be recovered. |
-| `ANTHROPIC_API_KEY` | Your Anthropic API key, for the AI terminal. |
+| `WREN_MASTER_KEY` | Output of `openssl rand -hex 32`, or Railway's generator `${{secret(64, "abcdef0123456789")}}`. Keep a copy offline; without it the custodial keys cannot be recovered. |
+| `PORT` | `8787`, the port the custom domain targets. |
+| `ANTHROPIC_API_KEY` | Your Anthropic API key, for the AI terminal. Leave it unset to run without the AI terminal. |
 | `WREN_FRONTEND_ORIGIN` | `https://wrenagent.app,https://www.wrenagent.app` |
 | `WREN_SIWE_DOMAINS` | `wrenagent.app,www.wrenagent.app` |
+| `WREN_ALLOW_NULL_ORIGIN` | `false` |
 | `WREN_CHAT_PER_DAY` | `50` (AI terminal messages per user per UTC day; `0` turns the limit off) |
 | `WREN_ENABLE_SIGNING` | `true` only once you accept the custodial-wallet risk; the per-transaction and daily USD limits still apply. |
 
-`NODE_ENV=production`, `HOST=0.0.0.0` and `WREN_DB=/data/wren.db` are set in the image. Railway sets `PORT`.
+`NODE_ENV=production`, `HOST=0.0.0.0` and `WREN_DB=/data/wren.db` are set in the image. Railway injects its own `PORT` unless you set one, so set it to the port the domain targets.
 
 On wrenagent.app the app uses `https://api.wrenagent.app/api` by default; a URL saved in Settings overrides it.
 

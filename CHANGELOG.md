@@ -5,13 +5,18 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
-- Server: Railway deployment (`server/Dockerfile`, `server/railway.json`) and a daily AI terminal limit per user (`WREN_CHAT_PER_DAY`, default 50). CI builds the image and checks `/api/health`.
+- `@wrenagent/mcp` 0.1.0 is on npm. The Connect and Developers pages show the real install commands, and the docs are rebuilt from `docs-src/` (`scripts/build_docs.py`) to cover the released package.
+- The landing page now describes the trading terminal and the released MCP server: 5 chains, 15 tools, and no tool that moves funds.
+- `@wrenagent/mcp` 0.1.0 in `mcp/`: an MCP server with live market data, a honeypot check, and memory, vault and agent tools backed by the Wren server. Includes `wren install`, `wren login` and a publish workflow.
+- Server: Railway deployment, live at `https://api.wrenagent.app/api` (`server/Dockerfile`, `server/railway.json`, with a build stage for native modules) and a daily AI terminal limit per user (`WREN_CHAT_PER_DAY`, default 50). CI builds the image and checks `/api/health`.
 - On wrenagent.app the app connects to `https://api.wrenagent.app/api` by default.
 - The site is live at [wrenagent.app](https://wrenagent.app). App, docs and API examples link to the new domain.
 - Sign in with Privy: email or any browser wallet. Without a server, the Wallet page shows the connected address and its live balances.
 - Link previews: Open Graph and X card tags with a 1200×630 preview image, plus robots.txt and sitemap.xml.
 
 ### Changed
+- `@wrenagent/mcp` 0.1.1: published through npm trusted publishing (OIDC) from GitHub Actions; no npm token is stored anywhere. No functional changes from 0.1.0.
+- Connect MCP no longer shows install commands for the unpublished MCP package. It shows the release status (#5) and what works in the app today; the docs carry a "Not released yet" notice. The token check credits wrenagent.app.
 - CI actions moved to their Node 24 versions; Dependabot checks actions and server dependencies weekly.
 
 ## [0.1.0] - 2026-12-04
