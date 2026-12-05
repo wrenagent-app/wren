@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/banner.jpg" alt="Wren: onchain AI terminal for Elysium, Base, Robinhood Chain and Solana" width="100%">
+  <img src="assets/readme/banner.jpg" alt="Wren: onchain AI terminal for Elysium, Base, Robinhood Chain, Solana and HyperEVM" width="100%">
 </p>
 
 <p align="center">
@@ -8,7 +8,15 @@
 </p>
 
 <p align="center">
+  <a href="https://wrenagent.app"><b>🌐 wrenagent.app</b></a> &nbsp;·&nbsp;
+  <a href="https://wrenagent.app/app.html"><b>Open the app</b></a> &nbsp;·&nbsp;
+  <a href="https://wrenagent.app/docs.html"><b>Docs</b></a> &nbsp;·&nbsp;
+  <a href="https://x.com/wrenagentapp"><b>𝕏 @wrenagentapp</b></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/wrenagent-app/wren/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/wrenagent-app/wren/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://wrenagent.app"><img alt="Website" src="https://img.shields.io/website?url=https%3A%2F%2Fwrenagent.app&style=flat-square&label=wrenagent.app"></a>
   <a href="https://x.com/wrenagentapp"><img alt="X" src="https://img.shields.io/badge/X-%40wrenagentapp-111111?style=flat-square&logo=x"></a>
   <a href="https://github.com/wrenagent-app/wren/releases"><img alt="Release" src="https://img.shields.io/github/v/release/wrenagent-app/wren?style=flat-square&color=c9a25c"></a>
   <img alt="License" src="https://img.shields.io/badge/license-MIT-c9a25c?style=flat-square">
