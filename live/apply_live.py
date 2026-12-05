@@ -59,14 +59,12 @@ if 'LIVE.ticker();' not in s:
     raise SystemExit('ticker patch failed')
 
 # small text gaps vs. the reference app
-sub1('<div class="page">${head(\'Account\',\'plug\',`Connect ${N} to your AI tools`,`This app and the ${N} MCP server run on the same account. Install the MCP in your editor or coding agent and what it saves is the memory and vault you see here.`)}\n  <div class="steps-list">',
-     '<div class="page">${head(\'Account\',\'plug\',`Connect ${N} to your AI tools`,`This app and the ${N} MCP server run on the same account. Install the MCP in your editor or coding agent and what it saves is the memory and vault you see here.`)}\n  <div class="eyebrow" style="margin-top:24px">Runtime</div><div class="steps-list">')
 sub1('Sign in with your wallet to list, create and revoke them.</p><button class="btn light" style="margin-top:12px" data-signin>${I(\'wallet\')}Connect wallet</button></div></div>',
      'Sign in with your wallet to list, create and revoke them.</p><button class="btn light" style="margin-top:12px" data-signin>${I(\'wallet\')}Connect wallet</button> <a class="btn ghost" style="margin-top:12px" href="#/connect">${I(\'plug\')}Connect your AI Terminal</a></div></div>')
 sub1('<span class="badge" style="padding:0 10px;margin-top:12px">Not available yet</span></div>',
      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><span class="badge" style="padding:0 10px">Not available yet</span><a class="btn ghost sm" href="#/profile">See provider keys</a></div></div>')
 sub1("['prov','Provider keys']", "['prov','Provider keys <span class=\"soon-tag\">SOON</span>']")
-sub1('Checked by ${N}</p>', 'Checked by ${N} · ${N.toLowerCase()}agentic.com</p>')
+sub1('Checked by ${N}</p>', 'Checked by ${N} · wrenagent.app</p>')
 
 # All chains page: live block heights + newest launch per chain
 s = re.sub(r"\['Live status in the app',\[.*?\]\],\n   \['Market catalog',\[.*?\}\)\]\];",

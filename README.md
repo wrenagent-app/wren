@@ -486,7 +486,7 @@ cd server && npm test
 - **No send or swap form yet.** The wallet page shows addresses, balances and signing status. The server's send and swap endpoints are in place, but the app has no form for them.
 - **Agents do not run on their own.** Schedules are stored; nothing executes them yet.
 - **Demo pages.** Billing, Stake, API Market and Skills are still demonstration pages.
-- **No MCP package yet.** The `@wrenagentic/mcp` package referenced in the docs and on the Connect page has not been published.
+- **No MCP package yet.** The `@wrenagentic/mcp` package has not been published ([#5](https://github.com/wrenagent-app/wren/issues/5)). The Connect page says so and shows no install command; the docs describe the planned release under a notice.
 
 ## Roadmap
 
