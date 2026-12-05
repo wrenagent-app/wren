@@ -10,16 +10,16 @@ const LIVE=(()=>{
     ely:{id:'99901',idNote:'',native:'HYPE',exp:'https://elysium.kinetiq.xyz/explorer',expL:'elysium.kinetiq.xyz/explorer',docs:'https://elysium.kinetiq.xyz/docs/what-is-elysium',
       desc:`Kinetiq's Hyperliquid L2 (chain 99901, HYPE gas). Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. Market data comes from the Elysium RPC and a merged catalog of Boxa, Montra and GeckoTerminal.`,
       cust:['Read-only','The app holds no Elysium wallet'],
-      caps:[['App wallet',0,'None: the app holds no Elysium wallet'],['Trading in the app',0,`Read-only. Execution goes through the ${N} MCP’s local wallet.`],['Launch in the app',0,`Not in the app. Launch through the ${N} MCP launchpad tools.`],['Market data and read tools',1,'Yes'],['MCP tools',1,`The ${N} MCP exposes Elysium tools; spending is default-deny.`]]},
+      caps:[['App wallet',0,'None: the app holds no Elysium wallet'],['Trading in the app',0,'Read-only. Trade on Montra.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     base:{id:'8453',idNote:'',native:'ETH',exp:'https://basescan.org',expL:'basescan.org',
       desc:'Custodial in the app: the server holds an encrypted key and signs your trades on Base.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,`Not in the app. Launch through the ${N} MCP launchpad tools.`],['Market data and read tools',1,'Yes'],['MCP tools',1,`The ${N} MCP also exposes Base tools.`]]},
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     rh:{id:'4663',idNote:'',native:'ETH',exp:'https://robinhoodchain.blockscout.com',expL:'robinhoodchain.blockscout.com',
       desc:'Custodial in the app: the server holds an encrypted key and signs your trades on Robinhood Chain.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,`Not in the app. Launch through the ${N} MCP launchpad tools.`],['Market data and read tools',1,'Yes'],['MCP tools',1,`The ${N} MCP also exposes Robinhood Chain tools.`]]},
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     sol:{id:'n/a',idNote:'Not an EVM chain',native:'SOL',exp:'https://solscan.io',expL:'solscan.io',
-      desc:'Custodial in the app: swaps and sends are signed by the server-held encrypted key. The MCP wallet on Solana is a separate local wallet.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,`Not in the app. Launch through the ${N} MCP launchpad tools.`],['Market data and read tools',1,'Yes'],['MCP tools',1,'The MCP signs with a local Solana wallet on your machine.']]},
+      desc:'Custodial in the app: swaps and sends are signed by the server-held encrypted key.',cust:['Custodial','Who holds the keys in the app'],
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',1,'Swaps and sends signed by the custodial wallet'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
   };
   const SRC={};            // source health: name -> {ok, at, ms, rows, err}
   const cache={},inflight={};

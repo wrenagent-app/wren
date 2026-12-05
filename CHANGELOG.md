@@ -15,6 +15,7 @@ All notable changes to this project are listed here.
 - Link previews: Open Graph and X card tags with a 1200×630 preview image, plus robots.txt and sitemap.xml.
 
 ### Changed
+- The app no longer mentions a local MCP wallet, MCP launchpad tools or DeFi execution through the MCP. The Wallet, Chains, chain and token pages now say the MCP holds no wallet and is read-only on every chain, and that Elysium tokens trade on Montra.
 - `@wrenagent/mcp` 0.1.1: published through npm trusted publishing (OIDC) from GitHub Actions; no npm token is stored anywhere. No functional changes from 0.1.0.
 - Connect MCP no longer shows install commands for the unpublished MCP package. It shows the release status (#5) and what works in the app today; the docs carry a "Not released yet" notice. The token check credits wrenagent.app.
 - CI actions moved to their Node 24 versions; Dependabot checks actions and server dependencies weekly.

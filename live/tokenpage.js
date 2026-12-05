@@ -289,7 +289,7 @@
       ${(()=>{const sv=secOf(st.ch,st.addr);return `<div class="tk-est"><span class="muted">Honeypot check</span><b class="${sv&&sv.v==='ok'?'up':sv&&sv.v==='hp'?'dn':''}" title="${esc(sv?sv.why:'')}">${!sv||sv.v==='pend'?'Scanning…':sv.v==='ok'?'Passed · '+esc(sv.src):sv.v==='hp'?'HONEYPOT':'Not scannable'}</b></div>`})()}
       <div class="tk-est"><span class="muted">Live price</span><b>${fp(i.price)}</b></div>
       <div class="tk-est"><span class="muted">${esc(q)} price</span><b>${i.qUsd?fp(i.qUsd):'n/a'}</b></div>
-      ${ro?`<a class="btn light tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}${st.ch==='ely'?'Trade on Montra':'Open market'}</a><p class="fine">${st.ch==='ely'?`Elysium is read-only in the app. Execution goes through the ${N} MCP’s local wallet or Montra.`:'Read-only in the app.'}</p>`
+      ${ro?`<a class="btn light tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}${st.ch==='ely'?'Trade on Montra':'Open market'}</a><p class="fine">${st.ch==='ely'?`Elysium is read-only in the app. Trade on Montra.`:'Read-only in the app.'}</p>`
         :secOf(st.ch,st.addr)&&secOf(st.ch,st.addr).v==='hp'?`<button class="btn ghost tk-go" disabled>${I('alert')}Blocked: honeypot</button>`:`<button class="btn light tk-go ${st.side}" data-signin>${I('wallet')}Sign in to ${st.side}</button><a class="btn ghost tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}Open on ${esc(st.src.kind==='gecko'?'GeckoTerminal':st.src.name.split(' ')[0])}</a>
         <p class="fine">Signed by your custodial app wallet after you sign in. Estimates use the live price and leave out fees and slippage; a new token can move several percent between quote and fill.</p>`}`;
   }
