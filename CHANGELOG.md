@@ -4,6 +4,9 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Added
+- The site is live at [wrenagent.app](https://wrenagent.app). App, docs and API examples link to the new domain.
+
 ### Changed
 - CI actions moved to their Node 24 versions; Dependabot checks actions and server dependencies weekly.
 
