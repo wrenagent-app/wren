@@ -10,4 +10,4 @@ python3 live/apply_live.py        # live data layer, launchpads, honeypot screen
 python3 parity/apply_parity.py    # Home, Markets, Developers, All chains, backend client
 python3 scripts/build_docs.py     # docs Guide and Tools pages from docs-src/
 python3 brand/apply_meta.py      # link previews (Open Graph, X cards)
-python3 embed_app.py              # embeds app.html and docs.html into index.html
+python3 embed_app.py              # landing links to app.html and docs.html

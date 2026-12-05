@@ -22,20 +22,23 @@ const LIVE=(()=>{
       caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
   };
   const SRC={};            // source health: name -> {ok, at, ms, rows, err}
-  const cache={},inflight={};
+  const cache={},inflight={};let geckoCool=0;
   async function j(url,opt,ttl=30000,src){
     const key=url+(opt&&opt.body||'');const c=cache[key];
     if(c&&Date.now()-c.t<ttl)return c.v;
     if(inflight[key])return inflight[key];
     const t0=performance.now();
     return inflight[key]=(async()=>{
+      // after a GeckoTerminal rate limit, later calls wait out the cooldown instead of failing together
+      if(src==='gecko'){const w=geckoCool-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
       const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),10000);
       try{const r=await fetch(url,{...(opt||{}),signal:ctl.signal,headers:{accept:'application/json',...((opt&&opt.headers)||{})}});
         if(!r.ok)throw new Error('HTTP '+r.status);const v=await r.json();cache[key]={t:Date.now(),v};
         if(src)SRC[src]={ok:true,at:Date.now(),ms:Math.round(performance.now()-t0)};return v}
       catch(e){
         // GeckoTerminal rate-limits (~30/min) and its 429 replies carry no CORS header: wait and retry once
-        if(src==='gecko'&&!(opt&&opt._retry)){await new Promise(r=>setTimeout(r,2500+Math.random()*1500));delete inflight[key];try{return await j(url,{...(opt||{}),_retry:1},ttl,src)}catch(e2){e=e2}}
+        const n=(opt&&opt._retry)|0;
+        if(src==='gecko'&&n<2&&e.name!=='AbortError'){const d=(n?6000:2500)+Math.random()*1500;geckoCool=Math.max(geckoCool,Date.now()+d);await new Promise(r=>setTimeout(r,d));delete inflight[key];try{return await j(url,{...(opt||{}),_retry:n+1},ttl,src)}catch(e2){e=e2}}
         if(src)SRC[src]={ok:false,at:Date.now(),err:e.name==='AbortError'?'timeout':e.message==='Failed to fetch'?'rate-limited or blocked':e.message};if(c)return c.v;throw e}
       finally{clearTimeout(to);delete inflight[key]}})();
   }
