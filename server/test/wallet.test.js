@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { Wallet, Transaction, keccak256, parseEther } from 'ethers';
+import fs from 'node:fs';
+import { Wallet, Transaction, keccak256, parseEther, encodeBase58 } from 'ethers';
 import { Keypair, Transaction as SolTx } from '@solana/web3.js';
 import { startServer, signIn, mockFetch, rpcResult } from './helpers.js';
 import { encrypt, decrypt } from '../src/lib/crypto.js';
+import { loadConfig } from '../src/config.js';
+import { KYBER_ROUTER, KYBER_ROUTER_ABI } from '../src/lib/swapguard.js';
+
+/** Execute body: the confirm token plus the sign-in wallet's signature of the quote's confirmMessage. */
+const cf = async (wallet, q) => ({ confirm: true, confirmToken: q.body.confirmToken, walletSignature: await wallet.signMessage(q.body.confirmMessage) });
 
 const WETH_BASE = '0x4200000000000000000000000000000000000006';
 const BLOCKHASH = '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM'; // any 32-byte base58 value
@@ -12,6 +18,7 @@ const BLOCKHASH = '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM'; // any 32-byte 
 /** Mocked chain + price endpoints. ETH = $2000, SOL = $100. Records "broadcasts" (never sent anywhere). */
 function chainMocks() {
   const broadcasts = [];
+  const solAccounts = {};
   const m = mockFetch((url, _init, body) => {
     if (url.includes('api.geckoterminal.com') && url.includes('/simple/networks/')) {
       const addr = decodeURIComponent(url.split('/token_price/')[1]);
@@ -32,6 +39,7 @@ function chainMocks() {
     if (url.startsWith('https://solana-rpc.publicnode.com')) {
       switch (body.method) {
         case 'getBalance': return rpcResult(body, { context: { slot: 1 }, value: 5_000_000_000 });
+        case 'getAccountInfo': return rpcResult(body, { context: { slot: 1 }, value: solAccounts[body.params[0]] || null });
         case 'getLatestBlockhash': return rpcResult(body, { context: { slot: 1 }, value: { blockhash: BLOCKHASH, lastValidBlockHeight: 100 } });
         case 'sendTransaction': broadcasts.push({ url, raw: body.params[0] }); return rpcResult(body, 'MockSignature111');
         default: return { jsonrpc: '2.0', id: body.id, error: { message: `unmocked ${body.method}` } };
@@ -42,7 +50,7 @@ function chainMocks() {
     }
     return undefined;
   });
-  return { ...m, broadcasts };
+  return { ...m, broadcasts, solAccounts };
 }
 
 test('wallet key encryption round-trip (AES-256-GCM)', async (t) => {
@@ -102,7 +110,7 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
   const s = await startServer({ WREN_ENABLE_SIGNING: 'true' });
   const mocks = chainMocks();
   t.after(async () => { mocks.restore(); await s.close(); });
-  const { token } = await signIn(s.api);
+  const { token, wallet: w0 } = await signIn(s.api);
   const to = Wallet.createRandom().address;
 
   await t.test('send quote + confirm signs a correct EVM tx', async () => {
@@ -117,7 +125,7 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
     assert.equal(noConfirm.status, 400);
     assert.equal(noConfirm.body.error, 'confirm_required');
 
-    const r = await s.api('POST', '/api/wallet/send', { token, body: { confirm: true, confirmToken: q.body.confirmToken } });
+    const r = await s.api('POST', '/api/wallet/send', { token, body: await cf(w0, q) });
     assert.equal(r.status, 200, r.text);
     assert.equal(mocks.broadcasts.length, 1);
     const tx = Transaction.from(mocks.broadcasts[0].raw);
@@ -129,7 +137,7 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
     assert.equal(tx.from, me.body.wallet.base);
     assert.equal(r.body.txHash, keccak256(mocks.broadcasts[0].raw));
 
-    const reuse = await s.api('POST', '/api/wallet/send', { token, body: { confirm: true, confirmToken: q.body.confirmToken } });
+    const reuse = await s.api('POST', '/api/wallet/send', { token, body: await cf(w0, q) });
     assert.equal(reuse.status, 403);
     assert.equal(reuse.body.error, 'confirm_invalid');
     assert.equal(mocks.broadcasts.length, 1);
@@ -146,7 +154,7 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
     for (let i = 0; i < 4; i++) {
       const q = await s.api('POST', '/api/wallet/send/quote', { token, body: { chain: 'rh', to, amount: '0.0225' } });
       assert.equal(q.status, 200, q.text);
-      const r = await s.api('POST', '/api/wallet/send', { token, body: { confirm: true, confirmToken: q.body.confirmToken } });
+      const r = await s.api('POST', '/api/wallet/send', { token, body: await cf(w0, q) });
       assert.equal(r.status, 200, r.text);
     }
     assert.equal(Transaction.from(mocks.broadcasts.at(-1).raw).chainId, 4663n);
@@ -159,13 +167,13 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
   await t.test('a quote issued before the daily cap was reached is re-checked on confirm', async () => {
     const s2 = await startServer({ WREN_ENABLE_SIGNING: 'true', WREN_MAX_DAILY_USD: '50' });
     t.after(() => s2.close());
-    const { token: tk } = await signIn(s2.api);
+    const { token: tk, wallet: wk } = await signIn(s2.api);
     const q1 = await s2.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'base', to, amount: '0.015' } }); // $30
     const q2 = await s2.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'base', to, amount: '0.015' } }); // $30
     assert.equal(q1.status, 200);
     assert.equal(q2.status, 200);
-    assert.equal((await s2.api('POST', '/api/wallet/send', { token: tk, body: { confirm: true, confirmToken: q1.body.confirmToken } })).status, 200);
-    const second = await s2.api('POST', '/api/wallet/send', { token: tk, body: { confirm: true, confirmToken: q2.body.confirmToken } });
+    assert.equal((await s2.api('POST', '/api/wallet/send', { token: tk, body: await cf(wk, q1) })).status, 200);
+    const second = await s2.api('POST', '/api/wallet/send', { token: tk, body: await cf(wk, q2) });
     assert.equal(second.status, 403);
     assert.equal(second.body.error, 'limit_daily');
   });
@@ -173,7 +181,7 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
   await t.test('unpriced assets, bad input, read-only chains, API keys, Robinhood swaps', async () => {
     const s3 = await startServer({ WREN_ENABLE_SIGNING: 'true' });
     t.after(() => s3.close());
-    const { token: tk } = await signIn(s3.api);
+    const { token: tk, wallet: wk } = await signIn(s3.api);
     const ely = await s3.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'elysium', to, amount: '1' } });
     assert.equal(ely.status, 403);
     assert.equal(ely.body.error, 'read_only_chain');
@@ -200,14 +208,14 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
     const before = mocks.broadcasts.length;
     const s4 = await startServer({ WREN_ENABLE_SIGNING: 'true' });
     t.after(() => s4.close());
-    const { token: tk } = await signIn(s4.api);
+    const { token: tk, wallet: wk } = await signIn(s4.api);
     const q = await s4.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'sol', to: dest, amount: '0.25' } });
     assert.equal(q.status, 200, q.text);
     assert.equal(q.body.usd, 25);
-    const r = await s4.api('POST', '/api/wallet/send', { token: tk, body: { confirm: true, confirmToken: q.body.confirmToken } });
+    const r = await s4.api('POST', '/api/wallet/send', { token: tk, body: await cf(wk, q) });
     assert.equal(r.status, 200, r.text);
-    assert.equal(r.body.txHash, 'MockSignature111');
     const tx = SolTx.from(Buffer.from(mocks.broadcasts[before].raw, 'base64'));
+    assert.equal(r.body.txHash, encodeBase58(tx.signature)); // tx id computed before broadcast
     assert.ok(tx.verifySignatures());
     const me = await s4.api('GET', '/api/me', { token: tk });
     assert.equal(tx.feePayer.toBase58(), me.body.wallet.sol);
@@ -217,7 +225,7 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
   await t.test('Base swap quote via aggregator respects limits', async () => {
     const s5 = await startServer({ WREN_ENABLE_SIGNING: 'true' });
     t.after(() => s5.close());
-    const { token: tk } = await signIn(s5.api);
+    const { token: tk, wallet: wk } = await signIn(s5.api);
     const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
     // native → USDC needs token decimals via eth_call; mock it on top
     const prev = globalThis.fetch;
@@ -240,7 +248,165 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
     assert.equal(q.body.usd, 30); // max(our $20, aggregator $30): fail-closed valuation
     assert.match(q.body.confirmToken, /^wren_cf_/);
     // a swap confirm token cannot be used for a send
-    const cross = await s5.api('POST', '/api/wallet/send', { token: tk, body: { confirm: true, confirmToken: q.body.confirmToken } });
+    const cross = await s5.api('POST', '/api/wallet/send', { token: tk, body: await cf(wk, q) });
     assert.equal(cross.status, 403);
   });
+});
+
+// ---------------- hardening ----------------
+const FX = JSON.parse(fs.readFileSync(new URL('./fixtures/aggregators.json', import.meta.url)));
+const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
+
+/** chainMocks plus token metadata (eth_call) and a KyberSwap build answered by `build(body)`. */
+function swapMocks(build, extraRpc = () => undefined) {
+  const mocks = chainMocks();
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    if (u.startsWith('https://mainnet.base.org')) {
+      const extra = extraRpc(body);
+      if (extra !== undefined) return extra instanceof Response ? extra : new Response(JSON.stringify(extra));
+      if (body.method === 'eth_call') {
+        const sel = body.params[0].data.slice(0, 10);
+        const res = sel === '0x313ce567' ? '0x' + (6).toString(16).padStart(64, '0')
+          : '0x' + '20'.padStart(64, '0') + '4'.padStart(64, '0') + Buffer.from('USDC').toString('hex').padEnd(64, '0');
+        return new Response(JSON.stringify(rpcResult(body, res)));
+      }
+    }
+    if (u.startsWith('https://aggregator-api.kyberswap.com/base/api/v1/route/build')) return new Response(JSON.stringify(build(body)));
+    return inner(url, init);
+  };
+  return mocks;
+}
+/** The real ETH→USDC build from the fixture, re-encoded for this wallet and amount. */
+function kyberBuild(receiver, amountIn, minOut, change = () => {}) {
+  const f = FX.kyber.ethToUsdc;
+  const tx = KYBER_ROUTER_ABI.parseTransaction({ data: f.data, value: BigInt(f.transactionValue) });
+  const ex = tx.args[0];
+  const desc = [ex.desc.srcToken, ex.desc.dstToken, [...ex.desc.srcReceivers], [...ex.desc.srcAmounts], [], [], receiver, amountIn, minOut, ex.desc.flags, '0x'];
+  const execution = [ex.callTarget, ex.approveTarget, ex.targetData, desc, ex.clientData];
+  change(execution);
+  return { code: 0, data: { routerAddress: KYBER_ROUTER, amountIn: amountIn.toString(), transactionValue: amountIn.toString(), gas: '300000', data: KYBER_ROUTER_ABI.encodeFunctionData('swap', [execution]) } };
+}
+
+test('wallet hardening: Base swap signs only a verified router call', async (t) => {
+  let receiver = null;
+  let change = () => {};
+  const mocks = swapMocks(() => kyberBuild(receiver, parseEther('0.01'), 29_900_000n * 99n / 100n, change));
+  const s = await startServer({ WREN_ENABLE_SIGNING: 'true' });
+  t.after(async () => { mocks.restore(); await s.close(); });
+  const { token, wallet } = await signIn(s.api);
+  receiver = (await s.api('GET', '/api/me', { token })).body.wallet.base;
+  const quote = () => s.api('POST', '/api/wallet/swap/quote', { token, body: { chain: 'base', from: 'native', to: USDC_BASE, amount: '0.01' } });
+
+  // hostile: output goes to someone else
+  change = (ex) => { ex[3][6] = '0x000000000000000000000000000000000000dEaD'; };
+  let q = await quote();
+  assert.equal(q.status, 200, q.text);
+  let r = await s.api('POST', '/api/wallet/swap', { token, body: await cf(wallet, q) });
+  assert.equal(r.status, 502);
+  assert.equal(r.body.error, 'swap_rejected');
+  assert.match(r.body.message, /does not go to this wallet/);
+  assert.equal(mocks.broadcasts.length, 0);
+  assert.equal((await s.api('GET', '/api/wallet', { token })).body.limits.usedTodayUsd, 0); // refused before signing: not counted
+
+  // honest build: signed and sent to the pinned router
+  change = () => {};
+  q = await quote();
+  r = await s.api('POST', '/api/wallet/swap', { token, body: await cf(wallet, q) });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(mocks.broadcasts.length, 1);
+  const tx = Transaction.from(mocks.broadcasts[0].raw);
+  assert.equal(tx.to, KYBER_ROUTER);
+  assert.equal(tx.value, parseEther('0.01'));
+  assert.ok(tx.gasLimit <= 2_000_000n);
+  assert.equal(r.body.txHash, tx.hash);
+});
+
+test('wallet hardening: execute needs the sign-in wallet signature of the quote message', async (t) => {
+  const mocks = chainMocks();
+  const s = await startServer({ WREN_ENABLE_SIGNING: 'true' });
+  t.after(async () => { mocks.restore(); await s.close(); });
+  const { token, wallet } = await signIn(s.api);
+  const to = Wallet.createRandom().address;
+  const q = await s.api('POST', '/api/wallet/send/quote', { token, body: { chain: 'base', to, amount: '0.01' } });
+  assert.equal(q.status, 200, q.text);
+  assert.equal(q.body.walletSignatureRequired, true);
+  assert.match(q.body.confirmMessage, new RegExp(`Send 0\\.01 ETH to ${to} on Base`));
+  assert.match(q.body.confirmMessage, /Value: ~\$20/);
+
+  const none = await s.api('POST', '/api/wallet/send', { token, body: { confirm: true, confirmToken: q.body.confirmToken } });
+  assert.equal(none.status, 403);
+  assert.equal(none.body.error, 'wallet_signature_required');
+  const other = await s.api('POST', '/api/wallet/send', { token, body: await cf(Wallet.createRandom(), q) });
+  assert.equal(other.status, 403);
+  const wrongText = await s.api('POST', '/api/wallet/send', { token, body: { confirm: true, confirmToken: q.body.confirmToken, walletSignature: await wallet.signMessage('something else') } });
+  assert.equal(wrongText.status, 403);
+  assert.equal(mocks.broadcasts.length, 0);
+  // a refused signature does not burn the quote
+  const ok = await s.api('POST', '/api/wallet/send', { token, body: await cf(wallet, q) });
+  assert.equal(ok.status, 200, ok.text);
+  assert.equal(mocks.broadcasts.length, 1);
+});
+
+test('wallet hardening: a broadcast that may have reached the chain still counts toward the daily limit', async (t) => {
+  let mode = 'timeout';
+  const mocks = swapMocks(() => ({}), (body) => {
+    if (body.method !== 'eth_sendRawTransaction') return undefined;
+    if (mode === 'timeout') return new Response('upstream timeout', { status: 504 });
+    return { jsonrpc: '2.0', id: body.id, error: { code: -32000, message: 'insufficient funds for gas * price + value' } };
+  });
+  const s = await startServer({ WREN_ENABLE_SIGNING: 'true' });
+  t.after(async () => { mocks.restore(); await s.close(); });
+  const { token, wallet } = await signIn(s.api);
+  const send = async () => {
+    const q = await s.api('POST', '/api/wallet/send/quote', { token, body: { chain: 'base', to: Wallet.createRandom().address, amount: '0.01' } });
+    return s.api('POST', '/api/wallet/send', { token, body: await cf(wallet, q) });
+  };
+  let r = await send();
+  assert.equal(r.status, 502);
+  assert.equal(r.body.error, 'broadcast_unknown');
+  assert.ok(!/504|timeout/.test(r.body.message), 'upstream details are not passed through');
+  let w = (await s.api('GET', '/api/wallet', { token })).body;
+  assert.equal(w.limits.usedTodayUsd, 20);
+  const h = (await s.api('GET', '/api/wallet/history', { token })).body.items.find((i) => i.kind === 'send');
+  assert.equal(h.status, 'unknown');
+  assert.match(h.txHash, /^0x[0-9a-f]{64}$/);
+
+  mode = 'rejected';
+  r = await send();
+  assert.equal(r.status, 502);
+  assert.equal(r.body.error, 'broadcast_failed');
+  assert.doesNotMatch(r.body.message, /insufficient/);
+  w = (await s.api('GET', '/api/wallet', { token })).body;
+  assert.equal(w.limits.usedTodayUsd, 20); // a definite rejection does not count
+});
+
+test('wallet hardening: recipients that would burn or strand funds are refused', async (t) => {
+  const mocks = chainMocks();
+  const s = await startServer({ WREN_ENABLE_SIGNING: 'true' });
+  t.after(async () => { mocks.restore(); await s.close(); });
+  const { token } = await signIn(s.api);
+  const zero = await s.api('POST', '/api/wallet/send/quote', { token, body: { chain: 'base', to: '0x0000000000000000000000000000000000000000', amount: '0.001' } });
+  assert.equal(zero.status, 400);
+  const tokenAcct = Keypair.generate().publicKey.toBase58();
+  mocks.solAccounts[tokenAcct] = { owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', executable: false, lamports: 2039280, data: ['', 'base64'] };
+  const sol = await s.api('POST', '/api/wallet/send/quote', { token, body: { chain: 'sol', to: tokenAcct, amount: '0.01' } });
+  assert.equal(sol.status, 400);
+  assert.match(sol.body.message, /token account or mint/);
+  const fresh = await s.api('POST', '/api/wallet/send/quote', { token, body: { chain: 'sol', to: Keypair.generate().publicKey.toBase58(), amount: '0.01' } });
+  assert.equal(fresh.status, 200, fresh.text);
+});
+
+test('wallet hardening: truncated GCM tags are rejected; production config fails closed', () => {
+  const key = crypto.randomBytes(32).toString('hex');
+  const [iv, tag, ct] = encrypt(key, 'secret', 'ctx').split('.');
+  const short = Buffer.from(tag, 'base64').subarray(0, 4).toString('base64');
+  assert.throws(() => decrypt(key, [iv, short, ct].join('.'), 'ctx'), /malformed/);
+  const base = { NODE_ENV: 'production', WREN_MASTER_KEY: key };
+  assert.throws(() => loadConfig(base), /WREN_FRONTEND_ORIGIN must be set/);
+  const cfg = loadConfig({ ...base, WREN_FRONTEND_ORIGIN: 'https://wrenagent.app' });
+  assert.equal(cfg.allowNullOrigin, false);
+  assert.equal(cfg.requireWalletSignature, true);
 });

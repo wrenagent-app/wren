@@ -1,4 +1,5 @@
-import { Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
+import { AddressLookupTableAccount, Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
+import { encodeBase58 } from 'ethers';
 import { jsonRpc } from './http.js';
 
 export const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
@@ -90,17 +91,43 @@ export async function signTransfer(url, secretKey, { to, amount, mint, decimals,
     }));
   }
   tx.sign(kp);
-  return tx.serialize().toString('base64');
+  return { wire: tx.serialize().toString('base64'), signature: encodeBase58(tx.signature) };
 }
 
-/** Sign a versioned tx produced by an aggregator after checking we are the fee payer. */
-export function signVersioned(base64Tx, secretKey) {
+const LOOKUP_TABLE_PROGRAM = 'AddressLookupTab1e1111111111111111111111111';
+
+export function parseVersioned(base64Tx) {
+  return VersionedTransaction.deserialize(Buffer.from(base64Tx, 'base64'));
+}
+
+/** Resolve every account index of a v0 message, reading lookup tables from our own RPC (never the aggregator's copy). */
+export async function accountKeyResolver(url, message) {
+  const alts = [];
+  for (const l of message.addressTableLookups || []) {
+    const r = await jsonRpc(url, 'getAccountInfo', [l.accountKey.toBase58(), { encoding: 'base64', commitment: 'confirmed' }]);
+    if (!r?.value || r.value.owner !== LOOKUP_TABLE_PROGRAM) throw new Error('address lookup table not found');
+    alts.push(new AddressLookupTableAccount({ key: l.accountKey, state: AddressLookupTableAccount.deserialize(Buffer.from(r.value.data[0], 'base64')) }));
+  }
+  const keys = message.getAccountKeys({ addressLookupTableAccounts: alts });
+  return (i) => {
+    const k = keys.get(i);
+    if (!k) throw new Error('account index out of range');
+    return k.toBase58();
+  };
+}
+
+/** Sign an already-checked versioned tx. Returns the base64 wire tx and its signature (the tx id). */
+export function signParsed(tx, secretKey) {
   const kp = Keypair.fromSecretKey(secretKey);
-  const tx = VersionedTransaction.deserialize(Buffer.from(base64Tx, 'base64'));
-  const payer = tx.message.staticAccountKeys[0];
-  if (!payer.equals(kp.publicKey)) throw new Error('aggregator transaction fee payer is not this wallet');
+  if (!tx.message.staticAccountKeys[0].equals(kp.publicKey)) throw new Error('aggregator transaction fee payer is not this wallet');
   tx.sign([kp]);
-  return Buffer.from(tx.serialize()).toString('base64');
+  return { wire: Buffer.from(tx.serialize()).toString('base64'), signature: encodeBase58(tx.signatures[0]) };
+}
+
+/** Owner program of an account, or null when it does not exist. */
+export async function accountOwner(url, address) {
+  const r = await jsonRpc(url, 'getAccountInfo', [address, { encoding: 'base64', commitment: 'confirmed', dataSlice: { offset: 0, length: 0 } }]);
+  return r?.value ? { owner: r.value.owner, executable: !!r.value.executable } : null;
 }
 
 export async function broadcast(url, base64Tx) {

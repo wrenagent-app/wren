@@ -24,7 +24,7 @@ jobs:
       - name: Production image builds and answers /api/health
         run: |
           docker build -t wren-server .
-          docker run -d --name wren -p 8787:8787 -e WREN_MASTER_KEY=$(openssl rand -hex 32) wren-server
+          docker run -d --name wren -p 8787:8787 -e WREN_MASTER_KEY=$(openssl rand -hex 32) -e WREN_FRONTEND_ORIGIN=https://wrenagent.app wren-server
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8787/api/health && exit 0; sleep 1; done
           docker logs wren; exit 1
 
