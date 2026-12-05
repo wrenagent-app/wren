@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
 ### Added
 - `@wrenagent/mcp` 0.1.2 adds `mcpName` and `mcp/server.json`, and the publish workflow lists each release in the official MCP Registry as `io.github.wrenagent-app/wren`. No functional changes.
 - Hourly uptime check (`.github/workflows/uptime.yml`) for wrenagent.app and `api.wrenagent.app`. It opens an `uptime` issue when either is down and closes it when both answer again.
@@ -61,5 +63,6 @@ All notable changes to this project are listed here.
 - Pons Advisor token and wallet checks.
 - Honeypot filtering on every live list.
 
-[Unreleased]: https://github.com/wrenagent-app/wren/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/wrenagent-app/wren/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wrenagent-app/wren/releases/tag/v0.2.0
 [0.1.0]: https://github.com/wrenagent-app/wren/releases/tag/v0.1.0
