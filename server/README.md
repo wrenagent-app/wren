@@ -36,8 +36,8 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_CHAT_PER_DAY` | `50` | AI terminal requests per user per UTC day. Returns 429 `daily_limit` when used up; `0` turns it off. |
 | `WREN_MAX_TOOL_ROUNDS` | `6` | Maximum number of model/tool round-trips per chat request. |
 | `WREN_MEMORY_CONTEXT_COUNT` | `8` | Number of memories prepended when `memory: true`. |
-| `WREN_FRONTEND_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins allowed by CORS and for cookie auth. |
-| `WREN_ALLOW_NULL_ORIGIN` | `true` | Allows `Origin: null` (pages opened from `file://`). These clients must use the bearer token, because cookies are ignored for `null`. |
+| `WREN_FRONTEND_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins allowed by CORS and for cookie auth. Required when `NODE_ENV=production`: the server will not start without it. |
+| `WREN_ALLOW_NULL_ORIGIN` | `true`, or `false` in production | Allows `Origin: null` (pages opened from `file://`). These clients must use the bearer token, because cookies are ignored for `null`. |
 | `WREN_SIWE_DOMAINS` | hosts of `WREN_FRONTEND_ORIGIN` | Domains accepted in the signed SIWE message. |
 | `WREN_NONCE_TTL_SEC` | `600` | Nonce lifetime. It is also the maximum age of `Issued At`. |
 | `WREN_SESSION_TTL_SEC` | `604800` | Session lifetime (7 days). |
@@ -47,7 +47,9 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_ENABLE_SIGNING` | `false` | Must be exactly `true` to enable the wallet send and swap endpoints. |
 | `WREN_MAX_TX_USD` | `50` | Per-transaction USD limit. |
 | `WREN_MAX_DAILY_USD` | `200` | USD limit over a rolling 24 hours, per user. |
-| `WREN_CONFIRM_TTL_SEC` | `60` | Lifetime of a quote's confirm token. |
+| `WREN_CONFIRM_TTL_SEC` | `120` | Lifetime of a quote's confirm token. |
+| `WREN_REQUIRE_WALLET_SIGNATURE` | `true` | Every send or swap must also be signed (`personal_sign`) by the wallet the user signed in with. Leave it on: without it, a stolen session token can move funds. |
+| `WREN_KYBER_ROUTER` | `0x6131B5fae19EA4f9D964eAc0408E4408b66337b5` | The only contract Base swaps may call (KyberSwap MetaAggregationRouterV2). |
 | `WREN_SLIPPAGE_BPS` | `100` | Swap slippage tolerance. |
 | `WREN_RPC_BASE` / `WREN_RPC_ROBINHOOD` / `WREN_RPC_SOLANA` | public RPCs (see `.env.example`) | Chain RPC endpoints. |
 | `WREN_GECKO_API`, `WREN_DEXSCREENER_API`, `WREN_MONTRA_API`, `WREN_KYBER_API`, `WREN_JUPITER_API` | public endpoints | Upstream data and aggregator APIs. None of them needs a key. |
@@ -96,7 +98,8 @@ On wrenagent.app the app uses `https://api.wrenagent.app/api` by default; a URL 
 - Cookies are honoured only when the request's `Origin` is absent or listed in `WREN_FRONTEND_ORIGIN`. Writes must be `Content-Type: application/json`, so HTML-form CSRF gets 415.
 - API keys (`wren_sk_` + 32 base62 characters) are shown once. Only their SHA-256 hash is stored, and a user can have at most 8 active keys. A key acts as the account for everything **except** managing API keys and the wallet signing endpoints. An MCP client or an agent holding a key can therefore never move funds.
 - Agents are records the server stores: goal, status, schedule string and notes. The server never executes an agent. All model tools are read-only market lookups. Signing endpoints also refuse any request that carries `X-Wren-Agent-Run`, which agent and scheduled runners should send.
-- Custodial keys are encrypted with AES-256-GCM using a per-row random IV and AAD `wren-wallet:<userId>:<family>`. They are never returned by any endpoint and are never logged.
+- Custodial keys are encrypted with AES-256-GCM using a per-row random 12-byte IV, a full 16-byte tag and AAD `wren-wallet:<userId>:<family>`. They are never returned by any endpoint and are never logged.
+- Moving funds needs three things: a wallet sign-in session, a fresh quote's confirm token, and a signature of that quote by the sign-in wallet. Swap transactions from aggregators are verified before signing (see *Swap checks*).
 - Helmet security headers are set. Logs are structured JSON and redact keys such as token, signature, secret and authorization.
 
 ---
@@ -268,18 +271,27 @@ Model tools (read-only):
 | Method | Path | Body | Response |
 |---|---|---|---|
 | GET | `/wallet` | – | `{ addresses: { base, rh, sol }, balances: [{ chain, name, chainId, symbol, raw, balance } \| { …, error }], signingEnabled, limits: { perTxUsd, dailyUsd, usedTodayUsd }, readOnlyChains: ["ely","hyp"], swap: { base: "kyberswap", sol: "jupiter", rh: null } }` |
-| GET | `/wallet/history` | `?limit=50` | `{ items: [{ id, kind, chain, status: "quoted"\|"refused"\|"pending"\|"broadcast"\|"failed", usd, detail, txHash, createdAt }] }` |
-| POST | `/wallet/send/quote` | `{ chain: "base"\|"rh"\|"sol", to, amount: "0.01", token?: "0x…"\|"<mint>" }` | `{ confirmToken, expiresAt, chain, from, to, token, symbol, amount, usd, priceUsd, limits }` |
-| POST | `/wallet/send` | `{ confirm: true, confirmToken }` | `{ status: "broadcast", chain, txHash, explorer, usd, limits }` |
-| POST | `/wallet/swap/quote` | `{ chain: "base"\|"sol", from: "native"\|token, to: "native"\|token, amount }` | `{ confirmToken, expiresAt, chain, from, to, amount, usd, slippageBps, aggregator, amountOutRaw, …, limits }` |
-| POST | `/wallet/swap` | `{ confirm: true, confirmToken }` | `{ status: "broadcast", chain, txHash, txHashes, explorer, usd, limits }` |
+| GET | `/wallet/history` | `?limit=50` | `{ items: [{ id, kind, chain, status: "quoted"\|"refused"\|"pending"\|"signed"\|"broadcast"\|"unknown"\|"failed", usd, detail, txHash, createdAt }] }` |
+| POST | `/wallet/send/quote` | `{ chain: "base"\|"rh"\|"sol", to, amount: "0.01", token?: "0x…"\|"<mint>" }` | `{ confirmToken, confirmMessage, walletSignatureRequired, expiresAt, chain, from, to, token, symbol, amount, usd, priceUsd, limits }` |
+| POST | `/wallet/send` | `{ confirm: true, confirmToken, walletSignature }` | `{ status: "broadcast", chain, txHash, explorer, usd, limits }` |
+| POST | `/wallet/swap/quote` | `{ chain: "base"\|"sol", from: "native"\|token, to: "native"\|token, amount }` | `{ confirmToken, confirmMessage, walletSignatureRequired, expiresAt, chain, from, to, amount, usd, slippageBps, aggregator, amountOutRaw, …, limits }` |
+| POST | `/wallet/swap` | `{ confirm: true, confirmToken, walletSignature }` | `{ status: "broadcast", chain, txHash, txHashes, explorer, usd, limits }` |
 
 Rules for the four POST endpoints. Each attempt is logged.
 1. If `WREN_ENABLE_SIGNING` is not `true`, the response is **403 `signing_disabled`**.
 2. A wallet sign-in session is required. API keys and requests with `X-Wren-Agent-Run` get 403.
 3. Elysium (`ely`) and HyperEVM (`hyp`) return **403 `read_only_chain`**. Swaps on Robinhood Chain return **501 `not_implemented`**, because no keyless public aggregator covers it. Sends work there.
 4. The USD value comes from the GeckoTerminal price. For swaps it is the higher of that price and the aggregator's own valuation. Assets that cannot be priced are refused with 422 `unpriced`. Limits: **403 `limit_per_tx`** above `WREN_MAX_TX_USD`, and **403 `limit_daily`** when rolling-24h spend plus this amount would exceed `WREN_MAX_DAILY_USD`. Limits are checked at quote time and again at confirm time.
-5. Execution requires `confirm: true` plus the `confirmToken` from a quote. The token is single use, bound to the user, the action and its exact parameters, and expires after `WREN_CONFIRM_TTL_SEC` (60 s). Otherwise the response is 400 `confirm_required` or 403 `confirm_invalid`.
-6. Broadcast or RPC failures return 502 `broadcast_failed`, and the log entry is marked `failed`.
+5. Execution requires `confirm: true` plus the `confirmToken` from a quote. The token is single use, bound to the user, the action and its exact parameters, and expires after `WREN_CONFIRM_TTL_SEC` (120 s). Otherwise the response is 400 `confirm_required` or 403 `confirm_invalid`.
+6. Execution also requires `walletSignature`: the `personal_sign` of the quote's `confirmMessage` by the wallet the user signed in with. The message states the action, the amount, the recipient or tokens, the USD value and the expiry. A missing or wrong signature returns **403 `wallet_signature_required`** and leaves the quote usable. A stolen session token alone therefore cannot move funds.
+7. Swap transactions come from the aggregator and are checked before the key signs them. A failed check returns **502 `swap_rejected`** and nothing is signed. See *Swap checks* below.
+8. Transaction ids are computed and logged (`signed`) before broadcasting. If the node rejects the transaction, the attempt is `failed` (502 `broadcast_failed`) and does not count toward the daily limit. If the result is unclear (timeout, network or 5xx error), it is `unknown` (502 `broadcast_unknown`) and **does** count, because it may have reached the chain.
+
+#### Swap checks
+
+The server does not trust the aggregator's transaction. Before signing it verifies:
+
+- **Base (KyberSwap):** the call goes to the pinned router (`WREN_KYBER_ROUTER`); the calldata decodes as the router's `swap` or `swapSimpleMode`; input and output tokens and the input amount match the quote; the output goes to this wallet; the minimum output is at least the quoted output minus the slippage setting (plus 0.5% drift); there are no fee receivers and no permit; the native value matches. The ERC-20 approval is for the exact amount and only to the pinned router. Gas is capped at 2,000,000.
+- **Solana (Jupiter):** lookup tables are read from our own RPC. Only these programs may appear: Compute Budget, System (only wrapping SOL into this wallet's wSOL account), SPL Token (only sync and closing the wSOL account back to this wallet), Associated Token Account (only for this wallet) and Jupiter v6 (exactly one `route` or `shared_accounts_route`). The swap's authority, source and destination are this wallet's own token accounts; amount, slippage and platform fee (none) match the quote. The priority fee is capped at 0.005 SOL, and the wallet must be the only signer.
 
 Sends cover native ETH on Base and Robinhood Chain, ERC-20 `transfer`, native SOL, and SPL `transferChecked` (the recipient's associated token account is created idempotently; Token-2022 is supported). Swaps use KyberSwap on Base (keyless; an ERC-20 approve for the exact amount is sent first if needed) and Jupiter on Solana (keyless `lite-api.jup.ag`).

@@ -21,6 +21,10 @@ export async function fetchJson(url, { method = 'GET', body, headers = {}, timeo
 let rpcId = 1;
 export async function jsonRpc(url, method, params = [], { timeoutMs = 10000 } = {}) {
   const j = await fetchJson(url, { method: 'POST', body: { jsonrpc: '2.0', id: rpcId++, method, params }, timeoutMs });
-  if (j.error) throw new UpstreamError(`RPC ${method} error: ${j.error.message || JSON.stringify(j.error)}`, 502);
+  if (j.error) {
+    const e = new UpstreamError(`RPC ${method} error: ${j.error.message || JSON.stringify(j.error)}`, 502);
+    e.rpcRejected = true; // the node answered and refused; distinct from a timeout or network error
+    throw e;
+  }
   return j.result;
 }

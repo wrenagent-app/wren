@@ -17,6 +17,9 @@ function list(v, def = []) {
 
 export function loadConfig(env = process.env) {
   const production = env.NODE_ENV === 'production';
+  if (production && !list(env.WREN_FRONTEND_ORIGIN).length) {
+    throw new Error('WREN_FRONTEND_ORIGIN must be set in production (comma-separated https origins of the app)');
+  }
   const frontendOrigins = list(env.WREN_FRONTEND_ORIGIN, ['http://localhost:5173', 'http://127.0.0.1:5173']);
   const cfg = {
     env: env.NODE_ENV || 'development',
@@ -26,7 +29,8 @@ export function loadConfig(env = process.env) {
     trustProxy: env.WREN_TRUST_PROXY ?? (production ? '1' : ''),
     dbPath: env.WREN_DB || './data/wren.db',
     frontendOrigins,
-    allowNullOrigin: bool(env.WREN_ALLOW_NULL_ORIGIN, true),
+    // file:// pages send Origin: null. Allowed by default only outside production.
+    allowNullOrigin: bool(env.WREN_ALLOW_NULL_ORIGIN, !production),
     // SIWE: domains accepted in the signed message. Defaults to the hosts of the frontend origins.
     siweDomains: list(env.WREN_SIWE_DOMAINS, frontendOrigins.map((o) => { try { return new URL(o).host; } catch { return o; } })),
     siweNonceTtlSec: num(env.WREN_NONCE_TTL_SEC, 600),
@@ -46,8 +50,12 @@ export function loadConfig(env = process.env) {
     enableSigning: bool(env.WREN_ENABLE_SIGNING, false),
     maxTxUsd: num(env.WREN_MAX_TX_USD, 50),
     maxDailyUsd: num(env.WREN_MAX_DAILY_USD, 200),
-    confirmTtlSec: num(env.WREN_CONFIRM_TTL_SEC, 60),
+    confirmTtlSec: num(env.WREN_CONFIRM_TTL_SEC, 120),
+    // Every send or swap must also be signed by the wallet the user signed in with (personal_sign of confirmMessage).
+    requireWalletSignature: bool(env.WREN_REQUIRE_WALLET_SIGNATURE, true),
     slippageBps: num(env.WREN_SLIPPAGE_BPS, 100),
+    // KyberSwap MetaAggregationRouterV2. Swap builds that target any other contract are refused.
+    kyberRouter: env.WREN_KYBER_ROUTER || '0x6131B5fae19EA4f9D964eAc0408E4408b66337b5',
     rpc: {
       base: env.WREN_RPC_BASE || 'https://mainnet.base.org',
       rh: env.WREN_RPC_ROBINHOOD || 'https://rpc.mainnet.chain.robinhood.com',

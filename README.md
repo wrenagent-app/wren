@@ -259,11 +259,13 @@ Wren deals with two kinds of wallet. The MCP server has no wallet at all. They h
 
 Server signing is **off** unless `WREN_ENABLE_SIGNING=true`. When it is on:
 
-1. A send or swap starts with a quote. The quote returns a single-use confirm token that expires in 60 seconds and is bound to the user and the exact parameters.
-2. The USD value is priced from GeckoTerminal. For swaps, the higher of that price and the aggregator's own valuation is used. Assets with no price are refused.
-3. A per-transaction limit (default $50) and a rolling 24-hour limit (default $200) are checked at quote time and again at confirmation.
-4. Sessions only: API keys and agent runs get 403.
-5. Every attempt, including refused ones, is written to `wallet_log`.
+1. A send or swap starts with a quote. The quote returns a single-use confirm token that expires in 120 seconds and is bound to the user and the exact parameters, plus a plain-text `confirmMessage`.
+2. Executing needs that token **and** a signature of `confirmMessage` by the wallet the user signed in with, so a stolen session token cannot move funds.
+3. Swap transactions built by KyberSwap or Jupiter are checked before signing: pinned router, decoded amounts and receiver, minimum output, no fees, and on Solana an allowlist of programs. Anything else is refused unsigned.
+4. The USD value is priced from GeckoTerminal. For swaps, the higher of that price and the aggregator's own valuation is used. Assets with no price are refused.
+5. A per-transaction limit (default $50) and a rolling 24-hour limit (default $200) are checked at quote time and again at confirmation. A broadcast with an unclear result still counts.
+6. Sessions only: API keys and agent runs get 403.
+7. Every attempt, including refused ones, is written to `wallet_log`.
 
 Sends cover native ETH, ERC-20 tokens, native SOL and SPL tokens (including Token-2022). Swaps use KyberSwap on Base and Jupiter on Solana, both without API keys. Swaps on Robinhood Chain return 501 because no keyless aggregator covers it yet.
 

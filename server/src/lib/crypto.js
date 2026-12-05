@@ -40,7 +40,8 @@ export function encrypt(masterKeyHex, plaintext, aad) {
 export function decrypt(masterKeyHex, blob, aad) {
   const key = Buffer.from(masterKeyHex, 'hex');
   const [iv, tag, ct] = blob.split('.').map((s) => Buffer.from(s, 'base64'));
-  const d = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  if (!iv || iv.length !== 12 || !tag || tag.length !== 16 || !ct) throw new Error('malformed ciphertext');
+  const d = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   if (aad) d.setAAD(Buffer.from(aad));
   d.setAuthTag(tag);
   return Buffer.concat([d.update(ct), d.final()]);
