@@ -290,8 +290,8 @@
       <div class="tk-est"><span class="muted">Live price</span><b>${fp(i.price)}</b></div>
       <div class="tk-est"><span class="muted">${esc(q)} price</span><b>${i.qUsd?fp(i.qUsd):'n/a'}</b></div>
       ${ro?`<a class="btn light tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}${st.ch==='ely'?'Trade on Montra':'Open market'}</a><p class="fine">${st.ch==='ely'?`Elysium is read-only in the app. Trade on Montra.`:'Read-only in the app.'}</p>`
-        :secOf(st.ch,st.addr)&&secOf(st.ch,st.addr).v==='hp'?`<button class="btn ghost tk-go" disabled>${I('alert')}Blocked: honeypot</button>`:`<button class="btn light tk-go ${st.side}" data-signin>${I('wallet')}Sign in to ${st.side}</button><a class="btn ghost tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}Open on ${esc(st.src.kind==='gecko'?'GeckoTerminal':st.src.name.split(' ')[0])}</a>
-        <p class="fine">Signed by your custodial app wallet after you sign in. Estimates use the live price and leave out fees and slippage; a new token can move several percent between quote and fill.</p>`}`;
+        :secOf(st.ch,st.addr)&&secOf(st.ch,st.addr).v==='hp'?`<button class="btn ghost tk-go" disabled>${I('alert')}Blocked: honeypot</button>`:`<button class="btn light tk-go ${st.side}" data-signin>${I('wallet')}Sign in</button><a class="btn ghost tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}Open on ${esc(st.src.kind==='gecko'?'GeckoTerminal':st.src.name.split(' ')[0])}</a>
+        <p class="fine">Trading from the app wallet is coming; signing is off on the hosted server today, so trade on the market linked above. Estimates use the live price and leave out fees and slippage; a new token can move several percent between quote and fill.</p>`}`;
   }
   document.addEventListener('click',e=>{if(!TK)return;const b=e.target.closest('[data-bs]');if(b){TK.side=b.dataset.bs;const a=$('#tkAmt');if(a)a.value='';paintSide(TK);return}
     const q=e.target.closest('#tkSide [data-q]');if(q){const a=$('#tkAmt');if(a){a.value=q.dataset.q;paintSide(TK);$('#tkAmt').focus()}}});

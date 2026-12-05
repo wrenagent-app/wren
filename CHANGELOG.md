@@ -4,6 +4,9 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Changed
+- App copy no longer says the custodial app wallet signs swaps, sends, stakes or revokes. Signing is off on the hosted server and the app has no send or swap flow yet, so the Chains, Trade, Approvals, Stake and token pages now say trading from the app wallet is coming, and the token page links to the market instead.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added
