@@ -121,6 +121,10 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, day)
   );
   `,
+  // 3: the text the user's sign-in wallet must sign to execute a quoted send or swap
+  `
+  ALTER TABLE wallet_confirms ADD COLUMN message TEXT;
+  `,
 ];
 
 export function openDb(file) {

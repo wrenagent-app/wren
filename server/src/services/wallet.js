@@ -1,5 +1,5 @@
 // Custodial app wallet. Private keys are encrypted at rest (AES-256-GCM, WREN_MASTER_KEY) and never leave this module.
-import { Wallet, parseUnits, formatUnits } from 'ethers';
+import { Wallet, Transaction, ZeroAddress, parseUnits, formatUnits, verifyMessage } from 'ethers';
 import { Keypair } from '@solana/web3.js';
 import { encrypt, decrypt, newId, randomToken, sha256Hex } from '../lib/crypto.js';
 import { CHAINS, normalizeChain, rpcUrl } from '../lib/chains.js';
@@ -8,8 +8,8 @@ import { usdPrice } from '../lib/prices.js';
 import { fetchJson } from '../lib/http.js';
 import * as evm from '../lib/evm.js';
 import * as sol from '../lib/solana.js';
+import { checkKyberSwap, checkJupiterSwap, SwapCheckError, EVM_NATIVE } from '../lib/swapguard.js';
 
-const EVM_NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
 const DAY_MS = 24 * 3600 * 1000;
 
 export function createWalletService({ db, cfg, log }) {
@@ -51,7 +51,8 @@ export function createWalletService({ db, cfg, log }) {
         const raw = await fn();
         return { chain: chainId, name: c.name, chainId: c.chainId ?? null, symbol: c.native.symbol, raw: raw.toString(), balance: formatUnits(raw, c.native.decimals) };
       } catch (e) {
-        return { chain: chainId, name: c.name, chainId: c.chainId ?? null, symbol: c.native.symbol, error: e.message };
+        log.warn('wallet_balance_failed', { chain: chainId, error: e.message });
+        return { chain: chainId, name: c.name, chainId: c.chainId ?? null, symbol: c.native.symbol, error: 'balance unavailable' };
       }
     };
     const list = await Promise.all([
@@ -75,7 +76,7 @@ export function createWalletService({ db, cfg, log }) {
       .run(status, txHash, detail ? JSON.stringify(detail).slice(0, 4000) : null, id);
   }
   function usedToday(userId) {
-    return db.prepare("SELECT COALESCE(SUM(usd), 0) AS s FROM wallet_log WHERE user_id = ? AND status IN ('pending','broadcast') AND created_at > ?")
+    return db.prepare("SELECT COALESCE(SUM(usd), 0) AS s FROM wallet_log WHERE user_id = ? AND status IN ('pending','signed','broadcast','unknown') AND created_at > ?")
       .get(userId, Date.now() - DAY_MS).s;
   }
   function limitsInfo(userId) {
@@ -93,28 +94,78 @@ export function createWalletService({ db, cfg, log }) {
   }
 
   // ---------------- confirm tokens ----------------
-  function issueConfirm(userId, kind, payload, usd) {
+  // The quote returns a confirm token and a human-readable message. Executing needs both the token and, unless
+  // WREN_REQUIRE_WALLET_SIGNATURE=false, a personal_sign of that message by the wallet the user signed in with.
+  // A stolen session token alone can therefore not move funds.
+  function issueConfirm(userId, kind, payload, usd, action) {
     const token = 'wren_cf_' + randomToken(24);
     const expiresAt = Date.now() + cfg.confirmTtlSec * 1000;
-    db.prepare('INSERT INTO wallet_confirms (token_hash, user_id, kind, payload, usd, expires_at) VALUES (?,?,?,?,?,?)')
-      .run(sha256Hex(token), userId, kind, JSON.stringify(payload), usd, expiresAt);
+    const message = [
+      'Wren wallet confirmation', '',
+      action,
+      `Value: ~$${round2(usd)}`,
+      `Code: ${sha256Hex(token).slice(0, 16)}`,
+      `Expires: ${new Date(expiresAt).toISOString()}`, '',
+      `Sign only if you started this ${kind} in Wren yourself.`,
+    ].join('\n');
+    db.prepare('INSERT INTO wallet_confirms (token_hash, user_id, kind, payload, usd, expires_at, message) VALUES (?,?,?,?,?,?,?)')
+      .run(sha256Hex(token), userId, kind, JSON.stringify(payload), usd, expiresAt, message);
     db.prepare('DELETE FROM wallet_confirms WHERE expires_at < ?').run(Date.now() - DAY_MS);
-    return { confirmToken: token, expiresAt: new Date(expiresAt).toISOString() };
+    return { confirmToken: token, confirmMessage: message, walletSignatureRequired: cfg.requireWalletSignature, expiresAt: new Date(expiresAt).toISOString() };
   }
   function consumeConfirm(userId, kind, body) {
     if (!body || body.confirm !== true || typeof body.confirmToken !== 'string') {
-      throw refuse(userId, kind, null, null, 'explicit confirmation required: send {"confirm": true, "confirmToken": "<token from the quote>"}', 400, 'confirm_required');
+      throw refuse(userId, kind, null, null, 'explicit confirmation required: send {"confirm": true, "confirmToken": "<token from the quote>", "walletSignature": "<personal_sign of confirmMessage>"}', 400, 'confirm_required');
     }
-    const row = db.prepare('UPDATE wallet_confirms SET used_at = ? WHERE token_hash = ? AND user_id = ? AND kind = ? AND used_at IS NULL AND expires_at > ? RETURNING payload, usd')
-      .get(Date.now(), sha256Hex(body.confirmToken), userId, kind, Date.now());
+    const hash = sha256Hex(body.confirmToken);
+    const now = Date.now();
+    const row = db.prepare('SELECT message FROM wallet_confirms WHERE token_hash = ? AND user_id = ? AND kind = ? AND used_at IS NULL AND expires_at > ?')
+      .get(hash, userId, kind, now);
     if (!row) throw refuse(userId, kind, null, null, 'confirm token is invalid, expired or already used; request a new quote', 403, 'confirm_invalid');
-    return { payload: JSON.parse(row.payload), usd: row.usd };
+    if (cfg.requireWalletSignature) {
+      const owner = db.prepare('SELECT address FROM users WHERE id = ?').get(userId)?.address;
+      let signer = null;
+      try { signer = typeof body.walletSignature === 'string' && row.message ? verifyMessage(row.message, body.walletSignature) : null; } catch { signer = null; }
+      if (!signer || !owner || signer.toLowerCase() !== owner.toLowerCase()) {
+        throw refuse(userId, kind, null, null, 'sign confirmMessage with the wallet you signed in with and send it as walletSignature', 403, 'wallet_signature_required');
+      }
+    }
+    const used = db.prepare('UPDATE wallet_confirms SET used_at = ? WHERE token_hash = ? AND user_id = ? AND kind = ? AND used_at IS NULL AND expires_at > ? RETURNING payload, usd')
+      .get(now, hash, userId, kind, now);
+    if (!used) throw refuse(userId, kind, null, null, 'confirm token is invalid, expired or already used; request a new quote', 403, 'confirm_invalid');
+    return { payload: JSON.parse(used.payload), usd: used.usd };
+  }
+
+  // Broadcast signed txs in order. The tx ids are known before sending and logged first, so a timeout after the
+  // node accepted a tx still counts toward the daily limit (status "unknown") instead of being lost as "failed".
+  async function broadcastAll(logId, family, url, signed) {
+    updateLog(logId, 'signed', { txHash: signed[signed.length - 1].hash, detail: { txHashes: signed.map((x) => x.hash) } });
+    for (const x of signed) {
+      try {
+        if (family === 'evm') await evm.broadcast(url, x.raw); else await sol.broadcast(url, x.raw);
+      } catch (e) {
+        const rejected = e.rpcRejected && !/already (known|processed|imported)|AlreadyProcessed/i.test(e.message);
+        e.walletStatus = rejected ? 'failed' : 'unknown';
+        throw e;
+      }
+    }
+    return signed.map((x) => x.hash);
+  }
+  function walletError(userId, logId, kind, chain, e) {
+    const status = e.walletStatus || 'failed';
+    updateLog(logId, status, { detail: { reason: e.message } });
+    log.warn(`wallet_${kind}_failed`, { userId, chain, status, error: e.message });
+    if (e instanceof SwapCheckError) return new HttpError(502, 'swap_rejected', `refused to sign: ${e.message}`);
+    if (status === 'unknown') return new HttpError(502, 'broadcast_unknown', 'the network did not confirm receipt; check the wallet history before trying again (this attempt counts toward the daily limit)');
+    if (e.rpcRejected) return new HttpError(502, 'broadcast_failed', 'the network rejected the transaction');
+    if (e instanceof HttpError) return e;
+    return new HttpError(502, 'broadcast_failed', `${kind} failed before broadcast`);
   }
 
   function resolveSigningChain(userId, kind, chainInput) {
     const chain = normalizeChain(chainInput);
     if (!chain) throw bad('unknown chain; use base, rh or sol');
-    if (CHAINS[chain].readOnly) throw refuse(userId, kind, chain, null, `${CHAINS[chain].name} is read-only in the app; execution there goes through the local MCP wallet`, 403, 'read_only_chain');
+    if (CHAINS[chain].readOnly) throw refuse(userId, kind, chain, null, `${CHAINS[chain].name} is read-only in the app; Wren cannot sign there`, 403, 'read_only_chain');
     return chain;
   }
 
@@ -151,6 +202,22 @@ export function createWalletService({ db, cfg, log }) {
     return asset.token ? sol.tokenBalance(url, owner, asset.token) : sol.nativeBalance(url, owner);
   }
 
+  // Refuse recipients that would burn or strand the funds.
+  async function checkRecipient(chain, to, asset) {
+    if (CHAINS[chain].family === 'evm') {
+      if (to === ZeroAddress) throw bad('recipient is the zero address');
+      if (asset.token && to.toLowerCase() === asset.token.toLowerCase()) throw bad('recipient is the token contract itself');
+      return;
+    }
+    let info;
+    try { info = await sol.accountOwner(rpcUrl(cfg, chain), to); } catch { throw new HttpError(502, 'rpc_unavailable', 'could not check the recipient account'); }
+    if (!info) return; // a fresh address: fine
+    if (info.executable) throw bad('recipient is a program, not a wallet');
+    if (info.owner === sol.TOKEN_PROGRAM.toBase58() || info.owner === sol.TOKEN_2022_PROGRAM.toBase58()) {
+      throw bad('recipient is a token account or mint; send to the owner wallet address instead');
+    }
+  }
+
   // ---------------- send ----------------
   async function quoteSend(userId, body = {}) {
     const chain = resolveSigningChain(userId, 'send', body.chain);
@@ -159,6 +226,7 @@ export function createWalletService({ db, cfg, log }) {
     const to = c.family === 'evm' ? evm.checkAddress(body.to) : sol.checkAddress(body.to);
     if (!to) throw bad('invalid recipient address for chain');
     const asset = await assetInfo(chain, body.token);
+    await checkRecipient(chain, to, asset);
     const amt = parseAmount(body.amount, asset.decimals);
     const price = await usdPrice(cfg, chain, asset.token);
     const usd = price ? Number(amt.human) * price : NaN;
@@ -168,7 +236,7 @@ export function createWalletService({ db, cfg, log }) {
     const payload = { chain, from, to, token: asset.token, symbol: asset.symbol, decimals: asset.decimals, programId: asset.programId || null, amountRaw: amt.raw.toString(), amount: amt.human };
     logAttempt({ userId, kind: 'send:quote', chain, status: 'quoted', usd, detail: { to, token: asset.token, amount: amt.human } });
     return {
-      ...issueConfirm(userId, 'send', payload, usd),
+      ...issueConfirm(userId, 'send', payload, usd, `Send ${amt.human} ${asset.symbol}${asset.token ? ` (${asset.token})` : ''} to ${to} on ${c.name}`),
       chain, from, to, token: asset.token, symbol: asset.symbol, amount: amt.human, usd: round2(usd), priceUsd: price,
       limits: limitsInfo(userId),
     };
@@ -181,26 +249,24 @@ export function createWalletService({ db, cfg, log }) {
     const c = CHAINS[p.chain];
     const url = rpcUrl(cfg, p.chain);
     try {
-      let txHash;
+      let signed;
       if (c.family === 'evm') {
         const tx = p.token
           ? { to: p.token, data: evm.ERC20.encodeFunctionData('transfer', [p.to, BigInt(p.amountRaw)]) }
           : { to: p.to, value: BigInt(p.amountRaw) };
-        const [signed] = await evm.signSequential(url, c.chainId, loadKey(userId, 'evm'), [tx]);
-        txHash = await evm.broadcast(url, signed.signed);
+        signed = (await evm.signSequential(url, c.chainId, loadKey(userId, 'evm'), [tx])).map((x) => ({ raw: x.signed, hash: Transaction.from(x.signed).hash }));
       } else {
         const secret = loadKey(userId, 'sol');
         try {
-          const wire = await sol.signTransfer(url, secret, { to: p.to, amount: BigInt(p.amountRaw), mint: p.token, decimals: p.decimals, programId: p.programId });
-          txHash = await sol.broadcast(url, wire);
+          const t = await sol.signTransfer(url, secret, { to: p.to, amount: BigInt(p.amountRaw), mint: p.token, decimals: p.decimals, programId: p.programId });
+          signed = [{ raw: t.wire, hash: t.signature }];
         } finally { secret.fill(0); }
       }
+      const [txHash] = await broadcastAll(logId, c.family, url, signed);
       updateLog(logId, 'broadcast', { txHash });
       return { status: 'broadcast', chain: p.chain, txHash, explorer: c.explorer ? c.explorer + txHash : null, usd: round2(usd), limits: limitsInfo(userId) };
     } catch (e) {
-      updateLog(logId, 'failed', { detail: { reason: e.message } });
-      log.warn('wallet_send_failed', { userId, chain: p.chain, error: e.message });
-      throw new HttpError(502, 'broadcast_failed', `transaction failed: ${e.message}`);
+      throw walletError(userId, logId, 'send', p.chain, e);
     }
   }
 
@@ -208,7 +274,7 @@ export function createWalletService({ db, cfg, log }) {
   async function quoteSwap(userId, body = {}) {
     const chain = resolveSigningChain(userId, 'swap', body.chain);
     if (chain === 'rh') {
-      throw refuse(userId, 'swap', chain, null, 'swaps on Robinhood Chain are not supported: no keyless public aggregator covers it. Use send, or swap through the MCP wallet.', 501, 'not_implemented');
+      throw refuse(userId, 'swap', chain, null, 'swaps on Robinhood Chain are not supported: no keyless public aggregator covers it. Use send instead.', 501, 'not_implemented');
     }
     const c = CHAINS[chain];
     const from = addresses(userId)[c.family];
@@ -225,6 +291,8 @@ export function createWalletService({ db, cfg, log }) {
       const j = await fetchJson(`${cfg.api.kyber}/${c.kyber}/api/v1/routes?${q}`, { headers: { 'x-client-id': 'wren' } });
       const rs = j?.data?.routeSummary;
       if (!rs || !j.data.routerAddress) throw new HttpError(502, 'no_route', 'aggregator returned no route');
+      if (String(j.data.routerAddress).toLowerCase() !== cfg.kyberRouter.toLowerCase()) throw new HttpError(502, 'no_route', 'aggregator quoted an unexpected router');
+      if (String(rs.amountIn) !== amt.raw.toString() || !(BigInt(rs.amountOut || '0') > 0n)) throw new HttpError(502, 'no_route', 'aggregator quote does not match the request');
       const aggUsd = Number(rs.amountInUsd);
       // Fail closed: use the higher of our price and the aggregator's valuation.
       usd = Math.max(Number.isFinite(usd) ? usd : 0, Number.isFinite(aggUsd) ? aggUsd : 0) || NaN;
@@ -234,7 +302,12 @@ export function createWalletService({ db, cfg, log }) {
       const q = new URLSearchParams({ inputMint: assetIn.token || sol.WSOL_MINT, outputMint: assetOut.token || sol.WSOL_MINT, amount: amt.raw.toString(), slippageBps: String(cfg.slippageBps) });
       const qr = await fetchJson(`${cfg.api.jupiter}/quote?${q}`);
       if (!qr?.outAmount) throw new HttpError(502, 'no_route', 'aggregator returned no route');
-      payload = { chain, from, tokenIn: assetIn.token, tokenOut: assetOut.token, amountRaw: amt.raw.toString(), amount: amt.human, quoteResponse: qr };
+      if (qr.inputMint !== (assetIn.token || sol.WSOL_MINT) || qr.outputMint !== (assetOut.token || sol.WSOL_MINT) || String(qr.inAmount) !== amt.raw.toString()
+        || Number(qr.slippageBps) > cfg.slippageBps || (qr.platformFee && Number(qr.platformFee.amount) > 0) || !(BigInt(qr.outAmount) > 0n)) {
+        throw new HttpError(502, 'no_route', 'aggregator quote does not match the request');
+      }
+      payload = { chain, from, tokenIn: assetIn.token, tokenOut: assetOut.token, amountRaw: amt.raw.toString(), amount: amt.human, quoteResponse: qr,
+        programIn: assetIn.programId || sol.TOKEN_PROGRAM.toBase58(), programOut: assetOut.programId || sol.TOKEN_PROGRAM.toBase58() };
       summary = { aggregator: 'jupiter', amountOutRaw: qr.outAmount, priceImpactPct: qr.priceImpactPct ?? null };
     }
     enforceLimits(userId, usd, 'swap', chain);
@@ -242,7 +315,7 @@ export function createWalletService({ db, cfg, log }) {
     if (bal < amt.raw) throw refuse(userId, 'swap', chain, usd, `insufficient balance: have ${formatUnits(bal, assetIn.decimals)}`, 400, 'insufficient_balance');
     logAttempt({ userId, kind: 'swap:quote', chain, status: 'quoted', usd, detail: { from: assetIn.token, to: assetOut.token, amount: amt.human } });
     return {
-      ...issueConfirm(userId, 'swap', payload, usd),
+      ...issueConfirm(userId, 'swap', payload, usd, `Swap ${amt.human} ${assetIn.symbol}${assetIn.token ? ` (${assetIn.token})` : ''} for ${assetOut.symbol}${assetOut.token ? ` (${assetOut.token})` : ''} on ${c.name}, max slippage ${cfg.slippageBps / 100}%`),
       chain, from: assetIn.token || 'native', to: assetOut.token || 'native', amount: amt.human, usd: round2(usd),
       slippageBps: cfg.slippageBps, ...summary, limits: limitsInfo(userId),
     };
@@ -262,38 +335,45 @@ export function createWalletService({ db, cfg, log }) {
           body: { routeSummary: p.routeSummary, sender: p.from, recipient: p.from, slippageTolerance: cfg.slippageBps },
         });
         const d = b?.data;
-        if (!d?.data || String(d.routerAddress).toLowerCase() !== String(p.router).toLowerCase()) throw new Error('aggregator build did not match the quoted router');
-        if (String(d.amountIn) !== p.amountRaw) throw new Error('aggregator build amount does not match the quote');
-        const value = p.tokenIn ? 0n : BigInt(p.amountRaw);
-        if (BigInt(d.transactionValue || '0') !== value) throw new Error('aggregator build value does not match the quote');
+        if (!d?.data || typeof d.data !== 'string') throw new SwapCheckError('aggregator returned no transaction');
+        const value = BigInt(d.transactionValue || '0');
+        const router = cfg.kyberRouter;
+        const { gasLimit } = checkKyberSwap({
+          to: d.routerAddress, data: d.data, value, router, from: p.from, tokenIn: p.tokenIn, tokenOut: p.tokenOut,
+          amountIn: BigInt(p.amountRaw), quotedOut: BigInt(p.routeSummary.amountOut), slippageBps: cfg.slippageBps, gas: BigInt(d.gas || '0'),
+        });
         const txs = [];
         if (p.tokenIn) {
-          const allowed = await evm.allowance(url, p.tokenIn, p.from, d.routerAddress);
-          if (allowed < BigInt(p.amountRaw)) txs.push({ to: p.tokenIn, data: evm.ERC20.encodeFunctionData('approve', [d.routerAddress, BigInt(p.amountRaw)]) });
+          const allowed = await evm.allowance(url, p.tokenIn, p.from, router);
+          if (allowed < BigInt(p.amountRaw)) txs.push({ to: p.tokenIn, data: evm.ERC20.encodeFunctionData('approve', [router, BigInt(p.amountRaw)]) });
         }
-        const gas = BigInt(d.gas || '500000');
-        txs.push({ to: d.routerAddress, data: d.data, value, gasLimit: (gas * 15n) / 10n });
-        const signed = await evm.signSequential(url, c.chainId, loadKey(userId, 'evm'), txs);
-        txHashes = [];
-        for (const s of signed) txHashes.push(await evm.broadcast(url, s.signed));
+        txs.push({ to: router, data: d.data, value, gasLimit });
+        const signed = (await evm.signSequential(url, c.chainId, loadKey(userId, 'evm'), txs)).map((x) => ({ raw: x.signed, hash: Transaction.from(x.signed).hash }));
+        txHashes = await broadcastAll(logId, 'evm', url, signed);
       } else {
         const r = await fetchJson(`${cfg.api.jupiter}/swap`, {
           method: 'POST',
           body: { quoteResponse: p.quoteResponse, userPublicKey: p.from, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true },
         });
-        if (!r?.swapTransaction) throw new Error('aggregator returned no transaction');
+        if (!r?.swapTransaction || typeof r.swapTransaction !== 'string') throw new SwapCheckError('aggregator returned no transaction');
+        let tx;
+        try { tx = sol.parseVersioned(r.swapTransaction); } catch { throw new SwapCheckError('aggregator transaction could not be decoded'); }
+        let key;
+        try { key = await sol.accountKeyResolver(url, tx.message); } catch (e) { throw new SwapCheckError(e.message); }
+        checkJupiterSwap({
+          message: tx.message, key, wallet: p.from, mintIn: p.tokenIn, mintOut: p.tokenOut, programIn: p.programIn, programOut: p.programOut,
+          amountIn: BigInt(p.amountRaw), quotedOut: BigInt(p.quoteResponse.outAmount), slippageBps: cfg.slippageBps,
+        });
         const secret = loadKey(userId, 'sol');
-        let wire;
-        try { wire = sol.signVersioned(r.swapTransaction, secret); } finally { secret.fill(0); }
-        txHashes = [await sol.broadcast(url, wire)];
+        let t;
+        try { t = sol.signParsed(tx, secret); } finally { secret.fill(0); }
+        txHashes = await broadcastAll(logId, 'sol', url, [{ raw: t.wire, hash: t.signature }]);
       }
       const txHash = txHashes[txHashes.length - 1];
       updateLog(logId, 'broadcast', { txHash });
       return { status: 'broadcast', chain: p.chain, txHash, txHashes, explorer: c.explorer ? c.explorer + txHash : null, usd: round2(usd), limits: limitsInfo(userId) };
     } catch (e) {
-      updateLog(logId, 'failed', { detail: { reason: e.message } });
-      log.warn('wallet_swap_failed', { userId, chain: p.chain, error: e.message });
-      throw new HttpError(502, 'broadcast_failed', `swap failed: ${e.message}`);
+      throw walletError(userId, logId, 'swap', p.chain, e);
     }
   }
 

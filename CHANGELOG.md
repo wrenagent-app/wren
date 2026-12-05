@@ -6,6 +6,7 @@ All notable changes to this project are listed here.
 
 ### Added
 - `@wrenagent/mcp` 0.1.2 adds `mcpName` and `mcp/server.json`, and the publish workflow lists each release in the official MCP Registry as `io.github.wrenagent-app/wren`. No functional changes.
+- Hourly uptime check (`.github/workflows/uptime.yml`) for wrenagent.app and `api.wrenagent.app`. It opens an `uptime` issue when either is down and closes it when both answer again.
 - `@wrenagent/mcp` 0.1.0 is on npm. The Connect and Developers pages show the real install commands, and the docs are rebuilt from `docs-src/` (`scripts/build_docs.py`) to cover the released package.
 - The landing page now describes the trading terminal and the released MCP server: 5 chains, 15 tools, and no tool that moves funds.
 - `@wrenagent/mcp` 0.1.0 in `mcp/`: an MCP server with live market data, a honeypot check, and memory, vault and agent tools backed by the Wren server. Includes `wren install`, `wren login` and a publish workflow.
@@ -14,6 +15,15 @@ All notable changes to this project are listed here.
 - The site is live at [wrenagent.app](https://wrenagent.app). App, docs and API examples link to the new domain.
 - Sign in with Privy: email or any browser wallet. Without a server, the Wallet page shows the connected address and its live balances.
 - Link previews: Open Graph and X card tags with a 1200×630 preview image, plus robots.txt and sitemap.xml.
+
+### Security
+- Custodial wallet hardening (signing stays off until `WREN_ENABLE_SIGNING=true`):
+  - Swap transactions from KyberSwap and Jupiter are verified before signing: pinned router, decoded calldata (tokens, amount, receiver, minimum output, no fees or permit), and on Solana a program allowlist, own-account checks and a priority-fee cap. A failed check returns 502 `swap_rejected` and nothing is signed.
+  - Every send or swap must be signed by the sign-in wallet (`walletSignature` over the quote's `confirmMessage`), so a stolen session token cannot move funds.
+  - Transaction ids are logged before broadcasting; unclear broadcast results count toward the daily limit (`unknown`).
+  - Recipients that would burn or strand funds are refused (zero address, the token contract, Solana token accounts and mints, programs).
+  - Upstream error text is no longer passed to clients; full 16-byte GCM tags are required; production refuses to start without `WREN_FRONTEND_ORIGIN` and no longer allows `Origin: null` by default.
+  - Confirm tokens now last 120 s (was 60 s) to leave time for the wallet signature.
 
 ### Changed
 - The app no longer mentions a local MCP wallet, MCP launchpad tools or DeFi execution through the MCP. The Wallet, Chains, chain and token pages now say the MCP holds no wallet and is read-only on every chain, and that Elysium tokens trade on Montra.
