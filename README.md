@@ -272,7 +272,7 @@ Sends cover native ETH, ERC-20 tokens, native SOL and SPL tokens (including Toke
 [`@wrenagent/mcp`](https://www.npmjs.com/package/@wrenagent/mcp) ([source](mcp/)) brings Wren into Claude, Cursor and any MCP client:
 
 ```bash
-npx -y -p @wrenagent/mcp@0.1.0 wren install
+npx -y -p @wrenagent/mcp@0.1.1 wren install
 ```
 
 - **Market tools, no key:** `get_token`, `newest_tokens`, and `check_token` (GoPlus plus a honeypot.is sell simulation on Base; GoPlus on Robinhood Chain and Solana).

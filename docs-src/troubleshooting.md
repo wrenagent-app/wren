@@ -9,7 +9,7 @@ title: Troubleshooting
 - Run the server by hand. It should start and wait silently for input:
 
 ```bash
-npx -y -p @wrenagent/mcp@0.1.0 wren-mcp
+npx -y -p @wrenagent/mcp@0.1.1 wren-mcp
 ```
 
 Press Ctrl+C to stop it.

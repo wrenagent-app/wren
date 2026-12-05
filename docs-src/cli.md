@@ -10,7 +10,7 @@ The package ships two commands:
 Run `wren` with `npx`:
 
 ```bash
-npx -y -p @wrenagent/mcp@0.1.0 wren <command>
+npx -y -p @wrenagent/mcp@0.1.1 wren <command>
 ```
 
 | Command | What it does |
