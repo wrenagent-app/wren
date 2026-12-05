@@ -9,7 +9,7 @@ Wren is a standard MCP server over stdio, so it works in any client that can sta
 | Claude Desktop | `wren install` |
 | Cursor | `wren install` |
 | Windsurf | `wren install` |
-| Claude Code | `claude mcp add wren -s user -- npx -y -p @wrenagent/mcp@0.1.1 wren-mcp` |
+| Claude Code | `claude mcp add wren -s user -- npx -y -p @wrenagent/mcp@0.1.2 wren-mcp` |
 | VS Code, Zed, others | [Manual setup](#/install) |
 
 Restart the client after adding the server. Most clients list the server's tools in their settings or tool picker. You should see 15 tools whose names start with `get_`, `check_`, `newest_`, `memory_`, `vault_`, `agent_` or `whoami`.

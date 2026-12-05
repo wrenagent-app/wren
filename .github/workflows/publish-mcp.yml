@@ -63,8 +63,18 @@ jobs:
           grep ' mcp-publisher_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
           tar xzf mcp-publisher_linux_amd64.tar.gz mcp-publisher
           rm mcp-publisher_linux_amd64.tar.gz checksums.txt
+      - name: Wait until npm serves this version
+        working-directory: mcp
+        run: |
+          v=$(node -p "require('./package.json').name+'@'+require('./package.json').version")
+          for i in $(seq 1 40); do
+            npm view "$v" version --prefer-online >/dev/null 2>&1 && { echo "$v is on npm"; exit 0; }
+            echo "waiting for $v on npm ($i/40)"; sleep 15
+          done
+          echo "$v did not appear on npm within 10 minutes"; exit 1
       - name: Publish to the MCP Registry
         working-directory: mcp
         run: |
           ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          for i in 1 2 3; do ./mcp-publisher publish && exit 0; echo "retrying in 30 s"; sleep 30; done
+          exit 1
