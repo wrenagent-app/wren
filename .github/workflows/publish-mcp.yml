@@ -1,8 +1,10 @@
 name: Publish MCP package
 
-# Publishes mcp/ to npm as @wrenagent/mcp with provenance.
+# Publishes mcp/ to npm as @wrenagent/mcp with provenance, then lists that version
+# in the official MCP Registry as io.github.wrenagent-app/wren (mcp/server.json).
 # Run it from the Actions tab, or push a tag named mcp-v<version> (for example mcp-v0.1.1).
 # Uses npm trusted publishing (OIDC): npmjs.com trusts this workflow for @wrenagent/mcp, so no npm token is stored.
+# The MCP Registry login also uses this workflow's GitHub OIDC token.
 
 on:
   workflow_dispatch:
@@ -43,3 +45,26 @@ jobs:
       - if: steps.seen.outputs.published != 'true'
         run: npm publish --provenance --access public
         working-directory: mcp
+      - name: server.json matches the package version
+        working-directory: mcp
+        run: |
+          node -e '
+            const p=require("./package.json"), s=require("./server.json");
+            const bad=[s.name!==p.mcpName&&"name/mcpName", s.version!==p.version&&"version", s.packages[0].version!==p.version&&"packages[0].version", s.packages[0].identifier!==p.name&&"identifier"].filter(Boolean);
+            if(bad.length){console.error("server.json out of sync: "+bad.join(", "));process.exit(1)}'
+      - name: Install mcp-publisher (pinned, checksum verified)
+        working-directory: mcp
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.1
+        run: |
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl -fsSL -o mcp-publisher_linux_amd64.tar.gz "$base/mcp-publisher_linux_amd64.tar.gz"
+          curl -fsSL -o checksums.txt "$base/registry_${MCP_PUBLISHER_VERSION#v}_checksums.txt"
+          grep ' mcp-publisher_linux_amd64.tar.gz$' checksums.txt | sha256sum -c -
+          tar xzf mcp-publisher_linux_amd64.tar.gz mcp-publisher
+          rm mcp-publisher_linux_amd64.tar.gz checksums.txt
+      - name: Publish to the MCP Registry
+        working-directory: mcp
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

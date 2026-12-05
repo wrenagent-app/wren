@@ -1,6 +1,7 @@
 {
   "name": "@wrenagent/mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "mcpName": "io.github.wrenagent-app/wren",
   "description": "Wren MCP server: live onchain market data, honeypot checks, and your Wren memory, vault and agents in Claude, Cursor and any MCP client.",
   "type": "module",
   "bin": {
