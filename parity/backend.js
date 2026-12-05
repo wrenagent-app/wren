@@ -9,7 +9,7 @@ const BE=(()=>{
   /* Privy login (vendor/privy/, loaded only when someone clicks Sign in). PRIVY_APP_ID is the public app id from
      dashboard.privy.io; leave it empty to keep the plain browser-wallet flow. Privy only runs on http(s) origins
      listed under "Allowed origins" in the Privy dashboard. */
-  const PRIVY_APP_ID='';
+  const PRIVY_APP_ID='cmxa0p58k01wk0gjmw72uc4c9';
   const pvOn=()=>!!PRIVY_APP_ID&&/^https?:$/.test(location.protocol);
   const linked=()=>on()||!!(ls.get('pv')&&ls.get('addr'));
   let PV=null;
