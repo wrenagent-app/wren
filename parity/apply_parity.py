@@ -35,6 +35,6 @@ sub1("<div class=\"w\">MetaMask · WalletConnect · Coinbase · sign to prove ow
      "<div class=\"w\">MetaMask · WalletConnect · Coinbase. Just looking? <a href=\"#/markets\">Browse markets</a> without signing in.</div>")
 # connect page: docs pointer
 sub1("<p class=\"muted\" style=\"font-size:13px;margin-top:14px\">If you switch the MCP's memory or vault to local mode",
-     "<p class=\"muted\" style=\"font-size:13px;margin-top:14px\">Full guide at <a href=\"docs.html#/clients\">docs.wrenagentic.com</a>. If you switch the MCP's memory or vault to local mode")
+     "<p class=\"muted\" style=\"font-size:13px;margin-top:14px\">Full guide at <a href=\"docs.html#/clients\">wrenagent.app/docs</a>. If you switch the MCP's memory or vault to local mode")
 p.write_text(s)
 print('parity applied')
