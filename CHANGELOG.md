@@ -6,6 +6,8 @@ All notable changes to this project are listed here.
 
 ### Added
 - The site is live at [wrenagent.app](https://wrenagent.app). App, docs and API examples link to the new domain.
+- Sign in with Privy: email or any browser wallet. Without a server, the Wallet page shows the connected address and its live balances.
+- Link previews: Open Graph and X card tags with a 1200×630 preview image, plus robots.txt and sitemap.xml.
 
 ### Changed
 - CI actions moved to their Node 24 versions; Dependabot checks actions and server dependencies weekly.
