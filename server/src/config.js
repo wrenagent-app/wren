@@ -40,6 +40,8 @@ export function loadConfig(env = process.env) {
     // Server-side refusal fallback ("default" | "off"). Only sent for models that support it.
     refusalFallback: (env.WREN_REFUSAL_FALLBACK || 'default').toLowerCase(),
     maxToolRounds: num(env.WREN_MAX_TOOL_ROUNDS, 6),
+    // Terminal chat requests per user per UTC day. 0 turns the limit off.
+    chatPerDay: num(env.WREN_CHAT_PER_DAY, 50),
     memoryContextCount: num(env.WREN_MEMORY_CONTEXT_COUNT, 8),
     enableSigning: bool(env.WREN_ENABLE_SIGNING, false),
     maxTxUsd: num(env.WREN_MAX_TX_USD, 50),

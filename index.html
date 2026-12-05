@@ -2946,7 +2946,9 @@ const PARITY=(()=>{
    in its read-only public mode. */
 const BE=(()=>{
   const ls={get:k=>{try{return localStorage.getItem('wren.'+k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('wren.'+k):localStorage.setItem('wren.'+k,v)}catch(e){}}};
-  const base=()=>(ls.get('api')||'').replace(/\/+$/,'');
+  // On wrenagent.app the hosted server is the default; a URL saved in Settings (or an empty one) overrides it.
+  const DEF_API=/(^|\.)wrenagent\.app$/.test(location.hostname)?'https://api.wrenagent.app/api':'';
+  const base=()=>{const v=ls.get('api');return (v==null?DEF_API:v).replace(/\/+$/,'')};
   const tok=()=>ls.get('session');const on=()=>!!(base()&&tok());
   /* Privy login (vendor/privy/, loaded only when someone clicks Sign in). PRIVY_APP_ID is the public app id from
      dashboard.privy.io; leave it empty to keep the plain browser-wallet flow. Privy only runs on http(s) origins
@@ -3053,7 +3055,7 @@ const BE=(()=>{
   ROUTES.agents=a=>{let h=R0.agents(a);if(!on()||state.agents!=='fleet')return h;return h.replace(/<div class="gate">[\s\S]*$/,pageAgentsFleet()+'</div>')};
   function after(base){
     paintBtn();
-    if(base==='settings'){const s=$('#srvSave');if(s){s.onclick=()=>{const v=$('#srvUrl').value.trim();ls.set('api',v||null);const d=$('#srvDom');if(d)ls.set('siweDomain',d.value.trim()||null);toast(v?'Server saved':'Server cleared');rerender()};
+    if(base==='settings'){const s=$('#srvSave');if(s){s.onclick=()=>{const v=$('#srvUrl').value.trim();ls.set('api',v);const d=$('#srvDom');if(d)ls.set('siweDomain',d.value.trim()||null);toast(v?'Server saved':'Server cleared');rerender()};
       $('#srvTest').onclick=async()=>{const m=$('#srvMsg');const v=$('#srvUrl').value.trim().replace(/\/+$/,'');m.textContent='Testing…';try{const r=await fetch(v+'/health');const j=await r.json();m.textContent=r.ok?'Reachable: '+JSON.stringify(j).slice(0,120):'Answered '+r.status}catch(e){m.textContent='Not reachable from this page: '+e.message+' (check the URL, HTTPS and the server’s CORS origin).'}}}
       fillKeys()}
     if(!on()){if(base==='wallet'&&state.wallet!=='trade'&&linked())fillPvWallet();return}

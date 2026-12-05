@@ -134,3 +134,27 @@ test('terminal chat: plain messages.stream when fallback is off, tool errors are
   assert.equal(calls[0].betas, undefined);
   assert.equal(events.at(-1).event, 'done');
 });
+
+test('terminal chat: daily limit per user returns 429 after WREN_CHAT_PER_DAY requests', async (t) => {
+  const factory = () => ({
+    messages: { stream: () => fakeStream(['ok'], { stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: 'ok' }] }) },
+    beta: { messages: { stream: () => fakeStream(['ok'], { stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: 'ok' }] }) } },
+  });
+  const s = await startServer({ ANTHROPIC_API_KEY: 'test-key', WREN_CHAT_PER_DAY: '2' }, { anthropicFactory: factory });
+  t.after(() => s.close());
+  const { token } = await signIn(s.api);
+  const body = { messages: [{ role: 'user', content: 'hi' }] };
+  const r1 = await s.api('POST', '/api/terminal/chat', { token, body });
+  assert.equal(r1.status, 200);
+  assert.equal(parseSse(r1.text)[0].data.remainingToday, 1);
+  const r2 = await s.api('POST', '/api/terminal/chat', { token, body });
+  assert.equal(r2.status, 200);
+  const r3 = await s.api('POST', '/api/terminal/chat', { token, body });
+  assert.equal(r3.status, 429);
+  assert.equal(r3.body.error, 'daily_limit');
+  const other = await signIn(s.api);
+  const r4 = await s.api('POST', '/api/terminal/chat', { token: other.token, body });
+  assert.equal(r4.status, 200);
+  const h = await s.api('GET', '/api/health');
+  assert.equal(h.body.ai.perDay, 2);
+});

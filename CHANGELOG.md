@@ -8,6 +8,8 @@ All notable changes to this project are listed here.
 - `@wrenagent/mcp` 0.1.0 is on npm. The Connect and Developers pages show the real install commands, and the docs are rebuilt from `docs-src/` (`scripts/build_docs.py`) to cover the released package.
 - The landing page now describes the trading terminal and the released MCP server: 5 chains, 15 tools, and no tool that moves funds.
 - `@wrenagent/mcp` 0.1.0 in `mcp/`: an MCP server with live market data, a honeypot check, and memory, vault and agent tools backed by the Wren server. Includes `wren install`, `wren login` and a publish workflow.
+- Server: Railway deployment, live at `https://api.wrenagent.app/api` (`server/Dockerfile`, `server/railway.json`, with a build stage for native modules) and a daily AI terminal limit per user (`WREN_CHAT_PER_DAY`, default 50). CI builds the image and checks `/api/health`.
+- On wrenagent.app the app connects to `https://api.wrenagent.app/api` by default.
 - The site is live at [wrenagent.app](https://wrenagent.app). App, docs and API examples link to the new domain.
 - Sign in with Privy: email or any browser wallet. Without a server, the Wallet page shows the connected address and its live balances.
 - Link previews: Open Graph and X card tags with a 1200×630 preview image, plus robots.txt and sitemap.xml.
