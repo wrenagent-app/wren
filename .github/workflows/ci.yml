@@ -51,6 +51,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - run: pip install markdown==3.7
       - run: ./scripts/build.sh
       - name: Committed HTML matches the build
-        run: git diff --exit-code -- app.html index.html
+        run: git diff --exit-code -- app.html index.html docs.html
