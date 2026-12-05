@@ -7,13 +7,13 @@ You need Node.js 20 or newer and an MCP client such as Claude Desktop, Claude Co
 ## 1. Install
 
 ```bash
-npx -y -p @wrenagent/mcp@0.1.0 wren install
+npx -y -p @wrenagent/mcp@0.1.1 wren install
 ```
 
 This adds Wren to every supported desktop client it finds. For Claude Code, run this instead:
 
 ```bash
-claude mcp add wren -s user -- npx -y -p @wrenagent/mcp@0.1.0 wren-mcp
+claude mcp add wren -s user -- npx -y -p @wrenagent/mcp@0.1.1 wren-mcp
 ```
 
 Restart your client.
@@ -37,7 +37,7 @@ The memory, vault and agent tools act as your Wren account.
 3. Run:
 
 ```bash
-npx -y -p @wrenagent/mcp@0.1.0 wren login
+npx -y -p @wrenagent/mcp@0.1.1 wren login
 ```
 
 Paste the key when prompted. Then ask your client to "remember that I prefer Base over Solana". The fact appears on the app's Memory page, and the AI terminal can use it.

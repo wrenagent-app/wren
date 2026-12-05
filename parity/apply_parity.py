@@ -18,7 +18,7 @@ s = re.sub(r'/\* BACKEND:START \*/.*?/\* BACKEND:END \*/\n?', '', s, flags=re.S)
 i = s.index('\nlet CUR='); s = s[:i + 1] + JS + s[i + 1:]
 sub1("let CUR=(location.hash||'').replace(/^#\\/?/,'')||'terminal';", "let CUR=(location.hash||'').replace(/^#\\/?/,'')||'overview';")
 sub1("if(!ROUTES[base]){go('terminal');return}", "if(!ROUTES[base]){go('overview');return}")
-sub1("CFG={name:'Wren',ver:'4.9.0',pkg:'@wrenagentic/mcp',bin:'wren',appVer:'1.1.0',docs:'#',", "CFG={name:'Wren',ver:'0.1.0',pkg:'@wrenagent/mcp',bin:'wren',appVer:'1.1.0',docs:'docs.html',")
+sub1("CFG={name:'Wren',ver:'4.9.0',pkg:'@wrenagentic/mcp',bin:'wren',appVer:'1.1.0',docs:'#',", "CFG={name:'Wren',ver:'0.1.1',pkg:'@wrenagent/mcp',bin:'wren',appVer:'1.1.0',docs:'docs.html',")
 sub1("const openSearch=()=>{state.wallet='trade';go('trade/'+state.tchain);setTimeout(()=>$('#tq')&&$('#tq').focus(),60)};",
      "const openSearch=()=>{go('markets');setTimeout(()=>$('#mq')&&$('#mq').focus(),80)};")
 # sheet: skip the empty group label

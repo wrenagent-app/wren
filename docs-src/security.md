@@ -24,7 +24,7 @@ You can have up to 8 active keys. Revoke a key on the [Connect MCP](https://wren
 
 ## Pinned versions
 
-Install a pinned version (`@wrenagent/mcp@0.1.0`), not `@latest`. Releases are published from GitHub Actions with npm provenance. The npm package page links each version to the commit and workflow that built it.
+Install a pinned version (`@wrenagent/mcp@0.1.1`), not `@latest`. Releases are published from GitHub Actions with npm provenance. The npm package page links each version to the commit and workflow that built it.
 
 ## The honeypot check is a screen, not a guarantee
 
