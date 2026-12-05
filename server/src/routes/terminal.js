@@ -50,6 +50,18 @@ export function terminalRoutes({ db, cfg, log, anthropicFactory, limiter }) {
     if (req.body?.chain && !chain) throw bad('unknown chain');
     const useMemory = req.body?.memory === true;
 
+    // Daily allowance per user (UTC day). Counted when a request is accepted, before the model is called.
+    let remaining = null;
+    if (cfg.chatPerDay > 0) {
+      const day = new Date().toISOString().slice(0, 10);
+      const used = db.prepare('SELECT count FROM chat_usage WHERE user_id = ? AND day = ?').get(req.auth.userId, day)?.count || 0;
+      if (used >= cfg.chatPerDay) {
+        throw new HttpError(429, 'daily_limit', `You have used all ${cfg.chatPerDay} AI terminal messages for today. The limit resets at 00:00 UTC.`);
+      }
+      db.prepare('INSERT INTO chat_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET count = count + 1').run(req.auth.userId, day);
+      remaining = cfg.chatPerDay - used - 1;
+    }
+
     let system = SYSTEM;
     if (chain) system += `\n\nThe user is currently viewing ${CHAINS[chain].name} (chain id "${chain}"). Default to it when a chain is not specified.`;
     let memories = [];
@@ -70,7 +82,7 @@ export function terminalRoutes({ db, cfg, log, anthropicFactory, limiter }) {
     res.on('close', () => abort.abort());
 
     const useFallback = cfg.refusalFallback === 'default' && FALLBACK_MODELS.has(cfg.model);
-    send('meta', { model: cfg.model, memoriesUsed: memories.length, chain });
+    send('meta', { model: cfg.model, memoriesUsed: memories.length, chain, remainingToday: remaining });
 
     const convo = [...messages];
     const usage = { input_tokens: 0, output_tokens: 0 };

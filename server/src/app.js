@@ -71,7 +71,7 @@ export function createApp(cfg, deps = {}) {
   const api = express.Router();
   api.get('/health', (_req, res) => res.json({
     ok: true, version: VERSION, time: new Date().toISOString(),
-    ai: { configured: !!cfg.anthropicApiKey, model: cfg.model }, signingEnabled: cfg.enableSigning,
+    ai: { configured: !!cfg.anthropicApiKey, model: cfg.model, perDay: cfg.chatPerDay || null }, signingEnabled: cfg.enableSigning,
   }));
   api.use(authMiddleware({ auth, cfg }));
   api.use(limiters.general);

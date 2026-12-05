@@ -113,6 +113,14 @@ const MIGRATIONS = [
   );
   CREATE INDEX wallet_log_user ON wallet_log(user_id, created_at);
   `,
+  `
+  CREATE TABLE chat_usage (
+    user_id TEXT NOT NULL,
+    day TEXT NOT NULL,                     -- UTC date, YYYY-MM-DD
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, day)
+  );
+  `,
 ];
 
 export function openDb(file) {

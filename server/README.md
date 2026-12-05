@@ -33,6 +33,7 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_MODEL` | `claude-sonnet-5-5` | Model used by the terminal. |
 | `WREN_MAX_TOKENS` | `16000` | `max_tokens` per model turn. |
 | `WREN_REFUSAL_FALLBACK` | `default` | Sends the server-side refusal fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) for models that support it. Set `off` to disable. |
+| `WREN_CHAT_PER_DAY` | `50` | AI terminal requests per user per UTC day. Returns 429 `daily_limit` when used up; `0` turns it off. |
 | `WREN_MAX_TOOL_ROUNDS` | `6` | Maximum number of model/tool round-trips per chat request. |
 | `WREN_MEMORY_CONTEXT_COUNT` | `8` | Number of memories prepended when `memory: true`. |
 | `WREN_FRONTEND_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins allowed by CORS and for cookie auth. |
@@ -54,6 +55,29 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `silent`. |
 
 Never commit `.env`; it is listed in `.gitignore`.
+
+## Deploy on Railway
+
+The repository ships a `Dockerfile` and `railway.json` in this folder.
+
+1. In Railway, create a project with **Deploy from GitHub repo** and pick this repository.
+2. In the service settings, set **Root Directory** to `/server`. Railway then builds the `Dockerfile` and health-checks `/api/health`.
+3. Add a **Volume** to the service, mounted at `/data`. The SQLite file is `/data/wren.db`.
+4. Set the variables below, then deploy.
+5. Under **Networking**, add the custom domain `api.wrenagent.app` and create the CNAME record Railway shows at your DNS provider.
+
+| Variable | Value |
+|---|---|
+| `WREN_MASTER_KEY` | Output of `openssl rand -hex 32`. Keep a copy offline; without it the custodial keys cannot be recovered. |
+| `ANTHROPIC_API_KEY` | Your Anthropic API key, for the AI terminal. |
+| `WREN_FRONTEND_ORIGIN` | `https://wrenagent.app,https://www.wrenagent.app` |
+| `WREN_SIWE_DOMAINS` | `wrenagent.app,www.wrenagent.app` |
+| `WREN_CHAT_PER_DAY` | `50` (AI terminal messages per user per UTC day; `0` turns the limit off) |
+| `WREN_ENABLE_SIGNING` | `true` only once you accept the custodial-wallet risk; the per-transaction and daily USD limits still apply. |
+
+`NODE_ENV=production`, `HOST=0.0.0.0` and `WREN_DB=/data/wren.db` are set in the image. Railway sets `PORT`.
+
+On wrenagent.app the app uses `https://api.wrenagent.app/api` by default; a URL saved in Settings overrides it.
 
 ## Deploy notes
 

@@ -5,6 +5,8 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- Server: Railway deployment (`server/Dockerfile`, `server/railway.json`) and a daily AI terminal limit per user (`WREN_CHAT_PER_DAY`, default 50). CI builds the image and checks `/api/health`.
+- On wrenagent.app the app connects to `https://api.wrenagent.app/api` by default.
 - The site is live at [wrenagent.app](https://wrenagent.app). App, docs and API examples link to the new domain.
 - Sign in with Privy: email or any browser wallet. Without a server, the Wallet page shows the connected address and its live balances.
 - Link previews: Open Graph and X card tags with a 1200×630 preview image, plus robots.txt and sitemap.xml.
