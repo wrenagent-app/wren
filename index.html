@@ -1377,7 +1377,7 @@ th.num{text-align:right}
 @media (max-width:520px){.pa-chs{grid-template-columns:minmax(0,1fr)}.pa-step{flex-wrap:wrap}.pa-step .btn{margin-left:34px}}
 .be-card{padding:16px;margin-top:16px}.be-card h3{margin-top:4px}
 .be-row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.be-row input,.be-ta{flex:1;min-width:160px;padding:9px 12px;border:1px solid hsl(var(--border));border-radius:10px;background:hsl(var(--background));color:inherit;font:inherit;font-size:14px}
+.be-row input,.be-row select,.be-ta{flex:1;min-width:160px;padding:9px 12px;border:1px solid hsl(var(--border));border-radius:10px;background:hsl(var(--background));color:inherit;font:inherit;font-size:14px}
 .be-ta{width:100%;margin-top:10px;resize:vertical;font-family:'JetBrains Mono',monospace;font-size:13px;box-sizing:border-box}
 .be-item{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px;margin-bottom:8px;width:100%;text-align:left;color:inherit;font:inherit}
 .be-item p{margin:0 0 4px;font-size:14px}.be-item b{display:block}.be-pick{cursor:pointer}.be-pick.on{border-color:hsl(var(--gold))}
@@ -1694,7 +1694,7 @@ function tradeBody(){
 }
 function pageWallet(sub){
   if(sub)state.wallet='trade';
-  const titles={wallet:['Wallet',`Your custodial app wallet on Base, Robinhood Chain and Solana. ${N}’s server holds the encrypted key and signs the sends and swaps you start here. Elysium is read-only in the app.`],
+  const titles={wallet:['Wallet',`Your custodial app wallet on Base, Robinhood Chain and Solana. ${N}’s server holds the encrypted key; when signing is on for the server, it signs the sends and swaps you confirm here with your wallet. Elysium is read-only in the app.`],
    trade:['Trade',`Browse live markets on Elysium, Base, Robinhood Chain, Solana and HyperEVM. Trading from your app wallet on Base, Robinhood Chain and Solana is coming; for now each token opens on its market to trade there. Elysium and HyperEVM are read-only here; Trade Elysium tokens on Montra.`],
    approvals:['Approvals','Token allowances on your custodial wallet (Base and Robinhood Chain). Revoking from the app is coming; signing is off on the hosted server today.']};
   const [t,d]=titles[state.wallet];
@@ -3044,7 +3044,38 @@ const BE=(()=>{
   function walletCard(){return on()?box('beWal',`<div class="eyebrow">Your app wallet · live</div><div id="walBody">${loading}</div>`):''}
   async function fillWallet(){const el=$('#walBody');if(!el)return;
     try{const d=await call('/wallet');el.innerHTML=`<div class="be-wal">${['base','rh','sol'].map(c=>{const b=d.balances.filter(x=>x.chain===c);return `<div class="card" style="padding:14px"><div style="display:flex;gap:8px;align-items:center">${ci(c,18)}<b>${CH[c].n}</b></div><button class="tk-addr mono" data-copy="${esc(d.addresses[c])}" style="margin-top:8px">${short(d.addresses[c])} ${I('copy')}</button>${b.map(x=>`<div class="lv-srcrow"><span>${esc(x.symbol)}</span><b>${x.error?'<span class="muted">unreadable</span>':esc(x.balance)}</b></div>`).join('')}</div>`}).join('')}</div>
-      <p class="fine">Signing is ${d.signingEnabled?`<b>on</b>: limit $${d.limits.perTxUsd}/tx and $${d.limits.dailyUsd}/day ($${(+d.limits.usedTodayUsd||0).toFixed(2)} used today). Every send needs a fresh quote and your confirmation.`:'<b>off</b> on this server (WREN_ENABLE_SIGNING is not set), so nothing can be sent or swapped. Balances are read live.'} Elysium and HyperEVM are read-only.</p>`}catch(e){el.innerHTML=fail(e)}}
+      <p class="fine">Signing is ${d.signingEnabled?`<b>on</b>: limit $${d.limits.perTxUsd}/tx and $${d.limits.dailyUsd}/day ($${(+d.limits.usedTodayUsd||0).toFixed(2)} used today). Every send needs a fresh quote and your confirmation.`:'<b>off</b> on this server (WREN_ENABLE_SIGNING is not set), so nothing can be sent or swapped. Balances are read live.'} Elysium and HyperEVM are read-only.</p>${d.signingEnabled?opsCard(d):''}<div class="eyebrow" style="margin-top:18px">Recent activity</div><div id="walHist">${loading}</div>`;fillHist()}catch(e){el.innerHTML=fail(e)}}
+  /* Send and swap: the server quotes and returns a confirm message; the wallet you signed in with signs that message
+     (personal_sign, free, no transaction) and only then does the server sign and broadcast with the app wallet. */
+  let OPS={tab:'send',q:null};
+  const optCh=(list,sel)=>list.map(c=>`<option value="${c}"${c===sel?' selected':''}>${CH[c].n}</option>`).join('');
+  function opsCard(d){const t=OPS.tab;return `<div class="card" id="walOps" style="padding:16px;margin-top:14px"><div class="tk-bs"><button data-wtab="send" class="${t==='send'?'on buy':''}">Send</button><button data-wtab="swap" class="${t==='swap'?'on buy':''}">Swap</button></div>
+    ${t==='send'?`<div class="be-row" style="margin-top:12px"><select id="wCh">${optCh(['base','rh','sol'],OPS.ch)}</select><input id="wTok" placeholder="Token address (empty = native coin)"></div>
+      <div class="be-row"><input id="wTo" placeholder="Recipient address"><input id="wAmt" inputmode="decimal" placeholder="Amount" style="max-width:160px"></div>`
+    :`<div class="be-row" style="margin-top:12px"><select id="wCh">${optCh(['base','sol'],OPS.ch)}</select><input id="wAmt" inputmode="decimal" placeholder="Amount" style="max-width:160px"></div>
+      <div class="be-row"><input id="wFrom" placeholder="From token (empty = native coin)"><input id="wTo" placeholder="To token address"></div>`}
+    <div class="be-row"><button class="btn light" id="wQuote">${I('search')}Get quote</button></div><div id="wQ"></div>
+    <p class="fine">Limit $${d.limits.perTxUsd} per transaction and $${d.limits.dailyUsd} per day. A quote is valid for a short time. Robinhood Chain supports send only.</p></div>`}
+  function paintQuote(){const el=$('#wQ');if(!el)return;const q=OPS.q;if(!q){el.innerHTML='';return}
+    el.innerHTML=`<div class="note" style="margin-top:12px;display:block"><b>Check before you sign</b><pre class="mono" style="white-space:pre-wrap;font-size:12px;margin:8px 0">${esc(q.confirmMessage)}</pre>
+      <div class="be-row"><button class="btn light" id="wExec">${I('wallet')}Sign and ${OPS.tab}</button><button class="btn ghost" id="wCancel">Cancel</button></div>
+      <p class="fine">Your wallet asks you to sign this text. Signing it is free; the app wallet then signs and sends the transaction.</p></div>`}
+  async function signer(){if(ls.get('pv')&&pvOn())return (await privy()).provider();if(window.ethereum)return window.ethereum;throw new Error('No wallet available to sign the confirmation. Sign in again.')}
+  async function quoteOps(){const v=id=>(($('#'+id)||{}).value||'').trim();OPS.ch=v('wCh');
+    const body=OPS.tab==='send'?{chain:OPS.ch,to:v('wTo'),token:v('wTok')||undefined,amount:v('wAmt')}:{chain:OPS.ch,from:v('wFrom')||undefined,to:v('wTo')||undefined,amount:v('wAmt')};
+    if(!body.amount||!body.to){toast(OPS.tab==='send'?'Enter a recipient and an amount.':'Enter the token to receive and an amount.');return}
+    const b=$('#wQuote');b.disabled=true;try{OPS.q=await call(`/wallet/${OPS.tab}/quote`,{method:'POST',body:JSON.stringify(body)});paintQuote()}finally{b.disabled=false}}
+  async function execOps(){const q=OPS.q;if(!q)return;if(Date.now()>Date.parse(q.expiresAt)){OPS.q=null;paintQuote();toast('The quote expired. Get a new one.');return}
+    const b=$('#wExec');b.disabled=true;
+    try{let walletSignature;if(q.walletSignatureRequired!==false){const eth=await signer();walletSignature=await eth.request({method:'personal_sign',params:[q.confirmMessage,ls.get('addr')]})}
+      const r=await call(`/wallet/${OPS.tab}`,{method:'POST',body:JSON.stringify({confirm:true,confirmToken:q.confirmToken,walletSignature})});
+      OPS.q=null;$('#wQ').innerHTML=`<div class="note" style="margin-top:12px">${I('check')}<span>Sent. ${r.explorer?`<a href="${esc(r.explorer)}" target="_blank" rel="noopener">View transaction</a>`:esc(r.txHash||'')}</span></div>`;fillHist()}
+    catch(e){if(b)b.disabled=false;throw e}}
+  const HST={broadcast:'up',failed:'dn',refused:'dn'};
+  async function fillHist(){const el=$('#walHist');if(!el)return;
+    try{const d=await call('/wallet/history?limit=20');const it=d.items.filter(x=>!/:quote$/.test(x.kind));
+      el.innerHTML=it.length?it.map(x=>`<div class="lv-srcrow"><div><b>${esc(x.kind)}</b> <small class="muted">${esc(CH[x.chain]?CH[x.chain].n:x.chain||'')} · ${when(x.createdAt)}${x.detail&&x.detail.reason?' · '+esc(x.detail.reason):''}</small></div><span class="${HST[x.status]||''}">${esc(x.status)}${x.usd!=null?' · $'+x.usd:''}</span></div>`).join('')
+        :'<p class="fine">No sends or swaps yet.</p>'}catch(e){el.innerHTML=fail(e)}}
 
   // swap in the real pages when signed in
   const R0={memory:ROUTES.memory,vault:ROUTES.vault,settings:ROUTES.settings,wallet:ROUTES.wallet,agents:ROUTES.agents};
@@ -3079,6 +3110,10 @@ const BE=(()=>{
       else if(x=c('[data-agnoteb]')){const i=$(`[data-agnote="${x.dataset.agnoteb}"]`);if(!i.value.trim())return;await call(`/agents/${x.dataset.agnoteb}/notes`,{method:'POST',body:JSON.stringify({text:i.value.trim()})});i.value='';toast('Note saved')}
       else if(c('#keyAdd')){const k=await call('/keys',{method:'POST',body:JSON.stringify({name:$('#keyName').value.trim()||undefined})});ls.set('mcp','1');
         $('#keyNew').innerHTML=`<div class="note" style="margin:10px 0">${I('key')}<span><b>Copy this key now: it is shown only once.</b><br><span class="mono" style="word-break:break-all">${esc(k.key)}</span> <button class="btn ghost sm" data-copy="${esc(k.key)}">${I('copy')}Copy</button></span></div>`;fillKeys()}
+      else if(x=c('[data-wtab]')){OPS={tab:x.dataset.wtab,q:null,ch:OPS.ch};const w=$('#walOps');if(w){const d=await call('/wallet');w.outerHTML=opsCard(d)}}
+      else if(c('#wQuote'))await quoteOps();
+      else if(c('#wExec'))await execOps();
+      else if(c('#wCancel')){OPS.q=null;paintQuote()}
       else if(x=c('[data-keydel]')){if(!confirm('Revoke this key? Clients using it stop working.'))return;await call('/keys/'+x.dataset.keydel,{method:'DELETE'});fillKeys()}
     }catch(er){toast(er.message||String(er))}
   });

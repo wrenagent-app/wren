@@ -4,6 +4,10 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Added
+- Wallet page: Send and Swap forms for the app wallet, shown only when the server has signing on. The server quotes first, the app shows the confirmation text, the wallet you signed in with signs that text (free, no transaction), and only then does the server sign and broadcast. Swap covers Base and Solana; Robinhood Chain is send only.
+- Wallet page: recent activity from `/wallet/history`, including refused and failed attempts.
+
 ### Changed
 - App copy no longer says the custodial app wallet signs swaps, sends, stakes or revokes. Signing is off on the hosted server and the app has no send or swap flow yet, so the Chains, Trade, Approvals, Stake and token pages now say trading from the app wallet is coming, and the token page links to the market instead.
 
