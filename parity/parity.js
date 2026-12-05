@@ -120,6 +120,7 @@ const PARITY=(()=>{
           <div class="chips" style="margin-top:10px">${['base','rh','ely'].map(c=>`<a class="btn ghost sm" href="#/token/${c}/${a}">${ci(c,14)}${CH[c].n}</a>`).join('')}<a class="btn ghost sm" href="#/check">${I('shield')}Run a check</a></div></div>`;return}
       }else{
         const [ds,mon]=await Promise.allSettled([X.j('https://api.dexscreener.com/latest/dex/search?q='+encodeURIComponent(q),null,30000,'dexscreener'),X.j(X.MON+'/api/tokens?search='+encodeURIComponent(q)+'&limit=12',null,30000,'montra')]);
+        if(q!==lastQ)return; // a newer search started while this one was loading
         if(mon.status==='fulfilled')L.push(...(mon.value.tokens||[]).map(fromMon));
         if(ds.status==='fulfilled')L.push(...(ds.value.pairs||[]).filter(p=>DSCH[p.chainId]).map(fromDs));
         L=bestPerToken(L);
@@ -194,7 +195,9 @@ const PARITY=(()=>{
     if(['markets','chains','radar','token','trade','check'].includes(base))st.set('sawMarket','1');
     if(base==='overview')fillMovers();
     if(base==='chains'&&!arg)fillAll();else clearTimeout(chT);
-    if(base==='markets'){const i=$('#mq'),b=$('#mqBtn');if(i){b.onclick=()=>search(i.value);i.onkeydown=e=>{if(e.key==='Enter')search(i.value)};if(lastQ)search(lastQ)}}
+    if(base==='markets'){const i=$('#mq'),b=$('#mqBtn');if(i){let tq;b.onclick=()=>{clearTimeout(tq);search(i.value)};i.onkeydown=e=>{if(e.key==='Enter'){clearTimeout(tq);search(i.value)}};
+      // results follow the typing; pasted addresses still open straight away
+      i.oninput=()=>{clearTimeout(tq);const v=i.value.trim();if(v.length>=2&&v!==lastQ)tq=setTimeout(()=>search(v),450)};if(lastQ)search(lastQ)}}
   }
   document.addEventListener('click',e=>{
     const t=e.target.closest('#movTabs button');if(t){mov=t.dataset.k;$$('#movTabs button').forEach(b=>b.classList.toggle('on',b===t));$('#movBody').innerHTML='<div class="lv-skel"></div><div class="lv-skel"></div>';fillMovers();return}

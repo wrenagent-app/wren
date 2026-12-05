@@ -1,39 +1,24 @@
-"""Embed app.html and docs.html into index.html so the whole site works from this one file.
-No iframe: a link to app.html or docs.html swaps the page in place; "Back to home" reloads.
-Run again after editing app.html or docs.html:  python3 embed_app.py"""
+"""Link the landing page to the app and the docs.
+
+index.html used to carry full copies of app.html and docs.html ("one-file mode"). That doubled the landing page's
+download and made "Launch app" swap the page in place, so the address bar, refresh and the back button did not
+match what was on screen. The landing page now links to app.html and docs.html as real pages. Old links of the
+form index.html#app and index.html#docs still work: they redirect.
+Idempotent: removes any earlier embed block and writes the small redirect script once."""
 import re, pathlib
 root = pathlib.Path(__file__).parent
-idx = (root / 'index.html').read_text()
-app = (root / 'app.html').read_text().replace('</script', '<\\/script')
-docs_p = root / 'docs.html'
-docs = docs_p.read_text().replace('</script', '<\\/script') if docs_p.exists() else ''
+p = root / 'index.html'
+idx = p.read_text()
 SHELL = r'''<script>
-/* One-file mode: the app and the docs travel inside this page. Links to app.html / docs.html swap the page in place;
-   the click handler sits on window and is re-added after each document.write. Served as real files, those links work as usual. */
-(function(){
-  if(window.__WREN)return;
-  var W=window.__WREN={app:document.getElementById('appSrc').textContent,docs:document.getElementById('docsSrc').textContent};
-  W.open=function(which,hash){
-    var src=W[which];if(!src)return false;src=src.split('<\\/script').join('</'+'script');
-    try{history.replaceState(null,'',location.pathname+location.search+(hash||''))}catch(e){}
-    document.open();document.write(src);document.close();window.scrollTo(0,0);
-    window.addEventListener('click',onClick,true);   // document.open() erases window listeners: put it back
-    return true;
-  };
-  function onClick(e){
-    var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
-    var h=a.getAttribute('href')||'';var m=/^(?:\.\/)?(app|docs)\.html(#.*)?$/.exec(h);
-    if(m&&W[m[1]]){e.preventDefault();e.stopPropagation();W.open(m[1],m[2]||(m[1]==='app'?'#/overview':'#/'));return}
-    if(/^(?:\.\/)?index\.html(#.*)?$/.test(h)){e.preventDefault();e.stopPropagation();try{history.replaceState(null,'',location.pathname+location.search)}catch(er){}location.reload()}
-  }
-  window.addEventListener('click',onClick,true);
-  if(/^#\/?app$/.test(location.hash))W.open('app','#/overview');
-  else if(/^#\/?docs$/.test(location.hash))W.open('docs','#/');
+/* Old one-file links: index.html#app and index.html#docs open the real pages. */
+(function(){function go(){var h=location.hash;
+  if(/^#\/?app$/.test(h))location.replace('app.html#/overview');
+  else if(/^#\/?docs$/.test(h))location.replace('docs.html#/');}
+  go();window.addEventListener('hashchange',go);
 })();
 </script>'''
-block = ('<!--APP-EMBED-START-->\n<script type="text/plain" id="appSrc">' + app + '</script>\n'
-         '<script type="text/plain" id="docsSrc">' + docs + '</script>\n' + SHELL + '\n<!--APP-EMBED-END-->')
+block = '<!--APP-EMBED-START-->\n' + SHELL + '\n<!--APP-EMBED-END-->'
 idx = re.sub(r'<!--APP-EMBED-START-->.*?<!--APP-EMBED-END-->\n?', '', idx, flags=re.S)
 idx = idx.replace('</body>', block + '\n</body>', 1)
-(root / 'index.html').write_text(idx)
-print('embedded app', len(app), 'chars, docs', len(docs), 'chars')
+p.write_text(idx)
+print('landing links to app.html and docs.html')

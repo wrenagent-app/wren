@@ -27,7 +27,8 @@
   }
   const Q=[],QS=new Set();let qBusy=false,qPause=0;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   function want(ch,a,first){
-    if(!a)return;const k=secKey(ch,a),s=SEC[k];
+    if(!a||/^0x0{40}$/i.test(a))return;   // the zero address (placeholder contract) is not a token: nothing to scan
+    const k=secKey(ch,a),s=SEC[k];
     if(MAJOR.has(ch==='sol'?a:String(a).toLowerCase())){if(!s)SEC[k]={v:'ok',why:'Major asset',src:'allowlist',at:Date.now()};return}
     if(s&&Date.now()-s.at<(s.v==='pend'?12e4:s.v==='na'?864e5:18e5))return;   // verdicts expire: a deployer can revoke (or add) powers later
     if(!GPID[ch]&&!SIMCH[ch]&&ch!=='sol'){SEC[k]={v:'na',why:`No honeypot scanner covers ${CH[ch]?CH[ch].n:'this chain'} yet`,src:'',at:Date.now()};return}

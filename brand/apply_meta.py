@@ -39,7 +39,7 @@ def block(title, url):
 for name, (title, url) in PAGES.items():
     p = root / name
     s = p.read_text()
-    # only the page's own <head>: index.html also carries app.html and docs.html as embedded text further down
+    # only the page's own <head>
     head_end = s.index('</head>')
     head, rest = s[:head_end], s[head_end:]
     head = re.sub(r'<!--META-START-->.*?<!--META-END-->\n', '', head, flags=re.S)

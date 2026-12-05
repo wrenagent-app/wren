@@ -13,7 +13,7 @@ The site is three self-contained HTML files: `index.html` (landing), `app.html` 
 | 3 | `brand/apply_chains.py` | Chain logos and badges |
 | 4 | `live/apply_live.py` | `/* LIVE:START */ … /* LIVE:END */`: live data, launchpads, honeypot screen, token pages |
 | 5 | `parity/apply_parity.py` | `/* PARITY:… */` and `/* BACKEND:… */`: Home, Markets, Developers, All chains, server client |
-| 6 | `embed_app.py` | Embeds `app.html` and `docs.html` into `index.html` |
+| 6 | `embed_app.py` | Links `index.html` to `app.html` and `docs.html` (no embedded copies) |
 
 Run them all with:
 

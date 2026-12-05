@@ -1,9 +1,10 @@
 """Apply the 'Aegean' theme (Greek temple artwork) to index.html and app.html.
 Idempotent: re-running replaces the previous theme block. Then run embed_app.py."""
-import base64, pathlib, re
+import pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
-b64 = base64.b64encode((root / 'theme' / 'temple.webp').read_bytes()).decode()
-TEMPLE = f'url("data:image/webp;base64,{b64}")'
+# Served as files so the browser caches them; phones get the 1100px version.
+TEMPLE = 'url("theme/temple.webp")'
+TEMPLE_M = '@media (max-width:760px){:root{--temple:url("theme/temple-m.webp")}}'
 FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;450;500;600;700;800&display=swap'
 MEANDER = ("url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E"
            "%3Cpath d='M0 1.5H28M0 12.5H28M2 12.5V4.5H12V10.5H6V7.5H9M16 1.5V9.5H26V3.5H20V6.5H23' fill='none' stroke='%23b08c68' stroke-width='1.4'/%3E%3C/svg%3E\")")
@@ -14,6 +15,7 @@ LANDING = """
   --secondary:40 45% 91%;--muted:40 42% 91%;--muted-foreground:32 14% 36%;--accent:40 45% 91%;--border:38 36% 83%;--brand:34 48% 44%;
   --green:84 50% 34%;--gold:36 45% 55%;--sky:34 50% 52%;
   --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--caps:Cinzel,Georgia,serif;--temple:TEMPLE_URL;--meander:MEANDER_URL}
+TEMPLE_M
 .dark{--background:30 22% 8%;--foreground:42 45% 90%;--card:30 20% 12%;--primary:38 60% 72%;--primary-foreground:30 40% 12%;
   --secondary:30 18% 17%;--muted:30 18% 16%;--muted-foreground:38 16% 68%;--accent:30 18% 17%;--border:30 18% 22%;--brand:38 60% 76%;--green:84 45% 55%;--sky:38 55% 62%}
 body::before{background:radial-gradient(circle,hsl(var(--sky)/.07),transparent 60%)}
@@ -75,6 +77,7 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;bac
 .cmd-pill{background:hsl(var(--card)/.85);backdrop-filter:blur(8px)}
 .hero .btn-secondary,.cta .btn-secondary{background:hsl(var(--card)/.78);backdrop-filter:blur(8px)}
 @media (prefers-reduced-motion:reduce){.hero-bg .art,.cloud{animation:none!important}.cloud{display:none}}
+@media (pointer:coarse){.copy-btn{min-width:36px;min-height:36px}.seg button{min-height:34px}.foot-cols a{padding:6px 0;margin-bottom:4px}.link-arrow{min-height:36px}}
 /* THEME:AEGEAN-END */
 """
 
@@ -83,6 +86,7 @@ APP = """
 :root{--background:42 60% 96%;--foreground:30 32% 17%;--card:45 70% 98%;--primary:38 60% 68%;--primary-foreground:30 40% 15%;--muted:40 42% 90%;
   --muted-foreground:32 12% 36%;--border:38 36% 82%;--sidebar:42 52% 93%;--elev:40 45% 93%;--green:84 50% 34%;--amber:32 70% 42%;--gold:32 32% 55%;
   --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--caps:Cinzel,Georgia,serif;--temple:TEMPLE_URL}
+TEMPLE_M
 .dark{--background:30 22% 7%;--foreground:42 45% 90%;--card:30 20% 11%;--primary:38 60% 72%;--primary-foreground:30 40% 12%;--muted:30 18% 16%;
   --muted-foreground:38 16% 68%;--border:30 18% 20%;--sidebar:30 24% 6%;--elev:30 20% 13%;--green:84 45% 55%}
 .main{position:relative;isolation:isolate}
@@ -111,7 +115,7 @@ APP = """
 def apply(path, css, hero=False):
     s = path.read_text()
     s = re.sub(r'\n/\* THEME:AEGEAN-START \*/.*?/\* THEME:AEGEAN-END \*/\n', '', s, flags=re.S)
-    css = css.replace('TEMPLE_URL', TEMPLE).replace('MEANDER_URL', MEANDER)
+    css = css.replace('TEMPLE_URL', TEMPLE).replace('TEMPLE_M', TEMPLE_M).replace('MEANDER_URL', MEANDER)
     i = s.index('</style>')
     s = s[:i] + css + s[i:]
     s = re.sub(r'https://fonts\.googleapis\.com/css2\?[^"]+', FONTS, s, count=1)
@@ -132,4 +136,4 @@ for a, b in [('#1f3a8a', '#7a5426'), ('#0c1633', '#24180c'), ('#3b6cff', '#c98a3
              ('#1a1030', '#241008'), ('hsl(220 80% 60%/.5)', 'hsl(38 70% 55%/.5)'), ('hsl(220 80% 70%)', 'hsl(38 70% 62%)')]:
     s = s.replace(a, b)
 (root / 'app.html').write_text(s)
-print('theme applied; image', len(b64)//1024, 'KB base64')
+print('theme applied')

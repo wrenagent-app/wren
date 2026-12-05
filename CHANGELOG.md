@@ -4,6 +4,18 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Fixed
+- Browser Back (and the phone back gesture) now returns to the previous page in the app, at the same scroll position. Before, every page change replaced the history entry, so Back left the app.
+- Long install commands no longer push the copy button out of view on phones.
+- The search button in the phone top bar no longer shrinks when the page title is long.
+- The honeypot screen no longer sends the zero address (the placeholder contract) to the scanners.
+- GeckoTerminal rate limits: after one, other requests wait for the cooldown instead of failing together, and each request retries up to twice.
+
+### Changed
+- Faster pages. The landing page no longer carries copies of the app and the docs (about 842 KB → 45 KB compressed), and "Launch App" opens `app.html` as a normal page. Old `index.html#app` and `#docs` links redirect. The temple artwork and the Elysium logo are served as cacheable files instead of inline data (the app drops from about 433 KB to 93 KB compressed), and phones get a 1100px version of the artwork.
+- Markets search shows results as you type.
+- Touch screens get tap targets of at least about 36px for copy buttons, icon buttons, tabs, chart timeframes, the token page Back link and the footer links.
+
 ### Added
 - Wallet page: Send and Swap forms for the app wallet, shown only when the server has signing on. The server quotes first, the app shows the confirmation text, the wallet you signed in with signs that text (free, no transaction), and only then does the server sign and broadcast. Swap covers Base and Solana; Robinhood Chain is send only.
 - Wallet page: recent activity from `/wallet/history`, including refused and failed attempts.

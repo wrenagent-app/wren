@@ -17,7 +17,7 @@ RH = ('<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><circle cx="1
 MARKS = {'Base': BASE, 'Solana': SOL, 'Robinhood': RH, 'Robinhood Chain': RH}
 LOGOS = json.loads((root / 'brand' / 'logos.json').read_text())  # data URIs of official brand marks
 import base64 as _b64
-LOGOS['Elysium'] = 'data:image/png;base64,' + _b64.b64encode((root / 'brand' / 'elysium.png').read_bytes()).decode()  # official avatar of x.com/enter_elysium
+LOGOS['Elysium'] = 'brand/elysium.png'  # official avatar of x.com/enter_elysium
 LOGOS['Aeon'] = 'data:image/jpeg;base64,' + _b64.b64encode((root / 'brand' / 'aeon.jpg').read_bytes()).decode()
 (root / 'brand' / 'logos.json').write_text(json.dumps(LOGOS))
 ELY_IMG = '<img src="%s" alt="" style="width:100%%;height:100%%;display:block">' % LOGOS['Elysium']

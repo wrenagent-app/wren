@@ -48,4 +48,19 @@
 .btn-signin{white-space:nowrap;flex-shrink:0}
 .m-brand{min-width:0}#mTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .stepc p a,.fine a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.topbar .iconbtn{flex-shrink:0}
+/* long commands scroll inside the box; the copy button stays visible */
+.cmd{overflow:hidden}.cmd .t{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.cmd .t::-webkit-scrollbar{display:none}.cmd button{flex-shrink:0}
+/* touch screens: tap targets of at least ~36px without changing the desktop layout */
+@media (pointer:coarse){
+  .cmd button,.copy-btn{min-width:36px;min-height:36px;display:inline-grid;place-items:center}
+  .iconbtn{min-width:36px;min-height:36px}
+  .tabs button,.tabs.sm button{min-height:36px}
+  .tk-back{display:inline-flex;align-items:center;min-height:36px;padding-right:12px}
+  .disc .links a{display:inline-flex;align-items:center;min-height:36px}
+  .tk-addr{min-height:36px}
+  .tk-quick button{min-height:36px}
+  .switch{position:relative}.switch::after{content:"";position:absolute;inset:-8px -4px}
+  td.num a.mono{display:inline-block;padding:8px 0;margin:-8px 0}
+}
 /* PARITYCSS:END */
