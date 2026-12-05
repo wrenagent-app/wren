@@ -27,6 +27,7 @@ jobs:
           mkdir -p _site/brand
           cp index.html app.html docs.html _site/
           cp brand/*.png brand/*.svg _site/brand/
+          mkdir -p _site/vendor && cp -r vendor/privy _site/vendor/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

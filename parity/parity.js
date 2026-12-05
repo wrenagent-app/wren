@@ -5,7 +5,7 @@
 const PARITY=(()=>{
   const X=LIVE.x;
   const st={get:k=>{try{return localStorage.getItem('wren.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('wren.'+k,v)}catch(e){}}};
-  const signedIn=()=>!!st.get('session');
+  const signedIn=()=>!!(st.get('session')||(st.get('pv')&&st.get('addr')));
 
   /* ---------- navigation ---------- */
   NAV.length=0;

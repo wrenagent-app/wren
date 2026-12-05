@@ -2694,7 +2694,7 @@ ROUTES.token=LIVE.pageToken;TITLES.token=['MARKETS','Token'];
 const PARITY=(()=>{
   const X=LIVE.x;
   const st={get:k=>{try{return localStorage.getItem('wren.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('wren.'+k,v)}catch(e){}}};
-  const signedIn=()=>!!st.get('session');
+  const signedIn=()=>!!(st.get('session')||(st.get('pv')&&st.get('addr')));
 
   /* ---------- navigation ---------- */
   NAV.length=0;
@@ -2901,6 +2901,14 @@ const BE=(()=>{
   const ls={get:k=>{try{return localStorage.getItem('wren.'+k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('wren.'+k):localStorage.setItem('wren.'+k,v)}catch(e){}}};
   const base=()=>(ls.get('api')||'').replace(/\/+$/,'');
   const tok=()=>ls.get('session');const on=()=>!!(base()&&tok());
+  /* Privy login (vendor/privy/, loaded only when someone clicks Sign in). PRIVY_APP_ID is the public app id from
+     dashboard.privy.io; leave it empty to keep the plain browser-wallet flow. Privy only runs on http(s) origins
+     listed under "Allowed origins" in the Privy dashboard. */
+  const PRIVY_APP_ID='';
+  const pvOn=()=>!!PRIVY_APP_ID&&/^https?:$/.test(location.protocol);
+  const linked=()=>on()||!!(ls.get('pv')&&ls.get('addr'));
+  let PV=null;
+  async function privy(){if(!PV){await import(new URL('vendor/privy/privy.js',location.href).href);PV=window.WrenPrivy;await Promise.race([PV.init({appId:PRIVY_APP_ID,logo:new URL('brand/wren-logo-512.png',location.href).href}),new Promise((_,no)=>setTimeout(()=>no(new Error('Privy did not start. Check the app id and that this site is in the allowed origins.')),20000))])}return PV}
   async function call(path,opts={}){
     const b=base();if(!b)throw Object.assign(new Error(`No ${N} server set: add its URL in Settings.`),{error:'no_api'});
     const r=await fetch(b+path,{...opts,headers:{'Content-Type':'application/json',...(tok()?{Authorization:'Bearer '+tok()}:{}),...(opts.headers||{})}});
@@ -2909,26 +2917,33 @@ const BE=(()=>{
     if(!r.ok)throw Object.assign(new Error(j.message||('HTTP '+r.status)),j,{status:r.status});return j;
   }
   const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
-  function paintBtn(){$$('.btn-signin').forEach(b=>{if(on()){b.textContent=short(ls.get('addr'));b.title='Signed in. Click to sign out.';b.dataset.be='out'}else{b.textContent='Sign in';b.title='';delete b.dataset.be}})}
+  function paintBtn(){$$('.btn-signin').forEach(b=>{if(linked()){b.textContent=short(ls.get('addr'));b.title='Signed in. Click to sign out.';b.dataset.be='out'}else{b.textContent='Sign in';b.title='';delete b.dataset.be}})}
   async function signIn(){
+    if(pvOn())return privyLogin();
     if(!base()){toast(`Add your ${N} server URL in Settings first.`);go('settings');return}
     const eth=window.ethereum;if(!eth){toast('No browser wallet found. Install MetaMask or Coinbase Wallet, then try again.');return}
-    try{
-      const [addr]=await eth.request({method:'eth_requestAccounts'});
+    try{const [addr]=await eth.request({method:'eth_requestAccounts'});await siwe(eth,addr)}catch(e){toast('Sign-in failed: '+(e.message||e))}
+  }
+  async function privyLogin(){
+    try{toast('Opening sign-in…');const p=await privy();const u=await p.login();ls.set('pv','1');ls.set('addr',u.address);
+      if(base())await siwe(await p.provider(),u.address);else{paintBtn();toast('Connected '+short(u.address));rerender()}
+    }catch(e){toast('Sign-in failed: '+(e.message||e))}
+  }
+  // Sign-In with Ethereum against the server, with any EIP-1193 provider (browser wallet or Privy wallet)
+  async function siwe(eth,addr){
       const {nonce}=await call('/auth/nonce');
       const dom=location.host||ls.get('siweDomain')||'localhost:5173',uri=location.protocol==='file:'?'http://'+dom:location.origin;
       const msg=[`${dom} wants you to sign in with your Ethereum account:`,addr,'',`Sign in to ${N}.`,'',`URI: ${uri}`,'Version: 1','Chain ID: 8453',`Nonce: ${nonce}`,`Issued At: ${new Date().toISOString()}`,`Expiration Time: ${new Date(Date.now()+6e5).toISOString()}`].join('\n');
       const signature=await eth.request({method:'personal_sign',params:[msg,addr]});
       const r=await call('/auth/verify',{method:'POST',body:JSON.stringify({message:msg,signature})});
       ls.set('session',r.token);ls.set('addr',r.user.address);paintBtn();toast('Signed in as '+short(r.user.address));rerender();
-    }catch(e){toast('Sign-in failed: '+(e.message||e))}
   }
-  function signOut(quiet){if(!quiet)call('/auth/logout',{method:'POST'}).catch(()=>{});ls.set('session',null);ls.set('addr',null);paintBtn();if(!quiet)toast('Signed out');rerender()}
+  function signOut(quiet){if(!quiet&&on())call('/auth/logout',{method:'POST'}).catch(()=>{});if(!quiet&&ls.get('pv')&&pvOn())privy().then(p=>p.logout()).catch(()=>{});if(!quiet)ls.set('pv',null);ls.set('session',null);ls.set('addr',null);paintBtn();if(!quiet)toast('Signed out');rerender()}
   // sign-in buttons: real flow when a server is set, the explainer modal otherwise
   document.addEventListener('click',e=>{
     const b=e.target.closest('[data-signin],.btn-signin');if(!b)return;
     if(b.dataset.be==='out'){e.preventDefault();e.stopImmediatePropagation();if(confirm('Sign out of '+N+'?'))signOut();return}
-    if(base()){e.preventDefault();e.stopImmediatePropagation();signIn()}
+    if(pvOn()||base()){e.preventDefault();e.stopImmediatePropagation();signIn()}
   },true);
 
   /* ---------- pages when signed in ---------- */
@@ -2969,6 +2984,14 @@ const BE=(()=>{
     <div class="be-row"><input id="keyName" placeholder="name, e.g. laptop cursor"><button class="btn light" id="keyAdd">${I('key')}Create key</button></div><div id="keyNew"></div><div id="keyList">${loading}</div>`):''}
   async function fillKeys(){const el=$('#keyList');if(!el)return;
     try{const d=await call('/keys');el.innerHTML=(d.items.length?d.items.map(k=>`<div class="lv-srcrow"><div><b>${esc(k.name||'key')}</b><small class="mono">${esc(k.display||k.prefix+'…'+k.last4)}</small></div><span class="mono muted">${k.lastUsedAt?'used '+when(k.lastUsedAt):'never used'}</span><button class="btn ghost sm" data-keydel="${k.id}">Revoke</button></div>`).join(''):'<p class="muted">No keys yet.</p>')+`<p class="fine">${d.items.length} of ${d.max} keys</p>`}catch(e){el.innerHTML=fail(e)}}
+  // wallet connected through Privy, no server: the address and its live native balances, read from public RPCs
+  const PVCH=[['base','ETH'],['rh','ETH'],['ely','HYPE'],['hyp','HYPE']];
+  function pvWalletCard(){const a=ls.get('addr');return box('bePv',`<div class="eyebrow">Connected wallet · live</div>
+    <div class="be-row" style="align-items:center;margin-top:8px"><button class="tk-addr mono" data-copy="${esc(a)}">${esc(a)} ${I('copy')}</button><span style="flex:1"></span><button class="btn ghost sm" data-signin data-be="out">Disconnect</button></div>
+    <div class="be-wal" id="pvBal">${PVCH.map(([c,sym])=>`<div class="card" style="padding:14px"><div style="display:flex;gap:8px;align-items:center">${ci(c,18)}<b>${CH[c].n}</b></div><div class="lv-srcrow"><span>${sym}</span><b data-pvb="${c}"><span class="muted">reading…</span></b></div></div>`).join('')}</div>
+    <p class="fine">Signed in with Privy. Balances are read live from each chain. Memory, Vault, Agents and the app wallet need the ${N} server: add it in <a href="#/settings">Settings</a>.</p>`)}
+  function fillPvWallet(){const a=ls.get('addr');if(!a||!$('#pvBal'))return;
+    PVCH.forEach(([c])=>LIVE.x.rpc(c,'eth_getBalance',[a,'latest'],15000).then(h=>{const v=Number(BigInt(h))/1e18;const el=$(`[data-pvb="${c}"]`);if(el)el.textContent=v===0?'0':v<1e-4?'<0.0001':v.toLocaleString('en-US',{maximumFractionDigits:4})}).catch(()=>{const el=$(`[data-pvb="${c}"]`);if(el)el.innerHTML='<span class="muted">unreadable</span>'}))}
   function walletCard(){return on()?box('beWal',`<div class="eyebrow">Your app wallet · live</div><div id="walBody">${loading}</div>`):''}
   async function fillWallet(){const el=$('#walBody');if(!el)return;
     try{const d=await call('/wallet');el.innerHTML=`<div class="be-wal">${['base','rh','sol'].map(c=>{const b=d.balances.filter(x=>x.chain===c);return `<div class="card" style="padding:14px"><div style="display:flex;gap:8px;align-items:center">${ci(c,18)}<b>${CH[c].n}</b></div><button class="tk-addr mono" data-copy="${esc(d.addresses[c])}" style="margin-top:8px">${short(d.addresses[c])} ${I('copy')}</button>${b.map(x=>`<div class="lv-srcrow"><span>${esc(x.symbol)}</span><b>${x.error?'<span class="muted">unreadable</span>':esc(x.balance)}</b></div>`).join('')}</div>`}).join('')}</div>
@@ -2979,14 +3002,14 @@ const BE=(()=>{
   ROUTES.memory=a=>on()?pageMemory():R0.memory(a);
   ROUTES.vault=a=>on()?pageVault():R0.vault(a);
   ROUTES.settings=a=>{let h=R0.settings(a);const add=serverCard()+keysCard();const i=h.lastIndexOf('</div>');return h.slice(0,i)+add+h.slice(i)};
-  ROUTES.wallet=a=>{let h=R0.wallet(a);if(!on()||state.wallet==='trade')return h;return h.replace(/<div class="gate">[\s\S]*$/,walletCard()+'</div>')};
+  ROUTES.wallet=a=>{let h=R0.wallet(a);if(!linked()||state.wallet==='trade')return h;return h.replace(/<div class="gate">[\s\S]*$/,(on()?walletCard():pvWalletCard())+'</div>')};
   ROUTES.agents=a=>{let h=R0.agents(a);if(!on()||state.agents!=='fleet')return h;return h.replace(/<div class="gate">[\s\S]*$/,pageAgentsFleet()+'</div>')};
   function after(base){
     paintBtn();
     if(base==='settings'){const s=$('#srvSave');if(s){s.onclick=()=>{const v=$('#srvUrl').value.trim();ls.set('api',v||null);const d=$('#srvDom');if(d)ls.set('siweDomain',d.value.trim()||null);toast(v?'Server saved':'Server cleared');rerender()};
       $('#srvTest').onclick=async()=>{const m=$('#srvMsg');const v=$('#srvUrl').value.trim().replace(/\/+$/,'');m.textContent='Testing…';try{const r=await fetch(v+'/health');const j=await r.json();m.textContent=r.ok?'Reachable: '+JSON.stringify(j).slice(0,120):'Answered '+r.status}catch(e){m.textContent='Not reachable from this page: '+e.message+' (check the URL, HTTPS and the server’s CORS origin).'}}}
       fillKeys()}
-    if(!on())return;
+    if(!on()){if(base==='wallet'&&state.wallet!=='trade'&&linked())fillPvWallet();return}
     if(base==='memory'){fillMemory();const q=$('#memQ');let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(fillMemory,300)}}
     if(base==='vault')fillVault();
     if(base==='agents'&&state.agents==='fleet')fillAgents();
