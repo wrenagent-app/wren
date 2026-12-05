@@ -1,8 +1,8 @@
 name: Publish MCP package
 
 # Publishes mcp/ to npm as @wrenagent/mcp with provenance.
-# Run it from the Actions tab, or push a tag named mcp-v<version> (for example mcp-v0.1.0).
-# Needs the repository secret NPM_TOKEN: an npm granular access token with read and write access to @wrenagent.
+# Run it from the Actions tab, or push a tag named mcp-v<version> (for example mcp-v0.1.1).
+# Uses npm trusted publishing (OIDC): npmjs.com trusts this workflow for @wrenagent/mcp, so no npm token is stored.
 
 on:
   workflow_dispatch:
@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - name: npm 11.5.1 or newer (needed for trusted publishing)
+        run: npm install -g npm@11.6.2
       - run: npm ci
         working-directory: server
       - run: npm ci
@@ -41,5 +43,3 @@ jobs:
       - if: steps.seen.outputs.published != 'true'
         run: npm publish --provenance --access public
         working-directory: mcp
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
