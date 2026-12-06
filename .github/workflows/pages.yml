@@ -28,7 +28,7 @@ jobs:
           cp index.html app.html docs.html _site/
           cp brand/*.png brand/*.svg brand/*.jpg _site/brand/
           mkdir -p _site/theme && cp theme/temple.webp theme/temple-t.webp theme/temple-m.webp _site/theme/
-          cp robots.txt sitemap.xml _site/
+          cp robots.txt sitemap.xml manifest.webmanifest sw.js _site/
           mkdir -p _site/vendor && cp -r vendor/privy _site/vendor/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v6

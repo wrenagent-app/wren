@@ -93,10 +93,10 @@
     const prev=st.info.price;st.info=i;paintHead(st,prev);paintSide(st);
   }
   function paintHead(st,prev){
-    const i=st.info,s=st.src,c=CH[st.ch]||{n:'HyperEVM',cls:'hyp'};const h=$('#tkHead');if(!h)return;
+    const i=st.info,s=st.src,c=CH[st.ch]||{n:'HyperEVM',cls:'hyp'};const h=$('#tkHead');if(!h||!i||!s)return;   // the honeypot screen can repaint before the market source is known
     h.innerHTML=`${avatar(i.sym,i.img,48)}<div style="min-width:0"><h1>$${esc(i.sym||'?')} <small>${esc(i.name||'')}</small></h1>
       <div class="tk-sub"><span class="badge c-${c.cls}">${ci(st.ch,16)}${c.n}</span><button class="tk-addr mono" data-copy="${esc(st.addr)}">${esc(short(st.addr))} ${I('copy')}</button>${i.prog!=null?`<span class="tk-prog" title="Bonding curve progress"><i style="width:${Math.max(2,i.prog)}%"></i><em>Curve ${i.prog<10?i.prog.toFixed(1):Math.round(i.prog)}%</em></span>`:''}</div></div>
-      <div class="tk-links"><a class="btn light" href="${s.url}" target="_blank" rel="noopener">${I('ext')}${esc(s.kind==='gecko'?'GeckoTerminal':s.name.split(' ')[0])}</a><a class="btn ghost" href="${ADU[st.ch]+st.addr}" target="_blank" rel="noopener">${I('ext')}Explorer</a></div>`;
+      <div class="tk-links">${typeof WLIST!=='undefined'?WLIST.btn(st.ch,st.addr,i):''}<a class="btn light" href="${s.url}" target="_blank" rel="noopener">${I('ext')}${esc(s.kind==='gecko'?'GeckoTerminal':s.name.split(' ')[0])}</a><a class="btn ghost" href="${ADU[st.ch]+st.addr}" target="_blank" rel="noopener">${I('ext')}Explorer</a></div>`;
     const sv=secOf(st.ch,st.addr);let ban=$('#tkHp');if(!ban){ban=document.createElement('div');ban.id='tkHp';h.after(ban)}
     ban.innerHTML=sv&&sv.v==='hp'?`<div class="note tk-hp">${I('alert')}<span><b>Honeypot detected.</b> ${esc(sv.why)}. Source: ${esc(sv.src)}. This token is hidden from every live list and cannot be bought here.</span></div>`:'';
     const k=$('#tkKpis');if(k){const v=[[fp(i.price),'tk-price'+(prev&&i.price&&prev!==i.price?(i.price>prev?' fl-up':' fl-dn'):'')],[pc(i.ch5)||'n/a'],[pc(i.ch1)||'n/a'],[pc(i.ch24)||'n/a'],[(i.fdv?'<small>FDV</small> ':'')+fm(i.mcap)],[i.liq==null?'n/a':fm(i.liq)],[i.vol==null?'n/a':fm(i.vol)]];
@@ -278,7 +278,7 @@
 
   // ---- buy / sell panel (estimates from the live price; signing needs the app wallet) ----
   function paintSide(st){
-    const el=$('#tkSide');if(!el)return;const i=st.info,q=i.quote||NATIVE[st.ch],ro=st.ch==='ely'||st.ch==='hyp';
+    const el=$('#tkSide');if(!el||!st.info||!st.src)return;const i=st.info,q=i.quote||NATIVE[st.ch],ro=st.ch==='ely'||st.ch==='hyp';
     const keep=$('#tkAmt')?$('#tkAmt').value:'';const amt=+keep||0;
     const est=st.side==='buy'?(amt&&i.price&&i.qUsd?amt*i.qUsd/i.price:null):(amt&&i.price&&i.qUsd?amt*i.price/i.qUsd:null);
     el.innerHTML=`<div class="tk-bs"><button data-bs="buy" class="${st.side==='buy'?'on buy':''}">Buy</button><button data-bs="sell" class="${st.side==='sell'?'on sell':''}">Sell</button></div>

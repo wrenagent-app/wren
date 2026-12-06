@@ -10,7 +10,7 @@ const PARITY=(()=>{
   /* ---------- navigation ---------- */
   NAV.length=0;
   NAV.push({g:'',items:[['overview','Home','grid'],['terminal','Terminal','msg'],['markets','Markets','bars'],['agents','Agents','bot'],['wallet','Wallet','wallet'],['developers','Developers','code'],['profile','Account','user']]});
-  const SECT={chains:'markets',radar:'markets',check:'markets',token:'markets',trade:'wallet',connect:'developers',apimarket:'developers',skills:'developers',memory:'developers',vault:'developers',billing:'profile',stake:'profile',settings:'profile'};
+  const SECT={watchlist:'markets',chains:'markets',radar:'markets',check:'markets',token:'markets',trade:'wallet',connect:'developers',apimarket:'developers',skills:'developers',memory:'developers',vault:'developers',billing:'profile',stake:'profile',settings:'profile'};
   Object.assign(TITLES,{overview:['HOME','Home'],markets:['MARKETS','Markets'],developers:['DEVELOPERS','Developers'],terminal:['TERMINAL','Terminal'],agents:['AGENTS','Agents'],wallet:['WALLET','Wallet'],trade:['WALLET','Trading'],
     memory:['DEVELOPERS','Memory'],vault:['DEVELOPERS','Vault'],apimarket:['DEVELOPERS','API Market'],skills:['DEVELOPERS','Skills'],connect:['DEVELOPERS','Connect MCP']});
   navItem=function(r,label,ic,sub,cur){
@@ -33,7 +33,7 @@ const PARITY=(()=>{
     $('#moreBtn').onclick=()=>openSheet(cur);
   };
   // the mobile "More" sheet keeps the deeper pages one tap away
-  NAV.push({g:'PAGES',items:[['chains','All chains','layers'],['radar','Token Radar','radar'],['check','Checks','shield'],['connect','Connect MCP','plug'],['memory','Memory','brain'],['vault','Vault','vault'],['billing','Billing','card'],['stake','Stake','coins'],['settings','Settings','settings']],sheetOnly:1});
+  NAV.push({g:'PAGES',items:[['watchlist','Watchlist','star'],['chains','All chains','layers'],['radar','Token Radar','radar'],['check','Checks','shield'],['connect','Connect MCP','plug'],['memory','Memory','brain'],['vault','Vault','vault'],['billing','Billing','card'],['stake','Stake','coins'],['settings','Settings','settings']],sheetOnly:1});
 
   /* ---------- Home ---------- */
   const card3=[['msg','Ask the Terminal','Research, trade or build in plain language','#/terminal'],['bars','Browse markets','Find a token, check its risk, then trade it','#/markets'],['plug','Connect your AI tools',`Use ${N} from Claude or Cursor`,'#/connect']];
@@ -93,6 +93,7 @@ const PARITY=(()=>{
      <div class="pa-search"><span>${I('search')}</span><input id="mq" placeholder="Token name, symbol or contract address" value="${esc(lastQ)}" autocomplete="off" spellcheck="false"><button class="btn light" id="mqBtn">Search</button></div>
      <p class="fine">Name search covers Elysium (Montra) and Base, Robinhood Chain, Solana and HyperEVM (DexScreener). Paste an address to open it or check it. Honeypots are left out.</p>
      <div id="mqOut"></div>
+     ${typeof WLIST!=='undefined'?`<a class="card wl-entry" href="#/watchlist"><span class="ib">${I('star')}</span><span><b>Watchlist</b><small>${WLIST.count()?WLIST.count()+' token'+(WLIST.count()>1?'s':'')+' watched · live price and honeypot status':'Star tokens to follow their price and honeypot status, with alerts'}</small></span>${I('chevr','margin-left:auto;width:16px')}</a>`:''}
      <div class="eyebrow" style="margin-top:26px">Tools</div>
      <div class="pa-grid">${TOOLS.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"${t==='Wallet check'?' data-chkwallet':''}><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
      <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the server holds an app wallet key for you; signing is off on the hosted server today. Read-only chains: browse and check, nothing here spends.</p>

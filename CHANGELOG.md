@@ -4,6 +4,15 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Added
+- Terminal built-in commands. Without the AI (no server, or the server has no AI key yet) the Terminal still answers: newest launches and trending tokens per chain, price search, a honeypot check for a pasted contract address, compare, watchlist and help. With the AI on, the server chat is used as before.
+- Watchlist (Markets → Watchlist, or **Watch** on any token page): live price, change since added and honeypot status, stored in the browser. Optional alerts when a watched token is flagged as a honeypot or moves 20% or more, while Wren is open.
+- Installable app: web app manifest, app icons and a service worker (`sw.js`). Pages load network first, so releases show up on the next open; the last copy opens offline.
+- Server: `GET /api/ipfs/:cid` serves token logos stored on IPFS (raster images only, cached in memory, `WREN_RL_MEDIA_PER_MIN`). The app loads IPFS logos through it first, then public gateways, then falls back to a letter avatar.
+
+### Fixed
+- Token page: a rare error when the honeypot result arrived before the token details.
+
 ### Changed
 - The contract address shows "Soon" instead of the zero address until the token launches (landing CA pill and the two token cards on Stake), with no copy button. The placeholder stays in the config; setting the real address shows it again.
 

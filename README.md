@@ -113,7 +113,11 @@ Tokens created in the last hour, day or week, with filters for minimum liquidity
 
 ### Terminal
 
-Ask about any chain in plain language. Suggestions are grouped by chain and marked READ when they only look, or YOU APPROVE when they would move funds. With a server connected, answers stream from Claude, which can call read-only market tools and use your saved memories.
+Ask about any chain in plain language. Suggestions are grouped by chain and marked READ when they only look, or YOU APPROVE when they would move funds. With a server connected, answers stream from Claude, which can call read-only market tools and use your saved memories. Without the AI (no server, or the server has no AI key), the Terminal still answers built-in commands: `new base`, `trending solana`, `price AERO`, a pasted contract address for a honeypot check, `compare A and B`, `watchlist` and `help`.
+
+### Watchlist
+
+Press **Watch** on any token page to add it. The Watchlist page (Markets → Watchlist) shows each token's live price, the change since you added it and its honeypot status. It is stored in your browser only, so no account is needed. With alerts on, Wren tells you when a watched token is flagged as a honeypot or its price moves 20% or more; alerts run while Wren is open in a tab or installed as an app, and use system notifications when you allow them.
 
 <p align="center"><img src="assets/readme/terminal.jpg" alt="Terminal with suggestions grouped by chain" width="100%"></p>
 
@@ -158,6 +162,8 @@ The Developers hub links the MCP setup, API Market, Skills, Memory, Vault and th
 ### On a phone
 
 Every page is built for 390px screens: a bottom tab bar, a "More" sheet, card layouts instead of wide tables, and charts that keep their touch interactions.
+
+Wren can be installed as an app. On Android (Chrome) use **Install app** from the browser menu; on iPhone (Safari) use **Share → Add to Home Screen**. The installed app opens full screen, and the last version of each page still opens without a connection (`sw.js`, `manifest.webmanifest`).
 
 <p align="center"><img src="assets/readme/mobile.jpg" alt="Wren on a phone: Home, a token page and Token Radar" width="100%"></p>
 
@@ -434,6 +440,7 @@ All routes are under `/api`. The complete reference, with request and response b
 | Area | Endpoints |
 |---|---|
 | Health | `GET /health` |
+| Media | `GET /ipfs/:cid[/file]` (token logos stored on IPFS, no sign-in) |
 | Auth | `GET /auth/nonce` · `POST /auth/verify` · `POST /auth/logout` · `GET /me` |
 | Memory | `GET /memory` · `POST /memory` · `GET` / `PATCH` / `DELETE /memory/:id` |
 | Vault | `GET` / `POST /vault` · `GET` / `PUT` / `DELETE /vault/:id` · `GET /vault/:id/versions` · `GET /vault/:id/versions/:v` · `POST /vault/:id/restore` |

@@ -73,6 +73,7 @@ export function loadConfig(env = process.env) {
       chatPerMin: num(env.WREN_RL_CHAT_PER_MIN, 20),
       walletPerMin: num(env.WREN_RL_WALLET_PER_MIN, 30),
       generalPerMin: num(env.WREN_RL_GENERAL_PER_MIN, 300),
+      mediaPerMin: num(env.WREN_RL_MEDIA_PER_MIN, 600),
     },
     maxApiKeys: 8,
     logLevel: env.WREN_LOG_LEVEL || (env.NODE_ENV === 'test' ? 'silent' : 'info'),

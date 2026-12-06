@@ -1,0 +1,23 @@
+{
+  "name": "Wren — onchain AI trading terminal",
+  "short_name": "Wren",
+  "description": "Live markets, honeypot screening and an AI terminal across Elysium, Base, Robinhood Chain, Solana and HyperEVM.",
+  "id": "/app.html",
+  "start_url": "/app.html#/overview",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#130f0b",
+  "theme_color": "#130f0b",
+  "categories": ["finance"],
+  "icons": [
+    { "src": "brand/pwa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "brand/pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "brand/pwa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Terminal", "url": "/app.html#/terminal" },
+    { "name": "Watchlist", "url": "/app.html#/watchlist" },
+    { "name": "Markets", "url": "/app.html#/markets" }
+  ]
+}

@@ -7,11 +7,15 @@
   const LPSRC={ely:'api.montramarkets.xyz/api/tokens',base:'api.bankr.bot/discover and Clanker factory events on Base',rh:'Pons factory events and bonding curves on the Robinhood Chain RPC',sol:'pumpportal.fun WebSocket: pump.fun creations and trades'};
   const IPFSGW=['https://ipfs.io/ipfs/','https://dweb.link/ipfs/','https://gateway.pinata.cloud/ipfs/'];
   const cidOf=u=>{u=String(u||'');if(u.startsWith('ipfs://'))return u.slice(7);const m=u.match(/\/ipfs\/([^?#]+)/);return m?m[1]:null};
-  const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?IPFSGW[0]+c:u};
+  // logos go through the Wren API first (it caches them; public gateways rate-limit browsers), then the public gateways
+  const IMGAPI=(()=>{try{const v=localStorage.getItem('wren.api');return (v==null?(/(^|\.)wrenagent\.app$/.test(location.hostname)?'https://api.wrenagent.app/api':''):v).replace(/\/+$/,'')}catch(e){return ''}})();
+  const IMGGW=IMGAPI?[IMGAPI+'/ipfs/',...IPFSGW]:IPFSGW;
+  const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?IMGGW[0]+c:u};
   // ipfs metadata: try each public gateway in turn (ipfs.io often times out or drops CORS)
   async function ipfsJson(u){const c=cidOf(u);if(!c)return j(u,null,864e5);let last;for(const g of IPFSGW){try{return await j(g+c,null,864e5)}catch(e){last=e}}throw last}
   // <img> fallback: move to the next gateway when one fails
-  window.__ipfsNext=img=>{const c=cidOf(img.src),i=IPFSGW.findIndex(g=>img.src.startsWith(g));if(c&&i>=0&&i<IPFSGW.length-1){img.src=IPFSGW[i+1]+c;return}img.remove()};
+  window.__ipfsNext=img=>{const c=cidOf(img.src),i=IMGGW.findIndex(g=>img.src.startsWith(g));if(c&&i>=0&&i<IMGGW.length-1){img.src=IMGGW[i+1]+c;return}
+    const p=img.parentNode;img.remove();if(p&&img.dataset.l){p.textContent=img.dataset.l;p.style.background=img.dataset.c||''}};
   const pad=a=>'0x'+'0'.repeat(24)+a.toLowerCase().replace(/^0x/,'');
   const BASE_LOGS='https://base-rpc.publicnode.com';
   // plain JSON-RPC with timeout (batch aware)
