@@ -55,6 +55,9 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_GECKO_API`, `WREN_DEXSCREENER_API`, `WREN_MONTRA_API`, `WREN_KYBER_API`, `WREN_JUPITER_API` | public endpoints | Upstream data and aggregator APIs. None of them needs a key. |
 | `WREN_RL_AUTH_PER_MIN` / `WREN_RL_CHAT_PER_MIN` / `WREN_RL_WALLET_PER_MIN` / `WREN_RL_GENERAL_PER_MIN` | `20` / `20` / `30` / `300` | Rate limits per user, or per IP when not signed in. |
 | `WREN_RL_MEDIA_PER_MIN` | `600` | Rate limit for `/api/ipfs` (token logos), per IP. |
+| `WREN_AGENT_RUNS` | `true` | Runs scheduled agents while the AI is configured. `false` turns the runner off; agents are then stored only. |
+| `WREN_AGENT_TICK_MS` | `60000` | How often the runner looks for agents that are due. |
+| `WREN_AGENT_RUNS_PER_TICK` | `3` | Maximum agents run per tick. |
 | `WREN_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `silent`. |
 
 Never commit `.env`; it is listed in `.gitignore`.
@@ -98,7 +101,7 @@ On wrenagent.app the app uses `https://api.wrenagent.app/api` by default; a URL 
 - Sessions: a random `wren_st_…` token. It is sent as an HttpOnly cookie (`path=/api`) and also returned in the body for `file://` clients. Only its SHA-256 hash is stored.
 - Cookies are honoured only when the request's `Origin` is absent or listed in `WREN_FRONTEND_ORIGIN`. Writes must be `Content-Type: application/json`, so HTML-form CSRF gets 415.
 - API keys (`wren_sk_` + 32 base62 characters) are shown once. Only their SHA-256 hash is stored, and a user can have at most 8 active keys. A key acts as the account for everything **except** managing API keys and the wallet signing endpoints. An MCP client or an agent holding a key can therefore never move funds.
-- Agents are records the server stores: goal, status, schedule string and notes. The server never executes an agent. All model tools are read-only market lookups. Signing endpoints also refuse any request that carries `X-Wren-Agent-Run`, which agent and scheduled runners should send.
+- Agents are records the server stores: goal, status, schedule and notes. While the AI is configured, the server runs active agents with a schedule (see Agents below). A run is one model call with read-only market tools only. All model tools are read-only market lookups. Signing endpoints also refuse any request that carries `X-Wren-Agent-Run`, which agent and scheduled runners should send.
 - Custodial keys are encrypted with AES-256-GCM using a per-row random 12-byte IV, a full 16-byte tag and AAD `wren-wallet:<userId>:<family>`. They are never returned by any endpoint and are never logged.
 - Moving funds needs three things: a wallet sign-in session, a fresh quote's confirm token, and a signature of that quote by the sign-in wallet. Swap transactions from aggregators are verified before signing (see *Swap checks*).
 - Helmet security headers are set. Logs are structured JSON and redact keys such as token, signature, secret and authorization.
@@ -155,7 +158,7 @@ A `file://` page has no host of its own, so the `domain` line must be one of `WR
 
 | Method | Path | Auth | Response |
 |---|---|---|---|
-| GET | `/health` | none | `{ ok, version, time, ai: { configured, model }, signingEnabled }` |
+| GET | `/health` | none | `{ ok, version, time, ai: { configured, model, perDay }, agentRuns, signingEnabled }`. `agentRuns` is true when scheduled agents run on this server. |
 
 ### Media
 
@@ -172,7 +175,7 @@ Token logos from launchpads are often stored on IPFS, and the public gateways ra
 | GET | `/auth/nonce` | – | `{ nonce, expiresAt }`. Single use, valid for 10 minutes. |
 | POST | `/auth/verify` | `{ message, signature }` | `{ token, tokenType: "Bearer", expiresAt, user: { id, address }, isNew, wallet: { base, rh, sol } }` and the `Set-Cookie: wren_session` header. On failure: 401 `siwe_invalid` (bad signature, unknown or used nonce, domain not allowed, expired, too old). |
 | POST | `/auth/logout` | – | `{ ok: true }`. Deletes the current session and clears the cookie. |
-| GET | `/me` | – | `{ user: { id, address }, auth: { kind: "session" \| "api_key", via: "cookie" \| "bearer" }, wallet: { base, rh, sol }, signingEnabled }`. Returns 401 when not signed in. |
+| GET | `/me` | – | `{ user: { id, address }, auth: { kind: "session" \| "api_key", via: "cookie" \| "bearer" }, wallet: { base, rh, sol }, signingEnabled, usage: { day, aiUsedToday, aiPerDay, resetsAt, recent: [{ day, count }] } }`. `usage` counts AI terminal messages and agent runs (last 30 days). Returns 401 when not signed in. |
 
 Checks run on `message`: the EIP-4361 format, `Version: 1`, a domain in `WREN_SIWE_DOMAINS`, a server-issued nonce (consumed on first use), `Issued At` no more than 5 minutes in the future and no older than the nonce TTL, and `Expiration Time` / `Not Before` when present. The address recovered with ethers `verifyMessage` must equal the address in the message. The first sign-in creates the custodial wallets.
 
@@ -203,7 +206,7 @@ Memory objects look like this: `{ id, text, tags: string[], source, createdAt, u
 
 ### Agents
 
-Agent objects look like this: `{ id, name, goal, status: "active"|"paused"|"archived", schedule: string|null, canMoveFunds: false, createdAt, updatedAt, notes? }`. Note objects look like this: `{ id, kind: "note"|"learning"|"run", text, createdAt }`.
+Agent objects look like this: `{ id, name, goal, status: "active"|"paused"|"archived", schedule: string|null, scheduleIntervalMs, lastRunAt, lastRunStatus, nextRunAt?, canMoveFunds: false, createdAt, updatedAt, notes? }`. `nextRunAt` is set only when the server runs agents. Note objects look like this: `{ id, kind: "note"|"learning"|"run", text, createdAt }`.
 
 | Method | Path | Body | Response |
 |---|---|---|---|
@@ -212,10 +215,13 @@ Agent objects look like this: `{ id, name, goal, status: "active"|"paused"|"arch
 | GET | `/agents/:id` | – | `Agent` with its latest 200 `notes` |
 | PATCH | `/agents/:id` | `{ name?, goal?, status?, schedule? (null clears it) }` | `Agent` |
 | DELETE | `/agents/:id` | – | `{ ok: true }` |
+| POST | `/agents/:id/run` | – | Runs the agent once now: `{ status, text, agent }`. 503 `ai_unavailable` without the AI, 409 `busy` while it runs, 429 `daily_limit` when the allowance is used up. |
 | GET | `/agents/:id/notes` | – | `{ items: Note[] }` |
 | POST | `/agents/:id/notes` | `{ text, kind? }` | 201 `Note`. Use this for the notes and learnings log. |
 
-`schedule` is a free-form string, for example `"every 1h"` or a cron expression. The server stores it but does not run anything. Agent and scheduled runs cannot move funds (see the security model above).
+`schedule` must be one of `hourly`, `every Nh` (1 to 168), `daily`, `twice a day`, `every N days` (1 to 7) or `weekly`; anything else gets 400. `null` or `""` clears it.
+
+While the AI is configured (and `WREN_AGENT_RUNS` is not `false`), the server checks every minute for active agents whose interval has passed since their last run. Each run sends the goal and the latest 6 notes to the model with the read-only tools `get_token` and `newest_tokens`, saves the report as a `run` note, and sets `lastRunAt` and `lastRunStatus`. A run counts toward the same daily allowance as the terminal (`WREN_CHAT_PER_DAY`); when it is used up the run is skipped and a note says so. Agent and scheduled runs cannot move funds (see the security model above).
 
 ### API keys (session only)
 

@@ -14,6 +14,7 @@ import { dataRoutes } from './routes/data.js';
 import { terminalRoutes } from './routes/terminal.js';
 import { walletRoutes } from './routes/wallet.js';
 import { mediaRoutes } from './routes/media.js';
+import { createAgentRunner } from './services/agents.js';
 
 export const VERSION = '0.1.0';
 
@@ -25,6 +26,7 @@ export function createApp(cfg, deps = {}) {
   const db = deps.db || openDb(cfg.dbPath);
   const wallet = createWalletService({ db, cfg, log });
   const auth = createAuthService({ db, cfg, wallet, log });
+  const agentRunner = createAgentRunner({ db, cfg, log, anthropicFactory: deps.anthropicFactory });
 
   const app = express();
   app.disable('x-powered-by');
@@ -73,15 +75,15 @@ export function createApp(cfg, deps = {}) {
   const api = express.Router();
   api.get('/health', (_req, res) => res.json({
     ok: true, version: VERSION, time: new Date().toISOString(),
-    ai: { configured: !!cfg.anthropicApiKey, model: cfg.model, perDay: cfg.chatPerDay || null }, signingEnabled: cfg.enableSigning,
+    ai: { configured: !!cfg.anthropicApiKey, model: cfg.model, perDay: cfg.chatPerDay || null }, agentRuns: agentRunner.enabled(), signingEnabled: cfg.enableSigning,
   }));
   // token logos: public, no session needed, its own (higher) rate limit since a list page loads dozens
   api.use(mediaRoutes({ log, limiter: limiters.media, cache: deps.ipfsCache }));
   api.use(authMiddleware({ auth, cfg }));
   api.use(limiters.general);
-  api.use(authRoutes({ auth, wallet, cfg, limiter: limiters.auth }));
+  api.use(authRoutes({ auth, wallet, cfg, db, limiter: limiters.auth }));
   api.use(requireAuth);
-  api.use(dataRoutes({ db, cfg }));
+  api.use(dataRoutes({ db, cfg, agentRunner, runLimiter: limiters.chat }));
   api.use(terminalRoutes({ db, cfg, log, anthropicFactory: deps.anthropicFactory, limiter: limiters.chat }));
   api.use(walletRoutes({ wallet, cfg, limiter: limiters.wallet }));
   app.use('/api', api);
@@ -104,5 +106,5 @@ export function createApp(cfg, deps = {}) {
     res.status(status).json({ error: code, message, ...(err.extra || {}) });
   });
 
-  return { app, db, log, wallet, auth };
+  return { app, db, log, wallet, auth, agentRunner };
 }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-export function authRoutes({ auth, wallet, cfg, limiter }) {
+export function authRoutes({ auth, wallet, cfg, db, limiter }) {
   const r = Router();
   const cookieOpts = () => ({ httpOnly: true, secure: cfg.cookieSecure, sameSite: cfg.cookieSecure ? 'none' : 'lax', path: '/api' });
 
@@ -27,6 +27,13 @@ export function authRoutes({ auth, wallet, cfg, limiter }) {
     res.json({ ok: true });
   });
 
+  // AI messages used today (Terminal chat and agent runs share one daily allowance, UTC day)
+  const usage = (userId) => {
+    const day = new Date().toISOString().slice(0, 10);
+    const used = db ? db.prepare('SELECT count FROM chat_usage WHERE user_id = ? AND day = ?').get(userId, day)?.count || 0 : 0;
+    const recent = db ? db.prepare('SELECT day, count FROM chat_usage WHERE user_id = ? ORDER BY day DESC LIMIT 30').all(userId) : [];
+    return { day, aiUsedToday: used, aiPerDay: cfg.chatPerDay || null, resetsAt: `${day}T23:59:59Z`, recent };
+  };
   r.get('/me', (req, res) => {
     if (!req.auth) return res.status(401).json({ error: 'unauthorized', message: 'not signed in' });
     const a = wallet.addresses(req.auth.userId);
@@ -35,6 +42,7 @@ export function authRoutes({ auth, wallet, cfg, limiter }) {
       auth: { kind: req.auth.kind, via: req.auth.via },
       wallet: { base: a.evm, rh: a.evm, sol: a.sol },
       signingEnabled: cfg.enableSigning,
+      usage: usage(req.auth.userId),
     });
   });
   return r;

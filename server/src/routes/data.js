@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { bad, notFound, HttpError } from '../lib/errors.js';
 import { newId, randomBase62, sha256Hex } from '../lib/crypto.js';
 import { rowToMemory } from '../services/memory.js';
+import { parseSchedule, nextRunAt, SCHEDULE_HELP } from '../services/agents.js';
 
 const str = (v, name, { max = 10000, required = true, min = 1 } = {}) => {
   if (v === undefined || v === null) { if (required) throw bad(`${name} is required`); return undefined; }
@@ -21,7 +22,7 @@ const page = (q) => ({ limit: Math.min(Math.max(Number(q.limit) || 50, 1), 200),
 const iso = (ms) => (ms ? new Date(ms).toISOString() : null);
 const likeEsc = (s) => s.replace(/[\\%_]/g, (c) => '\\' + c);
 
-export function dataRoutes({ db, cfg }) {
+export function dataRoutes({ db, cfg, agentRunner, runLimiter }) {
   const r = Router();
 
   // ------------------------- Memory -------------------------
@@ -156,11 +157,11 @@ export function dataRoutes({ db, cfg }) {
   });
 
   // ------------------------- Agents -------------------------
-  // Agents are persistent records (goal, notes, schedule string). The server never executes
-  // fund-moving actions on an agent's behalf: agents get read-only tools only, and signing
-  // endpoints refuse API keys and agent-run requests (see wallet routes).
+  // Agents are persistent records (goal, notes, schedule). When the AI is configured, an active agent with a
+  // schedule the runner understands (services/agents.js) is run on that interval, and POST /agents/:id/run runs
+  // it once now. Runs only get read-only market tools; signing endpoints also refuse API keys and agent runs.
   const STATUSES = ['active', 'paused', 'archived'];
-  const agentOut = (a, notes) => ({ id: a.id, name: a.name, goal: a.goal, status: a.status, schedule: a.schedule, canMoveFunds: false, createdAt: iso(a.created_at), updatedAt: iso(a.updated_at), ...(notes ? { notes } : {}) });
+  const agentOut = (a, notes) => ({ id: a.id, name: a.name, goal: a.goal, status: a.status, schedule: a.schedule, scheduleIntervalMs: parseSchedule(a.schedule), lastRunAt: iso(a.last_run_at), lastRunStatus: a.last_run_status ?? null, nextRunAt: agentRunner?.enabled() ? iso(nextRunAt(a)) : null, canMoveFunds: false, createdAt: iso(a.created_at), updatedAt: iso(a.updated_at), ...(notes ? { notes } : {}) });
   const noteOut = (n) => ({ id: n.id, kind: n.kind, text: n.text, createdAt: iso(n.created_at) });
   const getAgent = (req) => {
     const a = db.prepare('SELECT * FROM agents WHERE id = ? AND user_id = ?').get(req.params.id, req.auth.userId);
@@ -168,6 +169,8 @@ export function dataRoutes({ db, cfg }) {
     return a;
   };
   const statusOf = (v) => { if (v === undefined) return undefined; if (!STATUSES.includes(v)) throw bad(`status must be one of ${STATUSES.join(', ')}`); return v; };
+
+  const scheduleOf = (v) => { if (v == null) return null; if (!parseSchedule(v)) throw bad(`schedule must be one of: ${SCHEDULE_HELP}`); return v.trim(); };
 
   r.get('/agents', (req, res) => {
     const rows = db.prepare('SELECT * FROM agents WHERE user_id = ? ORDER BY updated_at DESC').all(req.auth.userId);
@@ -177,7 +180,7 @@ export function dataRoutes({ db, cfg }) {
     const name = str(req.body?.name, 'name', { max: 100 });
     const goal = str(req.body?.goal ?? '', 'goal', { max: 4000, min: 0 }) ?? '';
     const status = statusOf(req.body?.status) || 'active';
-    const schedule = str(req.body?.schedule, 'schedule', { max: 100, required: false }) || null;
+    const schedule = scheduleOf(str(req.body?.schedule, 'schedule', { max: 100, required: false }) || null);
     const id = newId('agt_');
     const now = Date.now();
     db.prepare('INSERT INTO agents (id, user_id, name, goal, status, schedule, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)').run(id, req.auth.userId, name, goal, status, schedule, now, now);
@@ -193,7 +196,7 @@ export function dataRoutes({ db, cfg }) {
     const name = str(req.body?.name, 'name', { max: 100, required: false }) ?? a.name;
     const goal = req.body?.goal === undefined ? a.goal : str(req.body.goal, 'goal', { max: 4000, min: 0 });
     const status = statusOf(req.body?.status) ?? a.status;
-    const schedule = req.body?.schedule === undefined ? a.schedule : (req.body.schedule === null ? null : str(req.body.schedule, 'schedule', { max: 100 }));
+    const schedule = req.body?.schedule === undefined ? a.schedule : (req.body.schedule === null || req.body.schedule === '' ? null : scheduleOf(str(req.body.schedule, 'schedule', { max: 100 })));
     db.prepare('UPDATE agents SET name = ?, goal = ?, status = ?, schedule = ?, updated_at = ? WHERE id = ?').run(name, goal, status, schedule, Date.now(), a.id);
     res.json(agentOut(db.prepare('SELECT * FROM agents WHERE id = ?').get(a.id)));
   });
@@ -201,6 +204,14 @@ export function dataRoutes({ db, cfg }) {
     const a = getAgent(req);
     db.prepare('DELETE FROM agents WHERE id = ?').run(a.id);
     res.json({ ok: true });
+  });
+  r.post('/agents/:id/run', ...(runLimiter ? [runLimiter] : []), async (req, res) => {
+    const a = getAgent(req);
+    if (!agentRunner?.enabled()) throw new HttpError(503, 'ai_unavailable', 'The AI is not configured on this server (ANTHROPIC_API_KEY is not set), so agents cannot run.');
+    const out = await agentRunner.runAgent(a);
+    if (out.status === 'busy') throw new HttpError(409, 'busy', out.text);
+    if (out.status === 'skipped') throw new HttpError(429, 'daily_limit', out.text);
+    res.json({ status: out.status, text: out.text, agent: agentOut(db.prepare('SELECT * FROM agents WHERE id = ?').get(a.id)) });
   });
   r.get('/agents/:id/notes', (req, res) => {
     const a = getAgent(req);

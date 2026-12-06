@@ -125,6 +125,11 @@ const MIGRATIONS = [
   `
   ALTER TABLE wallet_confirms ADD COLUMN message TEXT;
   `,
+  // 4: scheduled agent runs
+  `
+  ALTER TABLE agents ADD COLUMN last_run_at INTEGER;
+  ALTER TABLE agents ADD COLUMN last_run_status TEXT;
+  `,
 ];
 
 export function openDb(file) {

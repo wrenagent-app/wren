@@ -139,14 +139,14 @@ With the server running and a wallet signed in, these pages turn into working to
     <td><img src="assets/readme/wallet.jpg" alt="Wallet page with the trust model and live balances"></td>
   </tr>
   <tr>
-    <td><b>Agents.</b> Named workers with a goal, a schedule and a log of notes and learnings. They can be paused or resumed. A scheduled run can never move funds.</td>
+    <td><b>Agents.</b> Named workers with a goal, a schedule and a log of notes and learnings. While the server's AI is on, it runs scheduled agents and saves each report; <b>Run now</b> runs one at once. They can be paused or resumed. A run can never move funds.</td>
     <td><b>Wallet.</b> The trust model stated plainly, then your app wallet's addresses and live balances on Base, Robinhood Chain and Solana, along with the server's signing status and spend limits.</td>
   </tr>
 </table>
 
 ### Developers and documentation
 
-The Developers hub links the MCP setup, API Market, Skills, Memory, Vault and the docs. The documentation is an 18-page site with search, an "On this page" outline, copy buttons on code blocks, a dark mode and a mobile menu.
+The Developers hub links the MCP setup, the API page (live server status and every endpoint), the MCP tools list, Memory, Vault and the docs. The documentation is a 21-page site with search, an "On this page" outline, copy buttons on code blocks, a dark mode and a mobile menu.
 
 <table>
   <tr>
@@ -473,7 +473,7 @@ The server runs on any Node 22 host, such as Railway, Render, Fly.io, a VPS or a
 
 ## Testing
 
-**Server:** 28 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, agents, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
+**Server:** 46 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, agents and scheduled agent runs, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
 
 ```bash
 cd server && npm test
@@ -508,16 +508,16 @@ cd server && npm test
 - **Tokens seen, not indexed.** The All chains strip counts tokens loaded in the current session. Wren has no catalog of its own.
 - **Elysium screening.** The Elysium sell-path simulation catches blocked sells but does not measure taxes, and it has not yet been tried against a real Elysium honeypot.
 - **Trader column.** On swaps read from the RPC, the trader column can show a router address instead of the end wallet.
-- **No send or swap form yet.** The wallet page shows addresses, balances and signing status. The server's send and swap endpoints are in place, but the app has no form for them.
-- **Agents do not run on their own.** Schedules are stored; nothing executes them yet.
-- **Demo pages.** Billing, Stake, API Market and Skills are still demonstration pages.
+- **Signing is off on wrenagent.app.** The wallet page shows addresses, balances and history; Send and Swap work only on a server with `WREN_ENABLE_SIGNING=true`.
+- **AI is off until the server has a key.** Without `ANTHROPIC_API_KEY` the Terminal answers with its built-in commands and scheduled agents do not run.
+- **Staking has not started.** The Stake page says so; no positions or rewards exist yet.
 
 ## Roadmap
 
 Each item is tracked as an issue. Comments and pull requests are welcome.
 
-- [ ] Send and swap forms in the app, with quote preview and confirmation ([#2](https://github.com/wrenagent-app/wren/issues/2))
-- [ ] Scheduled agent runner, read-only tools that never move funds ([#3](https://github.com/wrenagent-app/wren/issues/3))
+- [x] Send and swap forms in the app, with quote preview and confirmation ([#2](https://github.com/wrenagent-app/wren/issues/2))
+- [x] Scheduled agent runner, read-only tools that never move funds ([#3](https://github.com/wrenagent-app/wren/issues/3))
 - [ ] Sell-tax measurement in the Elysium simulation ([#4](https://github.com/wrenagent-app/wren/issues/4))
 - [x] Publish the Wren MCP package ([#5](https://github.com/wrenagent-app/wren/issues/5)): [`@wrenagent/mcp`](https://www.npmjs.com/package/@wrenagent/mcp)
 - [ ] Swap support on Robinhood Chain once a keyless aggregator covers it ([#6](https://github.com/wrenagent-app/wren/issues/6))

@@ -46,6 +46,10 @@ export function loadConfig(env = process.env) {
     maxToolRounds: num(env.WREN_MAX_TOOL_ROUNDS, 6),
     // Terminal chat requests per user per UTC day. 0 turns the limit off.
     chatPerDay: num(env.WREN_CHAT_PER_DAY, 50),
+    // Scheduled agent runs (needs ANTHROPIC_API_KEY). Each run counts toward chatPerDay.
+    agentRuns: bool(env.WREN_AGENT_RUNS, true),
+    agentTickMs: num(env.WREN_AGENT_TICK_MS, 60_000),
+    agentRunsPerTick: num(env.WREN_AGENT_RUNS_PER_TICK, 3),
     memoryContextCount: num(env.WREN_MEMORY_CONTEXT_COUNT, 8),
     enableSigning: bool(env.WREN_ENABLE_SIGNING, false),
     maxTxUsd: num(env.WREN_MAX_TX_USD, 50),
