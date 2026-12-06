@@ -2,9 +2,11 @@
 Idempotent: re-running replaces the previous theme block. Then run embed_app.py."""
 import pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
-# Served as files so the browser caches them; phones get the 1100px version.
+# Served as files so the browser caches them. Desktop gets the wide 2880px art; tablets and phones
+# get portrait crops of the same art, so the sky is never stretched past its resolution.
 TEMPLE = 'url("theme/temple.webp")'
-TEMPLE_M = '@media (max-width:760px){:root{--temple:url("theme/temple-m.webp")}}'
+TEMPLE_M = ('@media (max-width:1180px){:root{--temple:url("theme/temple-t.webp")}}'
+            '@media (max-width:760px){:root{--temple:url("theme/temple-m.webp")}}')
 FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;450;500;600;700;800&display=swap'
 MEANDER = ("url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E"
            "%3Cpath d='M0 1.5H28M0 12.5H28M2 12.5V4.5H12V10.5H6V7.5H9M16 1.5V9.5H26V3.5H20V6.5H23' fill='none' stroke='%23b08c68' stroke-width='1.4'/%3E%3C/svg%3E\")")
