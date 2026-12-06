@@ -85,7 +85,7 @@ const LIVE=(()=>{
   const filters=(k,s)=>{const x=LIVEROWS[k+':'+s];if(!x)return null;const c={};x.raw.forEach(r=>{if(r.dex)c[r.dex]=(c[r.dex]||0)+1});
     return [['all','All',x.raw.length],...Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([d,n])=>[d,d,n])]};
   async function loadBoard(k,s){const raw=s==='new'&&LP[k]?await newest(k):await pools(k,KIND[s]||'trending_pools',1);LIVEROWS[k+':'+s]={raw,tok:asTok(raw,k),at:Date.now()};return raw}
-  const avatar=(sym,img,sz=34)=>img?`<span class="av" style="width:${sz}px;height:${sz}px;background:hsl(var(--muted))"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="__ipfsNext(this)"></span>`:`<span class="av" style="width:${sz}px;height:${sz}px;background:${avc(sym||'?')}">${esc((sym||'?')[0])}</span>`;
+  const avatar=(sym,img,sz=34)=>img?`<span class="av" style="width:${sz}px;height:${sz}px;background:hsl(var(--muted))"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;border-radius:50%;object-fit:cover" data-l="${esc((sym||'?')[0])}" data-c="${avc(sym||'?')}" onerror="__ipfsNext(this)"></span>`:`<span class="av" style="width:${sz}px;height:${sz}px;background:${avc(sym||'?')}">${esc((sym||'?')[0])}</span>`;
   const srcName=(k,s)=>s==='new'&&LP[k]?LP[k]:'GeckoTerminal';
   const time=t=>new Date(t).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   function markLive(sel,src){$$(sel||'[data-livelbl]').forEach(e=>{e.textContent='LIVE · '+src+' · '+time(Date.now());e.classList.add('is-live')})}

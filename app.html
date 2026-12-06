@@ -6,8 +6,14 @@
 <title>Wren — AI Terminal</title>
 <!--META-START-->
 <link rel="canonical" href="https://wrenagent.app/app.html">
-<link rel="apple-touch-icon" href="brand/wren-icon-192.png">
+<link rel="apple-touch-icon" href="brand/pwa-192.png">
 <meta name="theme-color" content="#130f0b">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wren">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Wren">
 <meta property="og:title" content="Wren — AI Terminal">
@@ -557,6 +563,32 @@ th.num{text-align:right}
   .switch{position:relative}.switch::after{content:"";position:absolute;inset:-8px -4px}
   td.num a.mono{display:inline-block;padding:8px 0;margin:-8px 0}
 }
+/* Terminal built-in command answers */
+.cmd-out{min-width:min(560px,100%)}.cmd-out p{margin:6px 0}.cmd-out .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cmd-list{margin-top:8px;border:1px solid hsl(var(--border));border-radius:12px;overflow:hidden}
+.cmd-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid hsl(var(--border));color:inherit;text-decoration:none}.cmd-row:first-child{border-top:0}
+.cmd-row:hover{background:hsl(var(--muted)/.45)}.cmd-row .av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:11px;flex-shrink:0;overflow:hidden}
+.cmd-nm{flex:1;min-width:0;display:flex;flex-direction:column}.cmd-nm b,.cmd-nm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmd-nm small,.cmd-num small{color:hsl(var(--muted-foreground));font-size:12px}
+.cmd-num{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums;min-width:78px}.cmd-num .up{color:#2f9e6e}.cmd-num .dn{color:#d4683a}
+.cmd-verdict{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid hsl(var(--border))}
+.cmd-verdict b{display:flex;align-items:center;gap:6px}.cmd-verdict b svg{width:16px;height:16px}.cmd-verdict span{font-size:13px;color:hsl(var(--muted-foreground))}
+.cmd-verdict.ok{border-color:rgba(47,158,110,.45);background:rgba(47,158,110,.07)}.cmd-verdict.ok b{color:#2f9e6e}
+.cmd-verdict.bad{border-color:rgba(212,104,58,.5);background:rgba(212,104,58,.08)}.cmd-verdict.bad b{color:#d4683a}
+.cmd-verdict.warn{border-color:hsl(var(--gold)/.45);background:hsl(var(--gold)/.07)}
+.cmd-help{display:grid;gap:8px;margin-top:8px}.cmd-ex{display:flex;align-items:center;gap:12px;text-align:left;padding:9px 12px;border:1px solid hsl(var(--border));border-radius:12px;background:transparent;color:inherit;cursor:pointer;font:inherit;min-height:40px}
+.cmd-ex:hover{background:hsl(var(--muted)/.45)}.cmd-ex code{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:hsl(var(--gold));white-space:nowrap}.cmd-ex span{font-size:13px;color:hsl(var(--muted-foreground))}
+@media (max-width:640px){.cmd-ex{flex-direction:column;align-items:flex-start;gap:2px}}
+/* Watchlist */
+.wl-star.on{color:hsl(var(--gold));border-color:hsl(var(--gold)/.6)}.wl-star.on svg{fill:currentColor}
+.wl-entry{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px 16px;color:inherit;text-decoration:none}.wl-entry span:not(.ib){display:flex;flex-direction:column}.wl-entry small{color:hsl(var(--muted-foreground));font-size:13px}
+.wl-alerts{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:16px 18px;margin-bottom:14px}.wl-alerts b{display:flex;align-items:center;gap:8px}.wl-alerts p{font-size:13px;margin:4px 0 0}.wl-alerts .btn{flex-shrink:0}
+.wl-list{padding:6px 14px}.wl-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid hsl(var(--border))}.wl-row:first-child{border-top:0}
+.wl-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:inherit;text-decoration:none}.wl-main .av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;flex-shrink:0;overflow:hidden}
+.wl-nm{display:flex;flex-direction:column;min-width:0}.wl-nm b,.wl-nm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wl-nm small,.wl-num small{color:hsl(var(--muted-foreground));font-size:12px}
+.wl-num{display:flex;flex-direction:column;align-items:flex-end;min-width:84px;font-variant-numeric:tabular-nums}.wl-num .up,.wl-num b.up{color:#2f9e6e}.wl-num .dn,.wl-num b.dn{color:#d4683a}
+.wl-v{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid hsl(var(--border));white-space:nowrap}.wl-v svg{width:13px;height:13px}
+.wl-v.ok{color:#2f9e6e;border-color:rgba(47,158,110,.45)}.wl-v.bad{color:#d4683a;border-color:rgba(212,104,58,.5)}
+@media (max-width:640px){.wl-alerts{flex-direction:column;align-items:stretch}.wl-row{flex-wrap:wrap}.wl-main{flex-basis:100%}.wl-num{align-items:flex-start;min-width:0;margin-right:auto}}
 /* PARITYCSS:END */
 </style>
 </head>
@@ -732,7 +764,7 @@ function chatView(){
   const intro=`<div class="bigicon">${LOGO_W}</div><h1>${N} here. What do you need?</h1><p class="sub">Onchain AI. Signals, trades, DeFi, and market insights — all in one terminal.</p>
    <div class="lbl">FOR YOU</div><button class="sug" data-ask="What can you do?">${I('sparkles')}What can you do?</button><button class="sug" data-ask="Set up a recurring buy">${I('sparkles')}Set up a recurring buy</button>
    <div class="lbl">START WITH A CHAIN</div><div class="chain-cards">${cards}</div>`;
-  const msgs=`<div class="msgs">${state.msgs.map(m=>m.r==='u'?`<div class="msg u">${esc(m.t)}</div>`:`<div class="msg a"><span class="av">${LOGO}</span><div>${m.t==='…'?'<span class="typing"><span></span><span></span><span></span></span>':esc(m.t)}</div></div>`).join('')}</div>`;
+  const msgs=`<div class="msgs">${state.msgs.map(m=>m.r==='u'?`<div class="msg u">${esc(m.t)}</div>`:`<div class="msg a"><span class="av">${LOGO}</span><div>${m.t==='…'?'<span class="typing"><span></span><span></span><span></span></span>':m.h||esc(m.t)}</div></div>`).join('')}</div>`;
   const tg=(k,ic,l)=>`<button class="tg ${state.toggles[k]?'on':''}" data-tg="${k}">${I(ic)}${l}</button>`;
   return `<div class="chat">${state.msgs.length?msgs:intro}</div>
   <div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="Message ${N}..."></textarea>
@@ -1072,7 +1104,7 @@ const LIVE=(()=>{
   const filters=(k,s)=>{const x=LIVEROWS[k+':'+s];if(!x)return null;const c={};x.raw.forEach(r=>{if(r.dex)c[r.dex]=(c[r.dex]||0)+1});
     return [['all','All',x.raw.length],...Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([d,n])=>[d,d,n])]};
   async function loadBoard(k,s){const raw=s==='new'&&LP[k]?await newest(k):await pools(k,KIND[s]||'trending_pools',1);LIVEROWS[k+':'+s]={raw,tok:asTok(raw,k),at:Date.now()};return raw}
-  const avatar=(sym,img,sz=34)=>img?`<span class="av" style="width:${sz}px;height:${sz}px;background:hsl(var(--muted))"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="__ipfsNext(this)"></span>`:`<span class="av" style="width:${sz}px;height:${sz}px;background:${avc(sym||'?')}">${esc((sym||'?')[0])}</span>`;
+  const avatar=(sym,img,sz=34)=>img?`<span class="av" style="width:${sz}px;height:${sz}px;background:hsl(var(--muted))"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;border-radius:50%;object-fit:cover" data-l="${esc((sym||'?')[0])}" data-c="${avc(sym||'?')}" onerror="__ipfsNext(this)"></span>`:`<span class="av" style="width:${sz}px;height:${sz}px;background:${avc(sym||'?')}">${esc((sym||'?')[0])}</span>`;
   const srcName=(k,s)=>s==='new'&&LP[k]?LP[k]:'GeckoTerminal';
   const time=t=>new Date(t).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   function markLive(sel,src){$$(sel||'[data-livelbl]').forEach(e=>{e.textContent='LIVE · '+src+' · '+time(Date.now());e.classList.add('is-live')})}
@@ -1086,11 +1118,15 @@ const LIVE=(()=>{
   const LPSRC={ely:'api.montramarkets.xyz/api/tokens',base:'api.bankr.bot/discover and Clanker factory events on Base',rh:'Pons factory events and bonding curves on the Robinhood Chain RPC',sol:'pumpportal.fun WebSocket: pump.fun creations and trades'};
   const IPFSGW=['https://ipfs.io/ipfs/','https://dweb.link/ipfs/','https://gateway.pinata.cloud/ipfs/'];
   const cidOf=u=>{u=String(u||'');if(u.startsWith('ipfs://'))return u.slice(7);const m=u.match(/\/ipfs\/([^?#]+)/);return m?m[1]:null};
-  const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?IPFSGW[0]+c:u};
+  // logos go through the Wren API first (it caches them; public gateways rate-limit browsers), then the public gateways
+  const IMGAPI=(()=>{try{const v=localStorage.getItem('wren.api');return (v==null?(/(^|\.)wrenagent\.app$/.test(location.hostname)?'https://api.wrenagent.app/api':''):v).replace(/\/+$/,'')}catch(e){return ''}})();
+  const IMGGW=IMGAPI?[IMGAPI+'/ipfs/',...IPFSGW]:IPFSGW;
+  const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?IMGGW[0]+c:u};
   // ipfs metadata: try each public gateway in turn (ipfs.io often times out or drops CORS)
   async function ipfsJson(u){const c=cidOf(u);if(!c)return j(u,null,864e5);let last;for(const g of IPFSGW){try{return await j(g+c,null,864e5)}catch(e){last=e}}throw last}
   // <img> fallback: move to the next gateway when one fails
-  window.__ipfsNext=img=>{const c=cidOf(img.src),i=IPFSGW.findIndex(g=>img.src.startsWith(g));if(c&&i>=0&&i<IPFSGW.length-1){img.src=IPFSGW[i+1]+c;return}img.remove()};
+  window.__ipfsNext=img=>{const c=cidOf(img.src),i=IMGGW.findIndex(g=>img.src.startsWith(g));if(c&&i>=0&&i<IMGGW.length-1){img.src=IMGGW[i+1]+c;return}
+    const p=img.parentNode;img.remove();if(p&&img.dataset.l){p.textContent=img.dataset.l;p.style.background=img.dataset.c||''}};
   const pad=a=>'0x'+'0'.repeat(24)+a.toLowerCase().replace(/^0x/,'');
   const BASE_LOGS='https://base-rpc.publicnode.com';
   // plain JSON-RPC with timeout (batch aware)
@@ -1537,10 +1573,10 @@ const LIVE=(()=>{
     const prev=st.info.price;st.info=i;paintHead(st,prev);paintSide(st);
   }
   function paintHead(st,prev){
-    const i=st.info,s=st.src,c=CH[st.ch]||{n:'HyperEVM',cls:'hyp'};const h=$('#tkHead');if(!h)return;
+    const i=st.info,s=st.src,c=CH[st.ch]||{n:'HyperEVM',cls:'hyp'};const h=$('#tkHead');if(!h||!i||!s)return;   // the honeypot screen can repaint before the market source is known
     h.innerHTML=`${avatar(i.sym,i.img,48)}<div style="min-width:0"><h1>$${esc(i.sym||'?')} <small>${esc(i.name||'')}</small></h1>
       <div class="tk-sub"><span class="badge c-${c.cls}">${ci(st.ch,16)}${c.n}</span><button class="tk-addr mono" data-copy="${esc(st.addr)}">${esc(short(st.addr))} ${I('copy')}</button>${i.prog!=null?`<span class="tk-prog" title="Bonding curve progress"><i style="width:${Math.max(2,i.prog)}%"></i><em>Curve ${i.prog<10?i.prog.toFixed(1):Math.round(i.prog)}%</em></span>`:''}</div></div>
-      <div class="tk-links"><a class="btn light" href="${s.url}" target="_blank" rel="noopener">${I('ext')}${esc(s.kind==='gecko'?'GeckoTerminal':s.name.split(' ')[0])}</a><a class="btn ghost" href="${ADU[st.ch]+st.addr}" target="_blank" rel="noopener">${I('ext')}Explorer</a></div>`;
+      <div class="tk-links">${typeof WLIST!=='undefined'?WLIST.btn(st.ch,st.addr,i):''}<a class="btn light" href="${s.url}" target="_blank" rel="noopener">${I('ext')}${esc(s.kind==='gecko'?'GeckoTerminal':s.name.split(' ')[0])}</a><a class="btn ghost" href="${ADU[st.ch]+st.addr}" target="_blank" rel="noopener">${I('ext')}Explorer</a></div>`;
     const sv=secOf(st.ch,st.addr);let ban=$('#tkHp');if(!ban){ban=document.createElement('div');ban.id='tkHp';h.after(ban)}
     ban.innerHTML=sv&&sv.v==='hp'?`<div class="note tk-hp">${I('alert')}<span><b>Honeypot detected.</b> ${esc(sv.why)}. Source: ${esc(sv.src)}. This token is hidden from every live list and cannot be bought here.</span></div>`:'';
     const k=$('#tkKpis');if(k){const v=[[fp(i.price),'tk-price'+(prev&&i.price&&prev!==i.price?(i.price>prev?' fl-up':' fl-dn'):'')],[pc(i.ch5)||'n/a'],[pc(i.ch1)||'n/a'],[pc(i.ch24)||'n/a'],[(i.fdv?'<small>FDV</small> ':'')+fm(i.mcap)],[i.liq==null?'n/a':fm(i.liq)],[i.vol==null?'n/a':fm(i.vol)]];
@@ -1722,7 +1758,7 @@ const LIVE=(()=>{
 
   // ---- buy / sell panel (estimates from the live price; signing needs the app wallet) ----
   function paintSide(st){
-    const el=$('#tkSide');if(!el)return;const i=st.info,q=i.quote||NATIVE[st.ch],ro=st.ch==='ely'||st.ch==='hyp';
+    const el=$('#tkSide');if(!el||!st.info||!st.src)return;const i=st.info,q=i.quote||NATIVE[st.ch],ro=st.ch==='ely'||st.ch==='hyp';
     const keep=$('#tkAmt')?$('#tkAmt').value:'';const amt=+keep||0;
     const est=st.side==='buy'?(amt&&i.price&&i.qUsd?amt*i.qUsd/i.price:null):(amt&&i.price&&i.qUsd?amt*i.price/i.qUsd:null);
     el.innerHTML=`<div class="tk-bs"><button data-bs="buy" class="${st.side==='buy'?'on buy':''}">Buy</button><button data-bs="sell" class="${st.side==='sell'?'on sell':''}">Sell</button></div>
@@ -1920,7 +1956,7 @@ const PARITY=(()=>{
   /* ---------- navigation ---------- */
   NAV.length=0;
   NAV.push({g:'',items:[['overview','Home','grid'],['terminal','Terminal','msg'],['markets','Markets','bars'],['agents','Agents','bot'],['wallet','Wallet','wallet'],['developers','Developers','code'],['profile','Account','user']]});
-  const SECT={chains:'markets',radar:'markets',check:'markets',token:'markets',trade:'wallet',connect:'developers',apimarket:'developers',skills:'developers',memory:'developers',vault:'developers',billing:'profile',stake:'profile',settings:'profile'};
+  const SECT={watchlist:'markets',chains:'markets',radar:'markets',check:'markets',token:'markets',trade:'wallet',connect:'developers',apimarket:'developers',skills:'developers',memory:'developers',vault:'developers',billing:'profile',stake:'profile',settings:'profile'};
   Object.assign(TITLES,{overview:['HOME','Home'],markets:['MARKETS','Markets'],developers:['DEVELOPERS','Developers'],terminal:['TERMINAL','Terminal'],agents:['AGENTS','Agents'],wallet:['WALLET','Wallet'],trade:['WALLET','Trading'],
     memory:['DEVELOPERS','Memory'],vault:['DEVELOPERS','Vault'],apimarket:['DEVELOPERS','API Market'],skills:['DEVELOPERS','Skills'],connect:['DEVELOPERS','Connect MCP']});
   navItem=function(r,label,ic,sub,cur){
@@ -1943,7 +1979,7 @@ const PARITY=(()=>{
     $('#moreBtn').onclick=()=>openSheet(cur);
   };
   // the mobile "More" sheet keeps the deeper pages one tap away
-  NAV.push({g:'PAGES',items:[['chains','All chains','layers'],['radar','Token Radar','radar'],['check','Checks','shield'],['connect','Connect MCP','plug'],['memory','Memory','brain'],['vault','Vault','vault'],['billing','Billing','card'],['stake','Stake','coins'],['settings','Settings','settings']],sheetOnly:1});
+  NAV.push({g:'PAGES',items:[['watchlist','Watchlist','star'],['chains','All chains','layers'],['radar','Token Radar','radar'],['check','Checks','shield'],['connect','Connect MCP','plug'],['memory','Memory','brain'],['vault','Vault','vault'],['billing','Billing','card'],['stake','Stake','coins'],['settings','Settings','settings']],sheetOnly:1});
 
   /* ---------- Home ---------- */
   const card3=[['msg','Ask the Terminal','Research, trade or build in plain language','#/terminal'],['bars','Browse markets','Find a token, check its risk, then trade it','#/markets'],['plug','Connect your AI tools',`Use ${N} from Claude or Cursor`,'#/connect']];
@@ -2003,6 +2039,7 @@ const PARITY=(()=>{
      <div class="pa-search"><span>${I('search')}</span><input id="mq" placeholder="Token name, symbol or contract address" value="${esc(lastQ)}" autocomplete="off" spellcheck="false"><button class="btn light" id="mqBtn">Search</button></div>
      <p class="fine">Name search covers Elysium (Montra) and Base, Robinhood Chain, Solana and HyperEVM (DexScreener). Paste an address to open it or check it. Honeypots are left out.</p>
      <div id="mqOut"></div>
+     ${typeof WLIST!=='undefined'?`<a class="card wl-entry" href="#/watchlist"><span class="ib">${I('star')}</span><span><b>Watchlist</b><small>${WLIST.count()?WLIST.count()+' token'+(WLIST.count()>1?'s':'')+' watched · live price and honeypot status':'Star tokens to follow their price and honeypot status, with alerts'}</small></span>${I('chevr','margin-left:auto;width:16px')}</a>`:''}
      <div class="eyebrow" style="margin-top:26px">Tools</div>
      <div class="pa-grid">${TOOLS.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"${t==='Wallet check'?' data-chkwallet':''}><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
      <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the server holds an app wallet key for you; signing is off on the hosted server today. Read-only chains: browse and check, nothing here spends.</p>
@@ -2117,6 +2154,201 @@ const PARITY=(()=>{
   return {after,search};
 })();
 /* PARITY:END */
+/* CMDS:START */
+  /* ---------- Terminal without the AI: built-in commands over the live data layer ----------
+     Used when nobody is signed in, or when the server has no AI key. Answers come from the same sources as the
+     rest of the app (launchpads, GeckoTerminal, DexScreener, the honeypot screen); nothing is made up and nothing
+     here can trade. */
+  const CMD=(()=>{
+    const X=LIVE.x;
+    const CHW={base:'base',robinhood:'rh',rh:'rh',hood:'rh',solana:'sol',sol:'sol',elysium:'ely',ely:'ely',hyperevm:'hyp',hyperliquid:'hyp',hyp:'hyp',hype:'hyp'};
+    const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp'};
+    const chainIn=q=>{for(const w of q.toLowerCase().split(/[^a-z]+/))if(CHW[w])return CHW[w];return null};
+    const EVM=/0x[0-9a-fA-F]{40}/,SOL=/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/;
+    const cb=k=>`<span class="badge c-${CH[k].cls}" style="font-size:10px;padding:1px 6px">${ci(k,12)}${CH[k].n}</span>`;
+    const row=r=>`<a class="cmd-row" href="#/token/${r.ch}/${esc(r.addr)}">${LIVE.avatar(r.sym,r.img,26)}<span class="cmd-nm"><b>$${esc(r.sym||'?')}</b><small>${esc(r.name||'')}</small></span>
+      ${r.price?`<span class="cmd-num"><b>${fp(r.price)}</b><small class="${(r.ch24||0)>=0?'up':'dn'}">${r.ch24!=null?((r.ch24>=0?'+':'')+(+r.ch24).toFixed(1)+'%'):''}</small></span>`
+        :`<span class="cmd-num"><b>No price yet</b><small>${r.created?'launched '+X.ago(r.created):'just launched'}</small></span>`}
+      <span class="cmd-num hide-m"><b>${r.liq?fm(r.liq):r.mcap?fm(r.mcap):'n/a'}</b><small>${r.mcap&&!r.liq?'mcap':'liquidity'}</small></span></a>`;
+    const box=(title,body,foot)=>`<div class="cmd-out"><div class="eyebrow">${title}</div>${body}${foot?`<p class="fine">${foot}</p>`:''}</div>`;
+    const AIOFF='The AI is not switched on for this server yet, so I answer with built-in commands for now.';
+    function help(intro){
+      const ex=[['new base','Newest launches on a chain, screened for honeypots'],['trending solana','What is moving on a chain right now'],['check 0x…','Honeypot check, price and liquidity for any token address'],['price AERO','Find a token by name or symbol across every chain'],['radar','Open Token Radar: new tokens on every chain']];
+      return box('Built-in commands',`${intro?`<p>${intro}</p>`:''}<div class="cmd-help">${ex.map(([c,d])=>`<button class="cmd-ex" data-ask="${esc(c)}"><code>${esc(c)}</code><span>${d}</span></button>`).join('')}</div>`,
+        'Chains: base, robinhood, solana, elysium, hyperevm. Every list is screened: tokens flagged as honeypots are left out.');
+    }
+    async function newest(k){
+      if(!X.LP[k])return box('New launches',`<p>${CH[k].n} has no launchpad feed in ${N} yet. Try <a href="#/chains/${k}">the ${CH[k].n} page</a> for its pools.</p>`);
+      const rows=(await X.newest(k)||[]).slice(0,8);
+      return box(`Newest on ${CH[k].n} · ${esc(X.LP[k])} · live`,rows.length?`<div class="cmd-list">${rows.map(r=>row({...r,ch:k})).join('')}</div>`:'<p>No new launches have arrived yet. Try again in a few seconds.</p>',
+        `Read straight from ${esc(X.LP[k])}. Brand-new tokens are the riskiest: check before you buy.`);
+    }
+    async function trending(k){
+      const raw=(await X.pools(k,'trending_pools',1)||[]).map(r=>({...r,ch:k}));
+      const rows=X.screen(k,raw).slice(0,8);
+      return box(`Trending on ${CH[k].n} · GeckoTerminal · live`,rows.length?`<div class="cmd-list">${rows.map(row).join('')}</div>`:'<p>No trending pools came back. Try again shortly.</p>','Trending means trading activity, not quality.');
+    }
+    const fromDs=p=>({sym:p.baseToken.symbol,name:p.baseToken.name,addr:p.chainId==='solana'?p.baseToken.address:String(p.baseToken.address).toLowerCase(),img:p.info&&p.info.imageUrl||'',price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,created:p.pairCreatedAt,ch:DSCH[p.chainId]});
+    const best=L=>{const m={};L.forEach(r=>{const k=r.ch+':'+r.addr;if(!m[k]||(r.liq||0)>(m[k].liq||0))m[k]=r});return Object.values(m)};
+    async function price(q){
+      const d=await X.j('https://api.dexscreener.com/latest/dex/search?q='+encodeURIComponent(q),null,30000,'dexscreener');
+      let L=best((d.pairs||[]).filter(p=>DSCH[p.chainId]).map(fromDs));
+      const by={};L.forEach(r=>(by[r.ch]=by[r.ch]||[]).push(r));L=Object.entries(by).flatMap(([c,rows])=>X.screen(c,rows));
+      const ql=q.toLowerCase().replace(/^\$/,'');
+      const named=L.filter(r=>(r.sym||'').toLowerCase().includes(ql)||(r.name||'').toLowerCase().includes(ql));if(named.length)L=named;   // drop pairs that only matched on the quote side
+      L.sort((a,b)=>((b.sym||'').toLowerCase()===ql)-((a.sym||'').toLowerCase()===ql)||(b.liq||0)-(a.liq||0));
+      return box(`“${esc(q)}” across chains · DexScreener · live`,L.length?`<div class="cmd-list">${L.slice(0,6).map(row).join('')}</div>`:`<p>No token matches “${esc(q)}”. Try the symbol, or paste the contract address.</p>`,
+        'Anyone can launch a token with any name. Only the contract address identifies a token.');
+    }
+    async function verdict(ch,a){
+      X.want(ch,a,true);
+      for(let i=0;i<50;i++){const s=X.secOf(ch,a);if(s&&s.v!=='pend')return s;await new Promise(r=>setTimeout(r,500))}
+      return X.secOf(ch,a)||null;
+    }
+    async function check(a,hint){
+      const sol=!/^0x/.test(a);let info=null,ch=sol?'sol':hint;
+      try{const d=await X.j('https://api.dexscreener.com/latest/dex/tokens/'+a,null,30000,'dexscreener');
+        const L=best((d.pairs||[]).filter(p=>DSCH[p.chainId]&&(sol?p.baseToken.address===a:String(p.baseToken.address).toLowerCase()===a.toLowerCase())).map(fromDs)).filter(r=>!ch||r.ch===ch).sort((x,y)=>(y.liq||0)-(x.liq||0));
+        if(L[0]){info=L[0];ch=info.ch}}catch(e){}
+      if(!info&&!sol&&(!ch||ch==='ely')){try{const t=await X.j(X.MON+'/api/tokens/'+a.toLowerCase(),null,30000,'montra');const x=t&&(t.token||t);if(x&&x.address){info={sym:x.symbol,name:x.name,addr:a.toLowerCase(),img:x.imageUrl||'',price:x.priceUsd,ch24:x.change24hPct,mcap:x.marketCapUsd,ch:'ely'};ch='ely'}}catch(e){}}
+      if(!ch)return box('Token check',`<p>No trading pair found for <span class="mono">${esc(X.short(a))}</span> on any chain yet. It may be brand new or still on a bonding curve.</p><div class="chips">${['base','rh','ely'].map(c=>`<a class="btn ghost sm" href="#/token/${c}/${esc(a)}">${ci(c,14)}Open on ${CH[c].n}</a>`).join('')}</div>`,'Tip: add the chain, for example “check 0x… robinhood”.');
+      const addr=sol?a:a.toLowerCase();const s=await verdict(ch,addr);
+      const v=!s?['warn','Not checked yet','The scanners did not answer in time. Open the token page to keep watching.']
+        :s.v==='hp'?['bad','Honeypot',s.why+(s.src?' · '+s.src:'')]:s.v==='ok'?['ok','Honeypot check passed',s.why+(s.src?' · '+s.src:'')]
+        :s.v==='na'?['warn','Not scannable',s.why]:['warn','Unknown',s.why||'No verdict yet'];
+      const head=info?`<div class="cmd-list">${row(info)}</div>`:`<p class="mono">${esc(addr)} ${cb(ch)}</p>`;
+      return box(`Token check · ${CH[ch].n} · live`,head+`<div class="cmd-verdict ${v[0]}"><b>${v[0]==='ok'?I('check'):I('alert')}${esc(v[1])}</b><span>${esc(v[2])}</span></div>
+        <div class="chips"><a class="btn light sm" href="#/token/${ch}/${esc(addr)}">Open token page</a>${ch==='rh'&&!sol?`<a class="btn ghost sm" href="#/check">${I('shield')}Pons Advisor</a>`:''}</div>`,
+        'An automated screen, not a guarantee. A token with no flags can still lose value. Not financial advice.');
+    }
+    async function answer(v,aiOn){
+      const q=v.trim(),l=q.toLowerCase(),k=chainIn(q);
+      const evm=q.match(EVM),sol=!evm&&q.match(SOL);
+      if(/^(help|\?|commands?)$|what can you do|how do i use/.test(l))return help(aiOn?'':AIOFF);
+      if(evm||sol)return check((evm||sol)[0],k);
+      if(/\b(check|safe|honeypot|scam|rug)\b/.test(l))return box('Token check','<p>Paste the contract address, for example <code>check 0x…</code>. I will run the honeypot screen and show price and liquidity.</p>');
+      if(/\b(new|newest|latest|launch|launches|launched)\b/.test(l))return newest(k||(chainSel!=='all'?chainSel:'base'));
+      if(/\b(trending|moving|hot|top|research|movers?)\b/.test(l))return trending(k||(chainSel!=='all'?chainSel:'base'));
+      if(/\b(watchlist|watching|watched)\b/.test(l)){go('watchlist');return box('Watchlist','<p>Opened your watchlist.</p>')}
+      if(/\bradar\b/.test(l)){go('radar');return box('Token Radar','<p>Opened Token Radar: new tokens on every chain in one view.</p>')}
+      if(/\b(health|healthy|status)\b/.test(l)&&k){go('chains/'+k);return box(CH[k].n,`<p>Opened the ${CH[k].n} page: live block, gas and data-source status are at the top.</p>`)}
+      if(/\b(wallet|balance|portfolio|swap|buy|sell|dca|recurring|send|stake|staking|trade)\b/.test(l))
+        return box('Wallet actions',`<p>Trading from the ${N} app wallet is not switched on yet: signing is off on the hosted server, so nothing can be bought, sold or sent from here. You can still check any token before trading it where you already trade.</p><div class="chips"><a class="btn ghost sm" href="#/wallet">${I('wallet')}Wallet page</a><a class="btn ghost sm" href="#/markets">${I('bars')}Markets</a></div>`);
+      const cmp=l.match(/compare\s+\$?([a-z0-9]+)\s+(?:and|vs\.?|with)\s+\$?([a-z0-9]+)/);
+      if(cmp){const [a,b]=await Promise.all([price(cmp[1]),price(cmp[2])]);return a+b}
+      const pm=q.match(/^(?:price|p|find|search|token)\s+(?:of\s+)?\$?(.{2,40})$/i)||q.match(/^\$([A-Za-z0-9]{2,20})$/)||q.match(/price of \$?([A-Za-z0-9]{2,20})/i);
+      if(pm)return price(pm[1].trim());
+      if(/^[A-Za-z0-9]{2,12}$/.test(q))return price(q);
+      return help(aiOn?`I could not match that to a command. Sign in to ask in plain language.`:`${AIOFF} I could not match that to a command.`);
+    }
+    // ask(): built-in answers, rendered as safe HTML built from escaped parts
+    function run(v,aiOn){
+      state.term='chat';if(CUR!=='terminal')CUR='terminal';
+      state.msgs.push({r:'u',t:v},{r:'a',t:'…'});rerender();scrollTo(0,document.body.scrollHeight);
+      const out=state.msgs[state.msgs.length-1];
+      answer(v,aiOn).catch(e=>box('Something went wrong',`<p>A data source did not answer (${esc(e.message||String(e))}). Try again in a moment.</p>`))
+        .then(h=>{out.h=h;out.t=h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,600);if(CUR==='terminal')rerender();scrollTo(0,document.body.scrollHeight)});
+    }
+    return {run};
+  })();
+  ask=function(v){CMD.run(v,false)};
+/* CMDS:END */
+/* WATCH:START */
+/* Watchlist: star any token, see it on one page with live price and honeypot status, and get an alert when a
+   watched token is flagged as a honeypot or moves 20% or more. Stored in this browser only (no account needed).
+   Alerts run while Wren is open in a tab or installed as an app; they are not push messages from a server. */
+const WLIST=(()=>{
+  P.star=P.star||'<path d="M11.5 2.8a.6.6 0 0 1 1 0l2.6 5.3 5.9.9a.6.6 0 0 1 .3 1l-4.3 4.2 1 5.8a.6.6 0 0 1-.8.6L12 17.9l-5.3 2.8a.6.6 0 0 1-.8-.6l1-5.8-4.3-4.2a.6.6 0 0 1 .3-1l5.9-.9Z"/>';
+  P.bell=P.bell||'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
+  const X=LIVE.x,KEY='wren.watch',AKEY='wren.watchAlerts',MOVE=20;
+  const DSID={base:'base',rh:'robinhood',sol:'solana',hyp:'hyperevm'};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}};
+  const save=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(0,100)))}catch(e){}};
+  const id=(ch,a)=>ch+':'+(ch==='sol'?a:String(a).toLowerCase());
+  const has=(ch,a)=>load().some(w=>id(w.ch,w.addr)===id(ch,a));
+  const alertsOn=()=>{try{return localStorage.getItem(AKEY)==='1'}catch(e){return false}};
+  function toggle(ch,a,info){
+    let L=load();const k=id(ch,a);
+    if(L.some(w=>id(w.ch,w.addr)===k)){L=L.filter(w=>id(w.ch,w.addr)!==k);save(L);toast('Removed from watchlist');return false}
+    const i=info||{};L.unshift({ch,addr:ch==='sol'?a:String(a).toLowerCase(),sym:i.sym||'',name:i.name||'',img:i.img||'',p0:i.price||null,pA:i.price||null,at:Date.now(),v:null});
+    save(L);toast('Added to watchlist');tick();return true;
+  }
+  // a token starred before its name loaded gets the name the next time its page paints
+  const fill=(ch,a,i)=>{if(!i||!i.sym)return;const L=load(),w=L.find(x=>id(x.ch,x.addr)===id(ch,a));if(w&&!w.sym){w.sym=i.sym;w.name=i.name||'';if(!w.img)w.img=i.img||'';save(L)}};
+  const btn=(ch,a,i)=>(fill(ch,a,i),`<button class="btn ghost wl-star${has(ch,a)?' on':''}" data-watch="${esc(ch)}|${esc(a)}" data-wsym="${esc(i&&i.sym||'')}" data-wname="${esc(i&&i.name||'')}" data-wimg="${esc(i&&i.img||'')}" data-wprice="${i&&i.price||''}" title="Watchlist">${I('star')}${has(ch,a)?'Watching':'Watch'}</button>`);
+
+  // live prices: DexScreener for Base, Robinhood Chain, Solana and HyperEVM (30 addresses per call), Montra for Elysium
+  async function prices(L){
+    const out={},by={};L.forEach(w=>(by[w.ch]=by[w.ch]||[]).push(w.addr));
+    await Promise.all(Object.entries(by).map(async([ch,addrs])=>{
+      if(ch==='ely'){await Promise.all(addrs.map(a=>X.j(X.MON+'/api/tokens/'+a,null,60000,'montra').then(t=>{const x=t&&(t.token||t);if(x)out[id(ch,a)]={price:+x.priceUsd||null,ch24:x.change24hPct,mcap:x.marketCapUsd,img:x.imageUrl}}).catch(()=>{})));return}
+      if(!DSID[ch])return;
+      for(let i=0;i<addrs.length;i+=30){try{const d=await X.j(`https://api.dexscreener.com/tokens/v1/${DSID[ch]}/${addrs.slice(i,i+30).join(',')}`,null,60000,'dexscreener');
+        (Array.isArray(d)?d:[]).forEach(p=>{const k=id(ch,p.baseToken.address);if(!out[k]||(p.liquidity&&p.liquidity.usd||0)>(out[k].liq||0))out[k]={sym:p.baseToken.symbol,name:p.baseToken.name,price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,img:p.info&&p.info.imageUrl}})}catch(e){}}
+    }));
+    return out;
+  }
+  function notify(title,body,ch,a){
+    toast(title);
+    if(!alertsOn())return;
+    try{if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible'){
+      const n=new Notification(title,{body,icon:'brand/wren-icon-192.png',tag:id(ch,a)});n.onclick=()=>{focus();go('token/'+ch+'/'+a);n.close()}}}catch(e){}
+  }
+  let busy=false,last=0;
+  async function tick(){
+    const L=load();if(!L.length||busy)return;busy=true;last=Date.now();
+    try{
+      L.forEach(w=>X.want(w.ch,w.addr,false));
+      const P=await prices(L);await new Promise(r=>setTimeout(r,4000));   // give the honeypot screen a moment
+      const cur=load();let changed=false;
+      cur.forEach(w=>{const p=P[id(w.ch,w.addr)],s=X.secOf(w.ch,w.addr);
+        if(p){if(!w.sym&&p.sym){w.sym=p.sym;w.name=p.name||''}w.price=p.price;w.ch24=p.ch24;w.liq=p.liq;w.mcap=p.mcap;if(!w.img&&p.img)w.img=p.img;if(w.p0==null&&p.price){w.p0=p.price;w.pA=p.price}changed=true;
+          if(w.pA&&p.price){const m=(p.price/w.pA-1)*100;if(Math.abs(m)>=MOVE){notify(`$${w.sym||'Token'} ${m>0?'up':'down'} ${Math.abs(m).toFixed(0)}%`,`Now ${fp(p.price)} on ${CH[w.ch]?CH[w.ch].n:w.ch}`,w.ch,w.addr);w.pA=p.price}}}
+        if(s&&s.v!=='pend'&&s.v!==w.v){if(s.v==='hp'&&w.v!=='hp')notify(`$${w.sym||'Token'} flagged as a honeypot`,s.why,w.ch,w.addr);w.v=s.v;w.why=s.why;w.src=s.src;changed=true}});
+      if(changed)save(cur);
+      if(CUR==='watchlist')paint();
+    }finally{busy=false}
+  }
+  setInterval(()=>{if(load().length&&(alertsOn()||CUR==='watchlist'))tick()},180000);
+
+  const verdict=w=>w.v==='hp'?`<span class="wl-v bad">${I('alert')}Honeypot</span>`:w.v==='ok'?`<span class="wl-v ok">${I('check')}Passed</span>`:w.v==='na'?`<span class="wl-v">Not scannable</span>`:`<span class="wl-v">Checking…</span>`;
+  const chg=w=>w.p0&&w.price?((w.price/w.p0-1)*100):null;
+  function rowHtml(w){const c=chg(w);
+    return `<div class="wl-row"><a class="wl-main" href="#/token/${w.ch}/${esc(w.addr)}">${LIVE.avatar(w.sym,w.img,34)}<span class="wl-nm"><b>$${esc(w.sym||'?')} <span class="badge c-${CH[w.ch]?CH[w.ch].cls:'hyp'}" style="font-size:10px;padding:1px 6px">${ci(w.ch,12)}${CH[w.ch]?CH[w.ch].n:'HyperEVM'}</span></b><small>${esc(w.name||'')} · <span class="mono">${esc(X.short(w.addr))}</span></small></span></a>
+      <span class="wl-num"><b>${fp(w.price)}</b><small class="${(w.ch24||0)>=0?'up':'dn'}">${w.ch24!=null?((w.ch24>=0?'+':'')+(+w.ch24).toFixed(1)+'% 24h'):''}</small></span>
+      <span class="wl-num hide-m"><b class="${c==null?'':c>=0?'up':'dn'}">${c==null?'n/a':(c>=0?'+':'')+c.toFixed(1)+'%'}</b><small>since added</small></span>
+      ${verdict(w)}<button class="iconbtn" data-unwatch="${esc(w.ch)}|${esc(w.addr)}" title="Remove">${I('trash')}</button></div>`}
+  function page(){
+    const L=load(),on=alertsOn();
+    const perm='Notification' in window?Notification.permission:'unsupported';
+    return `<div class="page">${head('Markets','star','Watchlist','Tokens you are watching, with live price and honeypot status. Saved in this browser only, no account needed.',`<a class="btn ghost" href="#/markets">${I('search')}Find a token</a>`)}
+      <div class="card wl-alerts"><div><b>${I('bell')}Alerts ${on?'on':'off'}</b><p class="muted">When a watched token is flagged as a honeypot, or its price moves ${MOVE}% or more. Alerts run while ${N} is open in a tab or installed as an app.${perm==='denied'?' Notifications are blocked in this browser, so alerts show inside the app only.':''}</p></div>
+        <button class="btn ${on?'ghost':'light'}" id="wlAlerts">${on?'Turn off':'Turn on'}</button></div>
+      <div class="card wl-list" id="wlList">${L.length?L.map(rowHtml).join(''):`<div class="panel empty"><span class="ib">${I('star')}</span><b>No tokens yet</b><p>Open any token and press <b>Watch</b>. It will show up here.</p><a class="btn light" href="#/markets">${I('search')}Find a token</a></div>`}</div>
+      ${L.length?`<p class="fine">Prices: DexScreener and Montra. Honeypot status: the same screen as every list in ${N}, rechecked every 30 minutes. Automated checks, not financial advice.</p>`:''}</div>`;
+  }
+  function paint(){const el=$('#wlList');if(!el)return;const L=load();if(L.length)el.innerHTML=L.map(rowHtml).join('');else rerender()}
+  document.addEventListener('click',async e=>{
+    const w=e.target.closest('[data-watch]');
+    if(w){e.preventDefault();e.stopPropagation();const [ch,a]=w.dataset.watch.split('|');
+      if(location.hash.startsWith('#/token/')&&!decodeURIComponent(location.hash).toLowerCase().includes(String(a).toLowerCase()))return;   // a head left over from the previous token
+      const on=toggle(ch,a,{sym:w.dataset.wsym,name:w.dataset.wname,img:w.dataset.wimg,price:+w.dataset.wprice||null});
+      w.classList.toggle('on',on);w.innerHTML=I('star')+(on?'Watching':'Watch');return}
+    const u=e.target.closest('[data-unwatch]');
+    if(u){const [ch,a]=u.dataset.unwatch.split('|');save(load().filter(x=>id(x.ch,x.addr)!==id(ch,a)));if(CUR==='watchlist')rerender();return}
+    if(e.target.closest('#wlAlerts')){
+      if(alertsOn()){try{localStorage.setItem(AKEY,'0')}catch(er){}rerender();return}
+      try{localStorage.setItem(AKEY,'1')}catch(er){}
+      if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(er){}}
+      rerender();tick();
+    }
+  },true);
+  ROUTES.watchlist=page;TITLES.watchlist=['MARKETS','Watchlist'];
+  const _la=LIVE.after;LIVE.after=(b,a)=>{_la(b,a);if(b==='watchlist'&&Date.now()-last>20000)tick()};
+  if(load().length&&alertsOn())setTimeout(tick,8000);
+  return {btn,has,toggle,count:()=>load().length};
+})();
+/* WATCH:END */
 /* BACKEND:START */
 /* Client for the Wren server (server/README.md). Set the server URL in Settings; sign-in is SIWE with a browser
    wallet; the session token is a bearer token so it also works from a file:// page. Without a server the app stays
@@ -2296,9 +2528,10 @@ const BE=(()=>{
   });
 
   /* ---------- Terminal: real AI over SSE when signed in ---------- */
-  const demoAsk=ask;
+  // the hosted server may run without an AI key: then the Terminal keeps answering with built-in commands
+  let AI=null;const aiProbe=()=>{if(!base())return;fetch(base()+'/health').then(r=>r.json()).then(h=>{AI=!!(h&&h.ai&&h.ai.configured)}).catch(()=>{})};aiProbe();
   ask=function(v){
-    if(!on())return demoAsk(v);
+    if(!on()||AI===false)return CMD.run(v,AI===true&&!on());
     state.term='chat';if(CUR!=='terminal')CUR='terminal';
     const hist=state.msgs.filter(m=>m.t&&m.t!=='…').map(m=>({role:m.r==='u'?'user':'assistant',content:m.t})).slice(-40);
     state.msgs.push({r:'u',t:v},{r:'a',t:'…'});rerender();scrollTo(0,document.body.scrollHeight);

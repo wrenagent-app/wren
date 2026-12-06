@@ -27,6 +27,8 @@ s = s[:i] + CSS + s[i:]
 s = re.sub(r'/\* LIVE:START \*/.*?/\* LIVE:END \*/\n?', '', s, flags=re.S)
 s = re.sub(r'/\* PARITY:START \*/.*?/\* PARITY:END \*/\n?', '', s, flags=re.S)  # parity/apply_parity.py re-adds it
 s = re.sub(r'/\* BACKEND:START \*/.*?/\* BACKEND:END \*/\n?', '', s, flags=re.S)
+s = re.sub(r'/\* CMDS:START \*/.*?/\* CMDS:END \*/\n?', '', s, flags=re.S)
+s = re.sub(r'/\* WATCH:START \*/.*?/\* WATCH:END \*/\n?', '', s, flags=re.S)
 m = re.search(r'\n};\nlet CUR=', s)
 s = s[:m.start() + 4] + JS + s[m.start() + 4:]
 

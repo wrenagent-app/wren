@@ -13,6 +13,7 @@ import { authRoutes } from './routes/auth.js';
 import { dataRoutes } from './routes/data.js';
 import { terminalRoutes } from './routes/terminal.js';
 import { walletRoutes } from './routes/wallet.js';
+import { mediaRoutes } from './routes/media.js';
 
 export const VERSION = '0.1.0';
 
@@ -66,6 +67,7 @@ export function createApp(cfg, deps = {}) {
     auth: mkLimiter(cfg.rateLimit.authPerMin, 'auth'),
     chat: mkLimiter(cfg.rateLimit.chatPerMin, 'chat'),
     wallet: mkLimiter(cfg.rateLimit.walletPerMin, 'wallet'),
+    media: mkLimiter(cfg.rateLimit.mediaPerMin, 'image'),
   };
 
   const api = express.Router();
@@ -73,6 +75,8 @@ export function createApp(cfg, deps = {}) {
     ok: true, version: VERSION, time: new Date().toISOString(),
     ai: { configured: !!cfg.anthropicApiKey, model: cfg.model, perDay: cfg.chatPerDay || null }, signingEnabled: cfg.enableSigning,
   }));
+  // token logos: public, no session needed, its own (higher) rate limit since a list page loads dozens
+  api.use(mediaRoutes({ log, limiter: limiters.media, cache: deps.ipfsCache }));
   api.use(authMiddleware({ auth, cfg }));
   api.use(limiters.general);
   api.use(authRoutes({ auth, wallet, cfg, limiter: limiters.auth }));

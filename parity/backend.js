@@ -177,9 +177,10 @@ const BE=(()=>{
   });
 
   /* ---------- Terminal: real AI over SSE when signed in ---------- */
-  const demoAsk=ask;
+  // the hosted server may run without an AI key: then the Terminal keeps answering with built-in commands
+  let AI=null;const aiProbe=()=>{if(!base())return;fetch(base()+'/health').then(r=>r.json()).then(h=>{AI=!!(h&&h.ai&&h.ai.configured)}).catch(()=>{})};aiProbe();
   ask=function(v){
-    if(!on())return demoAsk(v);
+    if(!on()||AI===false)return CMD.run(v,AI===true&&!on());
     state.term='chat';if(CUR!=='terminal')CUR='terminal';
     const hist=state.msgs.filter(m=>m.t&&m.t!=='…').map(m=>({role:m.r==='u'?'user':'assistant',content:m.t})).slice(-40);
     state.msgs.push({r:'u',t:v},{r:'a',t:'…'});rerender();scrollTo(0,document.body.scrollHeight);

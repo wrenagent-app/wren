@@ -4,7 +4,7 @@ import re, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 p = root / 'app.html'
 s = p.read_text()
-JS = (root / 'parity' / 'parity.js').read_text() + (root / 'parity' / 'backend.js').read_text()
+JS = (root / 'parity' / 'parity.js').read_text() + (root / 'parity' / 'cmds.js').read_text() + (root / 'parity' / 'watch.js').read_text() + (root / 'parity' / 'backend.js').read_text()
 CSS = (root / 'parity' / 'parity.css').read_text()
 def sub1(old, new):
     global s
@@ -15,6 +15,8 @@ s = re.sub(r'/\* PARITYCSS:START \*/.*?/\* PARITYCSS:END \*/\n?', '', s, flags=r
 i = s.index('</style>'); s = s[:i] + CSS + s[i:]
 s = re.sub(r'/\* PARITY:START \*/.*?/\* PARITY:END \*/\n?', '', s, flags=re.S)
 s = re.sub(r'/\* BACKEND:START \*/.*?/\* BACKEND:END \*/\n?', '', s, flags=re.S)
+s = re.sub(r'/\* CMDS:START \*/.*?/\* CMDS:END \*/\n?', '', s, flags=re.S)
+s = re.sub(r'/\* WATCH:START \*/.*?/\* WATCH:END \*/\n?', '', s, flags=re.S)
 i = s.index('\nlet CUR='); s = s[:i + 1] + JS + s[i + 1:]
 sub1("let CUR=(location.hash||'').replace(/^#\\/?/,'')||'terminal';", "let CUR=(location.hash||'').replace(/^#\\/?/,'')||'overview';")
 sub1("if(!ROUTES[base]){go('terminal');return}", "if(!ROUTES[base]){go('overview',false,true);return}")
@@ -33,5 +35,7 @@ sub1('<div class="wyg-foot"><span>${I(\'shield\')}Session-gated money paths</spa
      '<div class="wyg-foot"><span>${I(\'key\')}Sign to prove ownership, no gas</span><span>${I(\'lock\')}No email, no password</span><span>${I(\'zap\')}Free to start</span></div>')
 sub1("<div class=\"w\">MetaMask · WalletConnect · Coinbase · sign to prove ownership (no gas)</div>",
      "<div class=\"w\">MetaMask · WalletConnect · Coinbase. Just looking? <a href=\"#/markets\">Browse markets</a> without signing in.</div>")
+sub1("<div class=\"msg a\"><span class=\"av\">${LOGO}</span><div>${m.t==='…'?'<span class=\"typing\"><span></span><span></span><span></span></span>':esc(m.t)}</div></div>",
+     "<div class=\"msg a\"><span class=\"av\">${LOGO}</span><div>${m.t==='…'?'<span class=\"typing\"><span></span><span></span><span></span></span>':m.h||esc(m.t)}</div></div>")
 p.write_text(s)
 print('parity applied')

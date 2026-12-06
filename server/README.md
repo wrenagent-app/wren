@@ -54,6 +54,7 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_RPC_BASE` / `WREN_RPC_ROBINHOOD` / `WREN_RPC_SOLANA` | public RPCs (see `.env.example`) | Chain RPC endpoints. |
 | `WREN_GECKO_API`, `WREN_DEXSCREENER_API`, `WREN_MONTRA_API`, `WREN_KYBER_API`, `WREN_JUPITER_API` | public endpoints | Upstream data and aggregator APIs. None of them needs a key. |
 | `WREN_RL_AUTH_PER_MIN` / `WREN_RL_CHAT_PER_MIN` / `WREN_RL_WALLET_PER_MIN` / `WREN_RL_GENERAL_PER_MIN` | `20` / `20` / `30` / `300` | Rate limits per user, or per IP when not signed in. |
+| `WREN_RL_MEDIA_PER_MIN` | `600` | Rate limit for `/api/ipfs` (token logos), per IP. |
 | `WREN_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `silent`. |
 
 Never commit `.env`; it is listed in `.gitignore`.
@@ -155,6 +156,14 @@ A `file://` page has no host of its own, so the `domain` line must be one of `WR
 | Method | Path | Auth | Response |
 |---|---|---|---|
 | GET | `/health` | none | `{ ok, version, time, ai: { configured, model }, signingEnabled }` |
+
+### Media
+
+| Method | Path | Auth | Response |
+|---|---|---|---|
+| GET | `/ipfs/:cid[/file]` | none | The image at that CID: PNG, JPEG, GIF, WebP or AVIF, with a one-year immutable cache header. `400` for something that is not a CID, `404` when no gateway returns a raster image (SVG is refused). |
+
+Token logos from launchpads are often stored on IPFS, and the public gateways rate-limit browsers. The app asks this endpoint instead: the server fetches each file once from Pinata, ipfs.io or dweb.link (in that order, no redirects, 3 MB cap), keeps up to 64 MB in memory and remembers misses for 10 minutes.
 
 ### Auth
 
