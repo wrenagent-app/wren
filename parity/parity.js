@@ -12,7 +12,7 @@ const PARITY=(()=>{
   NAV.push({g:'',items:[['overview','Home','grid'],['terminal','Terminal','msg'],['markets','Markets','bars'],['agents','Agents','bot'],['wallet','Wallet','wallet'],['developers','Developers','code'],['profile','Account','user']]});
   const SECT={watchlist:'markets',chains:'markets',radar:'markets',check:'markets',token:'markets',trade:'wallet',connect:'developers',apimarket:'developers',skills:'developers',memory:'developers',vault:'developers',billing:'profile',stake:'profile',settings:'profile'};
   Object.assign(TITLES,{overview:['HOME','Home'],markets:['MARKETS','Markets'],developers:['DEVELOPERS','Developers'],terminal:['TERMINAL','Terminal'],agents:['AGENTS','Agents'],wallet:['WALLET','Wallet'],trade:['WALLET','Trading'],
-    memory:['DEVELOPERS','Memory'],vault:['DEVELOPERS','Vault'],apimarket:['DEVELOPERS','API Market'],skills:['DEVELOPERS','Skills'],connect:['DEVELOPERS','Connect MCP']});
+    memory:['DEVELOPERS','Memory'],vault:['DEVELOPERS','Vault'],apimarket:['DEVELOPERS','API'],skills:['DEVELOPERS','MCP tools'],connect:['DEVELOPERS','Connect MCP']});
   navItem=function(r,label,ic,sub,cur){
     const b=cur.split('/')[0];const active=cur===r||b===r||SECT[b]===r;
     return `<a class="nav-item ${active?'active':''}" href="#/${r}">${I(ic)}<span>${label}</span>${sub?I('chevr','margin-left:auto;width:14px;height:14px'):''}</a>`;
@@ -39,7 +39,7 @@ const PARITY=(()=>{
   const card3=[['msg','Ask the Terminal','Research, trade or build in plain language','#/terminal'],['bars','Browse markets','Find a token, check its risk, then trade it','#/markets'],['plug','Connect your AI tools',`Use ${N} from Claude or Cursor`,'#/connect']];
   function steps(){
     const si=signedIn();
-    return [[si,'Sign in with your wallet','Free. It creates your app wallet and saves your agents.',si?'':'<button class="btn light sm" data-signin>Sign in</button>'],
+    return [[si,'Sign in with your wallet','Free. On wrenagent.app it creates your app wallet and saves your agents, memory and vault.',si?'':'<button class="btn light sm" data-signin>Sign in</button>'],
       [!!st.get('chainPicked'),'Pick a chain','Choose where you work. The selector in the top bar filters the whole app.','<a class="btn ghost sm" href="#/chains">Choose a chain</a>'],
       [!!st.get('sawMarket'),'Look at a market','Search a token, open its page or scan new launches.','<a class="btn ghost sm" href="#/markets">Open Markets</a>'],
       [si&&!!st.get('agent'),'Spawn an agent',si?'Ask Terminal to spawn one: it keeps its own goal and notes.':'Sign in first.',si?'<a class="btn ghost sm" href="#/terminal">Open Terminal</a>':''],
@@ -85,8 +85,8 @@ const PARITY=(()=>{
   const TOOLS=[['swap','Trade','Live markets on every chain, charts and honeypot checks. Trading from the app wallet is coming.','#/trade/base'],
     ['radar','Token Radar','New tokens from the last 7 days with liquidity, volume and a risk score where one can be computed.','#/radar'],
     ['layers','Chains','Elysium, Base, Robinhood Chain and Solana side by side: who signs, what works, live status.','#/chains'],
-    ['shield','Token check','Paste a contract address and get a risk read before you trade.','#/check'],
-    ['eye','Wallet check','Paste an address and see what it holds and how it behaves.','#/check']];
+    ['shield','Token check','Robinhood Chain (Pons): deployer launch history and a live GoPlus scan. For any chain, paste the address in Terminal.','#/check'],
+    ['eye','Wallet check','Robinhood Chain (Pons): the launches a wallet deployed and its GoPlus address flags.','#/check']];
   let lastQ='';
   function pageMarkets(){
     return `<div class="page">${head('Markets','bars','Find a token','Search by name or paste a contract address. Then check it for risk and trade it.')}
@@ -137,8 +137,8 @@ const PARITY=(()=>{
 
   /* ---------- Developers ---------- */
   function pageDevelopers(){
-    const C=[['plug','Connect MCP',`Use ${N} tools from Claude, Cursor or any MCP client. One command to install.`,'#/connect'],['code','API Market','Buy model access with one key, or sell spare capacity. Settles in USDG.','#/apimarket'],['boxes','Skills','Install add-ons that teach your Terminal new jobs, or publish your own.','#/skills'],['brain','Memory','What your agents remember between sessions.','#/memory'],['vault','Vault','Saved research and files, with version history.','#/vault'],['book','Docs',`Install, configure and use ${N} from your own tools.`,CFG.docs]];
-    return `<div class="page">${head('Developers','code',`Build with ${N}`,'Connect your own AI tools through the MCP, trade API access, add skills and keep what your agents learn.',`<a class="btn light" href="#/connect">${I('plug')}Connect MCP</a>`)}
+    const C=[['plug','Connect MCP',`Use ${N} tools from Claude, Cursor or any MCP client. One command to install.`,'#/connect'],['code','API',`The ${N} server API: live status, endpoints and API keys.`,'#/apimarket'],['boxes','MCP tools','The 15 tools the MCP gives your AI client. None of them moves funds.','#/skills'],['brain','Memory','What your agents remember between sessions.','#/memory'],['vault','Vault','Saved research and files, with version history.','#/vault'],['book','Docs',`Install, configure and use ${N} from your own tools.`,CFG.docs]];
+    return `<div class="page">${head('Developers','code',`Build with ${N}`,'Connect your own AI tools through the MCP, call the API and keep what your agents learn.',`<a class="btn light" href="#/connect">${I('plug')}Connect MCP</a>`)}
      <div class="pa-grid" style="margin-top:22px">${C.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
      <div class="card" style="margin-top:18px;padding:18px"><div class="eyebrow">Quick start · ${CFG.pkg}@${CFG.ver}</div><h3>Install the MCP server</h3><div class="cmd"><span class="t">$ ${INSTALL}</span><button data-copy="${esc(INSTALL)}">${I('copy')}</button></div><p class="fine">Adds ${N} to Claude Desktop, Cursor and Windsurf. Full guide in the <a href="${CFG.docs}#/install">docs</a>.</p></div></div>`;
   }

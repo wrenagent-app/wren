@@ -229,18 +229,18 @@ const LIVE=(()=>{
     if(state.wallet!=='trade')return;const k=state.tchain,s=state.sort,key=k+':'+s;
     if(LIVEROWS[key]&&Date.now()-LIVEROWS[key].at<(s==='new'&&LP[k]?20000:90000)){markLive(null,srcName(k,s));const n=$('#provNote');if(n)n.style.display='none';return}
     if(tradeKey===key)return;tradeKey=key;
-    try{await loadBoard(k,s);tradeKey='';if(CUR.split('/')[0]==='trade'||(CUR==='wallet'&&state.wallet==='trade'))rerender()}catch(e){tradeKey='';$$('[data-livelbl]').forEach(x=>x.textContent='SAMPLE DATA · LIVE SOURCE UNREACHABLE')}
+    try{await loadBoard(k,s);tradeKey='';if(CUR.split('/')[0]==='trade'||(CUR==='wallet'&&state.wallet==='trade'))rerender()}catch(e){tradeKey='';$$('[data-livelbl]').forEach(x=>x.textContent='LIVE SOURCE UNREACHABLE · RETRYING');const tb=$('#tbody');if(tb&&!LIVE.rows(state.tchain,state.sort))tb.innerHTML=`<div class="panel empty"><span class="ib">${I('alert')}</span><b>Live market data is busy</b><p>The market sources did not answer. Retrying shortly; nothing is shown rather than a guess.</p></div>`;setTimeout(()=>{if(CUR.split('/')[0]==='trade'||(CUR==='wallet'&&state.wallet==='trade'))rerender()},15000)}
   }
 
   /* ---------- top bar block ticker (Elysium RPC + Montra indexer lag) ---------- */
   function ticker(){
-    let blk=16252093,live=false,fails=0;
-    const paint=()=>{const s=blk.toLocaleString('en-US');const b=$('#blockNo');if(b)b.textContent='#'+s;$$('[data-block]').forEach(e=>e.textContent=s)};
-    const pull=async()=>{try{const b=await rpc('ely','eth_blockNumber',[],1500);blk=parseInt(b,16);live=true;fails=0;paint();
-        const h=await health().catch(()=>null);if(h&&h.lag!=null){const l=$('#lag');if(l)l.textContent=h.lag}}
-      catch(e){fails++;if(fails>2)live=false}};
-    pull();setInterval(pull,5000);
-    setInterval(()=>{if(!live){blk+=1+(Math.random()*2|0);paint();const l=$('#lag');if(l)l.textContent=60+(Math.random()*80|0)}},2000);
+    // only real values: the block comes from the Elysium RPC, the lag from the Montra indexer. No guesses in between.
+    let blk=null,fails=0;
+    const paint=()=>{const s=blk==null?'—':blk.toLocaleString('en-US');const b=$('#blockNo');if(b)b.textContent=blk==null?'RPC unreachable':'#'+s;$$('[data-block]').forEach(e=>e.textContent=s)};
+    const pull=async()=>{try{const b=await rpc('ely','eth_blockNumber',[],1500);blk=parseInt(b,16);fails=0;paint();
+        const h=await health().catch(()=>null);const l=$('#lag');if(l)l.textContent=h&&h.lag!=null?h.lag:'—'}
+      catch(e){fails++;if(fails>2){blk=null;paint();const l=$('#lag');if(l)l.textContent='—'}}};
+    paint();pull();setInterval(pull,5000);
   }
 
   function after(base,arg){

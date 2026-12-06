@@ -89,4 +89,20 @@
 .wl-v{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid hsl(var(--border));white-space:nowrap}.wl-v svg{width:13px;height:13px}
 .wl-v.ok{color:#2f9e6e;border-color:rgba(47,158,110,.45)}.wl-v.bad{color:#d4683a;border-color:rgba(212,104,58,.5)}
 @media (max-width:640px){.wl-alerts{flex-direction:column;align-items:stretch}.wl-row{flex-wrap:wrap}.wl-main{flex-basis:100%}.wl-num{align-items:flex-start;min-width:0;margin-right:auto}}
+/* real data pages: server status pill, endpoint list, usage bar, chat bubbles */
+.conn.off{border-color:hsl(var(--border));background:hsl(var(--elev));color:hsl(var(--muted-foreground))}
+.conn.off::before{animation:none}
+.conn.bad{border-color:hsl(var(--red)/.4);background:hsl(var(--red)/.08);color:hsl(var(--red))}
+.conn.bad::before{animation:none}
+.rl-list{display:flex;flex-direction:column;margin-top:10px;border-top:1px solid hsl(var(--border))}
+.rl-row{display:grid;grid-template-columns:auto 52px minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid hsl(var(--border));font-size:13px}
+.rl-row .mtag{margin-left:0;justify-self:start}
+.rl-m{font-size:11px;color:hsl(var(--gold))}
+.rl-p{overflow-wrap:anywhere}
+.rl-d{font-size:12px}
+.rl-bar{height:8px;border-radius:100px;background:hsl(var(--muted));overflow:hidden;margin:10px 0 6px}
+.rl-bar i{display:block;height:100%;background:hsl(var(--gold));border-radius:inherit}
+.msg.u{overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.msg.a>div{min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){.rl-row{grid-template-columns:auto 44px minmax(0,1fr)}.rl-d{grid-column:1/-1;padding-left:2px}.msg.u{max-width:88%}}
 /* PARITYCSS:END */

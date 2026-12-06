@@ -1,11 +1,11 @@
-"""Build the Guide and Tools pages of docs.html from docs-src/*.md. Idempotent.
-The App pages already in docs.html are kept as they are. Needs the `markdown` package (pip install markdown==3.7)."""
+"""Build the Guide, App and Tools pages of docs.html from docs-src/*.md. Idempotent. Needs the `markdown` package (pip install markdown==3.7)."""
 import html, json, pathlib, re
 import markdown
 
 root = pathlib.Path(__file__).resolve().parent.parent
 SRC = root / 'docs-src'
 GUIDE = ['index', 'getting-started', 'install', 'clients', 'cli', 'configuration', 'security', 'troubleshooting']
+APP = ['app/index', 'app/overview', 'app/terminal', 'app/watchlist', 'app/agents', 'app/trading-wallet', 'app/install', 'app/api-market', 'app/skills']
 TOOLS = ['tools/index', 'tools/market', 'tools/memory-vault', 'tools/agents']
 
 
@@ -41,9 +41,7 @@ def page(name, group=None):
 p = root / 'docs.html'
 s = p.read_text()
 m = re.search(r'(<script id="pages" type="application/json">)(.*?)(</script>)', s, re.S)
-old = json.loads(m.group(2))
-app = [x for x in old if x.get('group') == 'App']
-pages = [page(n) for n in GUIDE] + app + [page(n, 'Tools') for n in TOOLS]
+pages = [page(n) for n in GUIDE] + [page(n, 'App') for n in APP] + [page(n, 'Tools') for n in TOOLS]
 data = json.dumps(pages, ensure_ascii=False).replace('</', '<\\/')
 s = s[:m.start(2)] + data + s[m.end(2):]
 p.write_text(s)

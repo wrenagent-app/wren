@@ -53,7 +53,7 @@ export function createServer({ env = process.env } = {}) {
   tool('vault_versions', 'Vault version history', 'List every saved version of a vault document.', { id: z.string().min(1) }, { readOnlyHint: true }, acct.vaultVersions);
   tool('agent_list', 'List agents', 'List the user\'s Wren agents with their goal, status and schedule.', {}, { readOnlyHint: true }, () => acct.agentList());
   tool('agent_create', 'Create an agent', 'Create a Wren agent record with a goal. Agents are records and notes; they cannot move funds.', {
-    name: z.string().min(1).max(100), goal: z.string().max(4000).optional(), schedule: z.string().max(100).optional().describe('Free-form schedule, e.g. "every 4h"'),
+    name: z.string().min(1).max(100), goal: z.string().max(4000).optional(), schedule: z.string().max(100).optional().describe('How often the server runs the agent: hourly, every 6h, every 12h, daily, every 2 days or weekly. Runs need the AI on the server and count toward the daily AI allowance.'),
   }, WRITE, acct.agentCreate);
   tool('agent_note', 'Add an agent note', 'Add a note, learning or run log to an agent.', {
     id: z.string().min(1), text: z.string().min(1).max(4000), kind: z.enum(['note', 'learning', 'run']).optional(),

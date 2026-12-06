@@ -8,12 +8,23 @@ All notable changes to this project are listed here.
 - Terminal built-in commands. Without the AI (no server, or the server has no AI key yet) the Terminal still answers: newest launches and trending tokens per chain, price search, a honeypot check for a pasted contract address, compare, watchlist and help. With the AI on, the server chat is used as before.
 - Watchlist (Markets → Watchlist, or **Watch** on any token page): live price, change since added and honeypot status, stored in the browser. Optional alerts when a watched token is flagged as a honeypot or moves 20% or more, while Wren is open.
 - Installable app: web app manifest, app icons and a service worker (`sw.js`). Pages load network first, so releases show up on the next open; the last copy opens offline.
+- Scheduled agents. While the server's AI is on, it runs active agents on their schedule (`hourly`, `every Nh`, `daily`, `every N days`, `weekly`) with read-only market tools and saves each report as a `run` note. `POST /api/agents/:id/run` and **Run now** run one at once. Runs share the daily AI allowance. New settings `WREN_AGENT_RUNS`, `WREN_AGENT_TICK_MS`, `WREN_AGENT_RUNS_PER_TICK`; `/health` reports `agentRuns`.
+- `GET /api/me` includes `usage`: AI messages and agent runs today, the daily allowance and the last 30 days. Billing → Usage shows it.
+- Developers → API shows the live server status and every endpoint; Developers → MCP tools lists the 15 MCP tools.
+- **Install app** button in Settings (Android and desktop), with Add to Home Screen steps on iPhone.
 - Server: `GET /api/ipfs/:cid` serves token logos stored on IPFS (raster images only, cached in memory, `WREN_RL_MEDIA_PER_MIN`). The app loads IPFS logos through it first, then public gateways, then falls back to a letter avatar.
 
 ### Fixed
 - Token page: a rare error when the honeypot result arrived before the token details.
+- Long addresses in Terminal messages no longer overflow the chat bubble on phones.
+- Watchlist entries saved without a symbol now fill in their name and symbol instead of showing `$?`.
 
 ### Changed
+- No demonstration content left in the app. API Market, Skills, the sample trade board, the leaderboard, the approvals tab and the made-up billing figures are gone; each page shows live data or says plainly what is not available yet (Stake, recurring buys, signing on the hosted server). The ticker shows "RPC unreachable" instead of a guessed block.
+- Agent templates create real agents; the Agents Activity, Graph and Automations tabs show your own data.
+- Agent schedules are validated (400 for a format the runner does not understand).
+- App docs rewritten from `docs-src/app` to describe the app as it is.
+- Landing page: no invented example numbers.
 - The contract address shows "Soon" instead of the zero address until the token launches (landing CA pill and the two token cards on Stake), with no copy button. The placeholder stays in the config; setting the real address shows it again.
 
 ### Fixed

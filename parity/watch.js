@@ -26,13 +26,23 @@ const WLIST=(()=>{
   async function prices(L){
     const out={},by={};L.forEach(w=>(by[w.ch]=by[w.ch]||[]).push(w.addr));
     await Promise.all(Object.entries(by).map(async([ch,addrs])=>{
-      if(ch==='ely'){await Promise.all(addrs.map(a=>X.j(X.MON+'/api/tokens/'+a,null,60000,'montra').then(t=>{const x=t&&(t.token||t);if(x)out[id(ch,a)]={price:+x.priceUsd||null,ch24:x.change24hPct,mcap:x.marketCapUsd,img:x.imageUrl}}).catch(()=>{})));return}
+      if(ch==='ely'){await Promise.all(addrs.map(a=>X.j(X.MON+'/api/tokens/'+a,null,60000,'montra').then(t=>{const x=t&&(t.token||t);if(x)out[id(ch,a)]={sym:x.symbol||x.ticker||'',name:x.name||'',price:+x.priceUsd||null,ch24:x.change24hPct,mcap:x.marketCapUsd,img:x.imageUrl}}).catch(()=>{})));return}
       if(!DSID[ch])return;
       for(let i=0;i<addrs.length;i+=30){try{const d=await X.j(`https://api.dexscreener.com/tokens/v1/${DSID[ch]}/${addrs.slice(i,i+30).join(',')}`,null,60000,'dexscreener');
         (Array.isArray(d)?d:[]).forEach(p=>{const k=id(ch,p.baseToken.address);if(!out[k]||(p.liquidity&&p.liquidity.usd||0)>(out[k].liq||0))out[k]={sym:p.baseToken.symbol,name:p.baseToken.name,price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,img:p.info&&p.info.imageUrl}})}catch(e){}}
     }));
+    // a token no market lists yet (for example still on a bonding curve) gets its symbol and name from the token contract
+    await Promise.all(L.filter(w=>!w.sym&&w.ch!=='sol'&&X.RPC[w.ch]&&!(out[id(w.ch,w.addr)]||{}).sym).slice(0,10).map(async w=>{
+      try{const [sy,nm]=await Promise.all(['0x95d89b41','0x06fdde03'].map(d=>X.rpc(w.ch,'eth_call',[{to:w.addr,data:d},'latest'],600000).then(abiStr).catch(()=>'')));
+        if(sy){const k=id(w.ch,w.addr);out[k]=Object.assign(out[k]||{},{sym:sy,name:nm||''})}}catch(e){}}));
     return out;
   }
+  // decode an ABI string return value (or a bytes32 one, used by a few old tokens)
+  function abiStr(h){h=String(h||'').replace(/^0x/,'');if(!h)return '';
+    const dec=x=>{try{return decodeURIComponent(x.replace(/(00)+$/,'').replace(/../g,'%$&'))}catch(e){return ''}};
+    if(h.length===64)return dec(h).replace(/[^\x20-\x7e]/g,'').trim().slice(0,32);
+    const len=parseInt(h.slice(64,128),16);if(!(len>0&&len<=64))return '';
+    return dec(h.slice(128,128+len*2)).replace(/[\u0000-\u001f]/g,'').trim().slice(0,32)}
   function notify(title,body,ch,a){
     toast(title);
     if(!alertsOn())return;
@@ -47,7 +57,8 @@ const WLIST=(()=>{
       const P=await prices(L);await new Promise(r=>setTimeout(r,4000));   // give the honeypot screen a moment
       const cur=load();let changed=false;
       cur.forEach(w=>{const p=P[id(w.ch,w.addr)],s=X.secOf(w.ch,w.addr);
-        if(p){if(!w.sym&&p.sym){w.sym=p.sym;w.name=p.name||''}w.price=p.price;w.ch24=p.ch24;w.liq=p.liq;w.mcap=p.mcap;if(!w.img&&p.img)w.img=p.img;if(w.p0==null&&p.price){w.p0=p.price;w.pA=p.price}changed=true;
+        if(p&&!w.sym&&p.sym){w.sym=p.sym;w.name=p.name||'';changed=true}
+        if(p&&p.price!==undefined){w.price=p.price;w.ch24=p.ch24;w.liq=p.liq;w.mcap=p.mcap;if(!w.img&&p.img)w.img=p.img;if(w.p0==null&&p.price){w.p0=p.price;w.pA=p.price}changed=true;
           if(w.pA&&p.price){const m=(p.price/w.pA-1)*100;if(Math.abs(m)>=MOVE){notify(`$${w.sym||'Token'} ${m>0?'up':'down'} ${Math.abs(m).toFixed(0)}%`,`Now ${fp(p.price)} on ${CH[w.ch]?CH[w.ch].n:w.ch}`,w.ch,w.addr);w.pA=p.price}}}
         if(s&&s.v!=='pend'&&s.v!==w.v){if(s.v==='hp'&&w.v!=='hp')notify(`$${w.sym||'Token'} flagged as a honeypot`,s.why,w.ch,w.addr);w.v=s.v;w.why=s.why;w.src=s.src;changed=true}});
       if(changed)save(cur);
