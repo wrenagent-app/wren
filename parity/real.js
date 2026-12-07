@@ -143,6 +143,9 @@ const REAL=(()=>{
        <div class="tools"><div class="eyebrow">${I('wrench')}Tools it calls</div><div class="chips" style="margin-top:8px">${tools.map(x=>`<span class="chip mono">${x}</span>`).join('')}</div></div>
        <p class="caveat">${cav}</p>
        <div class="tpl-foot"><div><div class="slug">${slug}</div><div class="sched">${I('clock')}${sch}</div></div><button class="btn light" data-tplmake="${i}">${I('bot')}Create</button></div></div>`).join('')}</div>`;
+    if(tab==='fleet'&&!signed())return signBox('bot','Sign in to see your agents','An agent has a name, a goal and a schedule. The server runs it while the AI is on and saves each report as a note. Agents only read: they never move funds.')
+      +`<div class="eyebrow" style="margin-top:22px">Start from a template</div><div class="trust-grid three" style="margin-top:10px">${TPL.slice(0,3).map(([t,d,chs,,,,sch])=>`<div class="card stepc"><div class="chips" style="margin:0 0 8px">${chs.map(k=>`<span class="badge c-${CH[k].cls}">${ci(k,14)}${CH[k].s}</span>`).join('')}</div><h3 style="font-size:18px">${t}</h3><p class="muted" style="font-size:13px">${d}</p><p class="mono muted" style="font-size:11px;margin-top:8px">${I('clock')} ${sch}</p></div>`).join('')}</div>`
+      +`<div style="margin-top:14px"><button class="btn ghost" data-agtab="templates" type="button">${I('layout')}See all ${TPL.length} templates</button></div>`;
     if(tab==='activity')return signed()?`<div class="card stepc" style="margin-top:16px" id="agAct"><div class="eyebrow">Recent runs and notes</div>${skel}</div>`:signBox('activity','Sign in to see agent activity','Every run report and note from your agents, newest first.');
     if(tab==='graph')return signed()?`<div class="card stepc" style="margin-top:16px"><div class="eyebrow">Your workspace</div><p class="muted" style="font-size:13px">You, your agents, your vault documents and your memories, read from your account.</p><canvas id="rgcv" style="width:100%;height:420px;display:block;margin-top:10px"></canvas><p class="fine" id="rgStat">Loading…</p></div>`:signBox('share','Sign in to see your graph','Your agents, vault documents and memories, drawn from your account.');
     if(tab==='automations')return `<div class="trust-grid two" style="margin-top:16px">
@@ -288,10 +291,13 @@ const REAL=(()=>{
     if(x=e.target.closest('#rbTabs button')){e.preventDefault();e.stopPropagation();billTab=x.dataset.k;rerender();return}
     if(x=e.target.closest('#pTabs [data-k="wren"]')){e.preventDefault();e.stopPropagation();go('wren');return}
     if(x=e.target.closest('[data-tcat]')){toolCat=x.dataset.tcat;rerender();return}
-    if(x=e.target.closest('[data-agtab]')){state.agents=x.dataset.agtab;return}
+    if(x=e.target.closest('[data-agtab]')){state.agents=x.dataset.agtab;if(x.tagName==='BUTTON'){e.preventDefault();rerender()}return}
     if(x=e.target.closest('[data-tplmake]')){e.preventDefault();e.stopPropagation();const t=TPL[+x.dataset.tplmake];
       if(!signed()){toast('Sign in to create an agent');return}
-      try{await BE.call('/agents',{method:'POST',body:JSON.stringify({name:t[5],goal:t[1],schedule:t[6]})});toast(`Created ${t[5]}`);state.agents='fleet';rerender()}catch(er){toast(er.message)}}
+      try{let sch=t[6];const hrs=s=>{const m=/(\d+)\s*h/i.exec(s);return m?+m[1]:/daily/i.test(s)?24:/weekly/i.test(s)?168:/hourly/i.test(s)?1:0};
+        // a template faster than the account's $WREN tier allows is created at the tier's fastest schedule
+        try{const d=await BE.call('/agents');if(d.minIntervalH&&hrs(sch)<d.minIntervalH)sch='every '+d.minIntervalH+'h'}catch(x){}
+        await BE.call('/agents',{method:'POST',body:JSON.stringify({name:t[5],goal:t[1],schedule:sch})});toast(sch===t[6]?`Created ${t[5]}`:`Created ${t[5]}, ${sch} on your tier`);state.agents='fleet';rerender()}catch(er){toast(er.message)}}
   },true);
   const _la=LIVE.after;LIVE.after=(b,a)=>{_la(b,a);paintConn();
     if(b==='apimarket')fillApi();if(b==='wren')fillWren();if(b==='billing')fillBilling();if(b==='profile'&&signed())fillProfile();

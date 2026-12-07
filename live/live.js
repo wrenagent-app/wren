@@ -196,14 +196,16 @@ const LIVE=(()=>{
   async function fillRadar(){
     const el=$('#rBody');if(!el)return;
     try{
-      const lp=LP[R.chain];const raw=lp?await newest(R.chain):await pools(R.chain,'new_pools',1);const srcL=lp||'GeckoTerminal';
+      const lp=LP[R.chain];let raw=lp?await newest(R.chain):await pools(R.chain,'new_pools',1);let srcL=lp||'GeckoTerminal';
+      // pump.fun only streams launches from the moment the page connects: fill the gap with the newest Solana pools
+      if(R.chain==='sol'&&raw.length<8){try{const g=await pools('sol','new_pools',1);const have=new Set(raw.map(r=>r.addr));const add=g.filter(r=>r.addr&&!have.has(r.addr));if(add.length){raw=raw.concat(add);srcL='pump.fun + GeckoTerminal'}}catch(e){}}
       const maxAge={'1h':36e5,'24h':864e5,'7d':6048e5}[R.age];
       const c=symCounts(raw);raw.forEach(r=>r.risk=riskOf(r,c));
       let L=raw.filter(r=>!r.created||Date.now()-r.created<=maxAge).filter(r=>(r.liq||0)>=+R.liq).filter(r=>!R.fnew||(r.created&&Date.now()-r.created<864e5)).filter(r=>!R.fgrad||grad(r));
       const key={newest:r=>r.created||0,liq:r=>r.liq||0,vol:r=>r.vol||0,mcap:r=>r.mcap||0,risk:r=>r.risk.s}[R.sort];L.sort((a,b)=>key(b)-key(a));
       const shared=Object.entries(c).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]).slice(0,5);
       const sh=$('#rShared');if(sh){sh.style.display=shared.length?'':'none';sh.querySelector('span').innerHTML=`<b>Several tokens share a symbol: ${shared.map(([s,n])=>`${esc(s)} (${n} tokens)`).join(', ')}</b><br>Anyone can launch a token with any name or symbol. Only the contract address identifies a token: compare addresses before you trade.`}
-      if(!L.length){el.innerHTML=`<div class="panel empty"><span class="ib">${I('radar')}</span><b>No tokens match</b><p>${R.chain==='sol'&&!raw.length?'Listening to pump.fun: new tokens appear here the second they are created.':'Loosen the age or liquidity filter.'}</p></div>`;markLive(null,srcL);return}
+      if(!L.length){el.innerHTML=`<div class="panel empty"><span class="ib">${I('radar')}</span><b>No tokens match</b><p>${R.chain==='sol'&&!raw.length?'Listening to pump.fun: new tokens appear here the second they are created.':R.fgrad?'No launch is between 70% and 99% of its bonding curve right now. Launches show up here as they get close to graduating.':'Loosen the age or liquidity filter.'}</p></div>`;markLive(null,srcL);return}
       const risk=r=>`<span class="lv-rk ${r.risk.l}" title="${esc(r.risk.why.join(', ')||'no red flags found')}">${r.risk.s} · ${r.risk.l}</span><small class="muted">${esc(r.risk.why.slice(0,2).join(', ')||'no red flags found')}</small>`;
       el.innerHTML=`<div class="tbl-wrap ttable" style="margin-top:0"><table><thead><tr><th>TOKEN</th><th class="num">CREATED</th><th class="num">LIQUIDITY</th><th class="num">VOL 24H</th><th class="num">${raw.some(r=>r.holders!=null)?'HOLDERS':'TRADERS 24H'}</th><th class="num">MCAP</th><th class="num">RISK</th></tr></thead><tbody>
         ${L.map(r=>`<tr data-tok="${esc(r.addr)}" data-tch="${R.chain}"><td><div class="tok">${avatar(r.sym,r.img)}<div><b>$${esc(r.sym)}</b><span class="nm">${esc(r.name)}</span><div class="addr">${ci(R.chain,14)} ${short(r.addr)} ${tags(flags(r,c))}</div></div></div></td><td class="num">${ago(r.created)||'n/a'}</td><td class="num">${r.liq==null?'n/a':fm(r.liq)}</td><td class="num">${r.vol==null?'n/a':fm(r.vol)}</td><td class="num">${(r.holders!=null?r.holders:r.traders)==null?'n/a':(r.holders!=null?r.holders:r.traders).toLocaleString()}</td><td class="num">${r.mcap?fm(r.mcap):'n/a'}</td><td class="num lv-risk">${risk(r)}</td></tr>`).join('')}</tbody></table></div>
@@ -247,7 +249,7 @@ const LIVE=(()=>{
     if(base!=='token')stopToken();else{fillToken();return}
     if(base==='chains'&&arg)fillChain(ALIAS[arg]||arg);
     else if(base==='chains')fillChains();
-    else if(base==='radar')fillRadar();
+    else if(base==='radar'){fillRadar();if(typeof pumpStart==='function')pumpStart()}
     else if(base==='trade'||(base==='wallet'&&state.wallet==='trade'))fillTrade();
   }
   const chainKey=a=>{a=ALIAS[a]||a;return META[a]?a:null};

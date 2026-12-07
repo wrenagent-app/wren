@@ -1019,16 +1019,7 @@ function pageSettings(){
   <p class="mono muted" style="font-size:11px;margin-top:20px">${N.toUpperCase()} APP V${CFG.appVer} · MCP ${CFG.ver}</p></div>`;
 }
 const PTABS=[['profile','Profile'],['billing','Billing'],['usage','Usage'],['keys','API keys'],['prov','Provider keys <span class="soon-tag">SOON</span>'],['lb','Leaderboard'],['stake','Stake']];
-function pageStake(){
-  const rules=[['Revenue share, not governance',`Lock ${N.toUpperCase()} and earn a pro-rata share of a fixed daily USDG reward pool. There is no voting power.`],['Lock tiers','7, 30 or 90 days, with reward multipliers of 1x, 1.5x and 2x. You keep earning through the lock.'],['Early exit costs 10%',`Unstaking before your lock ends forfeits 10% of that position's accrued USDG reward. Your ${N.toUpperCase()} is returned in full.`],['APR is variable',`The pool is fixed, so APR falls as more ${N.toUpperCase()} is staked. We show no APR until staking opens.`]];
-  return `<div class="page">${head('Account','coins','Stake','Stake the Robinhood Chain staking token.')}${tabs('pTabs',PTABS,'stake','sm')}
-  <div class="card stepc" style="margin-top:20px"><div class="eyebrow">Status</div><h3>New stakes are paused</h3><p class="muted" style="font-size:14px">Nothing is lost: positions opened earlier on Robinhood Chain stay safe, and this page switches to them automatically so you can unstake or claim.</p>
-   <div class="trust-grid two">${rules.map(([b,p])=>`<div class="tw"><b>${b}</b><p style="margin-bottom:0">${p}</p></div>`).join('')}</div></div>
-  <div class="trust-grid two">
-   <div class="card stepc"><div class="eyebrow">Staking token</div><h3>${N.toUpperCase()} on Robinhood Chain</h3><p class="muted" style="font-size:13px">The ERC-20 this program stakes. Staking from the app wallet is not available yet; signing is off on the hosted server today.</p><div style="margin:12px 0">${cbadge('rh')}</div>${/^0x0{40}$/i.test(CFG.stakeToken)?'<div class="cmd"><span class="t">Soon</span></div>':`<div class="cmd"><span class="t">${CFG.stakeToken}</span><button data-copy="${CFG.stakeToken}">${I('copy')}</button></div>`}<p class="mono muted" style="font-size:11px">ERC-20 · 18 decimals · chain 4663 · App wallet balance n/a</p></div>
-   <div class="card stepc"><div class="eyebrow">Not the staking token</div><h3>Official $${N.toUpperCase()} (Elysium)</h3><p class="muted" style="font-size:13px">The official $${N.toUpperCase()} contract. It cannot be staked here: the app reads Elysium only, and Wren holds no Elysium wallet.</p><div style="margin:12px 0">${cbadge('ely')}</div>${/^0x0{40}$/i.test(CFG.officialToken)?'<div class="cmd"><span class="t">Soon</span></div>':`<div class="cmd"><span class="t">${CFG.officialToken}</span><button data-copy="${CFG.officialToken}">${I('copy')}</button></div>`}<p class="mono muted" style="font-size:11px">ERC-20 · 18 decimals · chain 99901 · Market price n/a</p></div></div>
-  <p class="fine">Staking is not live for new deposits. Rules above describe the existing program and may change before it reopens.</p></div>`;
-}
+function pageStake(){return ''} // replaced at runtime by pageStakeReal (parity/real.js)
 
 /* ---------- router ---------- */
 const ROUTES={
@@ -1903,14 +1894,16 @@ const LIVE=(()=>{
   async function fillRadar(){
     const el=$('#rBody');if(!el)return;
     try{
-      const lp=LP[R.chain];const raw=lp?await newest(R.chain):await pools(R.chain,'new_pools',1);const srcL=lp||'GeckoTerminal';
+      const lp=LP[R.chain];let raw=lp?await newest(R.chain):await pools(R.chain,'new_pools',1);let srcL=lp||'GeckoTerminal';
+      // pump.fun only streams launches from the moment the page connects: fill the gap with the newest Solana pools
+      if(R.chain==='sol'&&raw.length<8){try{const g=await pools('sol','new_pools',1);const have=new Set(raw.map(r=>r.addr));const add=g.filter(r=>r.addr&&!have.has(r.addr));if(add.length){raw=raw.concat(add);srcL='pump.fun + GeckoTerminal'}}catch(e){}}
       const maxAge={'1h':36e5,'24h':864e5,'7d':6048e5}[R.age];
       const c=symCounts(raw);raw.forEach(r=>r.risk=riskOf(r,c));
       let L=raw.filter(r=>!r.created||Date.now()-r.created<=maxAge).filter(r=>(r.liq||0)>=+R.liq).filter(r=>!R.fnew||(r.created&&Date.now()-r.created<864e5)).filter(r=>!R.fgrad||grad(r));
       const key={newest:r=>r.created||0,liq:r=>r.liq||0,vol:r=>r.vol||0,mcap:r=>r.mcap||0,risk:r=>r.risk.s}[R.sort];L.sort((a,b)=>key(b)-key(a));
       const shared=Object.entries(c).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]).slice(0,5);
       const sh=$('#rShared');if(sh){sh.style.display=shared.length?'':'none';sh.querySelector('span').innerHTML=`<b>Several tokens share a symbol: ${shared.map(([s,n])=>`${esc(s)} (${n} tokens)`).join(', ')}</b><br>Anyone can launch a token with any name or symbol. Only the contract address identifies a token: compare addresses before you trade.`}
-      if(!L.length){el.innerHTML=`<div class="panel empty"><span class="ib">${I('radar')}</span><b>No tokens match</b><p>${R.chain==='sol'&&!raw.length?'Listening to pump.fun: new tokens appear here the second they are created.':'Loosen the age or liquidity filter.'}</p></div>`;markLive(null,srcL);return}
+      if(!L.length){el.innerHTML=`<div class="panel empty"><span class="ib">${I('radar')}</span><b>No tokens match</b><p>${R.chain==='sol'&&!raw.length?'Listening to pump.fun: new tokens appear here the second they are created.':R.fgrad?'No launch is between 70% and 99% of its bonding curve right now. Launches show up here as they get close to graduating.':'Loosen the age or liquidity filter.'}</p></div>`;markLive(null,srcL);return}
       const risk=r=>`<span class="lv-rk ${r.risk.l}" title="${esc(r.risk.why.join(', ')||'no red flags found')}">${r.risk.s} · ${r.risk.l}</span><small class="muted">${esc(r.risk.why.slice(0,2).join(', ')||'no red flags found')}</small>`;
       el.innerHTML=`<div class="tbl-wrap ttable" style="margin-top:0"><table><thead><tr><th>TOKEN</th><th class="num">CREATED</th><th class="num">LIQUIDITY</th><th class="num">VOL 24H</th><th class="num">${raw.some(r=>r.holders!=null)?'HOLDERS':'TRADERS 24H'}</th><th class="num">MCAP</th><th class="num">RISK</th></tr></thead><tbody>
         ${L.map(r=>`<tr data-tok="${esc(r.addr)}" data-tch="${R.chain}"><td><div class="tok">${avatar(r.sym,r.img)}<div><b>$${esc(r.sym)}</b><span class="nm">${esc(r.name)}</span><div class="addr">${ci(R.chain,14)} ${short(r.addr)} ${tags(flags(r,c))}</div></div></div></td><td class="num">${ago(r.created)||'n/a'}</td><td class="num">${r.liq==null?'n/a':fm(r.liq)}</td><td class="num">${r.vol==null?'n/a':fm(r.vol)}</td><td class="num">${(r.holders!=null?r.holders:r.traders)==null?'n/a':(r.holders!=null?r.holders:r.traders).toLocaleString()}</td><td class="num">${r.mcap?fm(r.mcap):'n/a'}</td><td class="num lv-risk">${risk(r)}</td></tr>`).join('')}</tbody></table></div>
@@ -1954,7 +1947,7 @@ const LIVE=(()=>{
     if(base!=='token')stopToken();else{fillToken();return}
     if(base==='chains'&&arg)fillChain(ALIAS[arg]||arg);
     else if(base==='chains')fillChains();
-    else if(base==='radar')fillRadar();
+    else if(base==='radar'){fillRadar();if(typeof pumpStart==='function')pumpStart()}
     else if(base==='trade'||(base==='wallet'&&state.wallet==='trade'))fillTrade();
   }
   const chainKey=a=>{a=ALIAS[a]||a;return META[a]?a:null};
@@ -2733,6 +2726,9 @@ const REAL=(()=>{
        <div class="tools"><div class="eyebrow">${I('wrench')}Tools it calls</div><div class="chips" style="margin-top:8px">${tools.map(x=>`<span class="chip mono">${x}</span>`).join('')}</div></div>
        <p class="caveat">${cav}</p>
        <div class="tpl-foot"><div><div class="slug">${slug}</div><div class="sched">${I('clock')}${sch}</div></div><button class="btn light" data-tplmake="${i}">${I('bot')}Create</button></div></div>`).join('')}</div>`;
+    if(tab==='fleet'&&!signed())return signBox('bot','Sign in to see your agents','An agent has a name, a goal and a schedule. The server runs it while the AI is on and saves each report as a note. Agents only read: they never move funds.')
+      +`<div class="eyebrow" style="margin-top:22px">Start from a template</div><div class="trust-grid three" style="margin-top:10px">${TPL.slice(0,3).map(([t,d,chs,,,,sch])=>`<div class="card stepc"><div class="chips" style="margin:0 0 8px">${chs.map(k=>`<span class="badge c-${CH[k].cls}">${ci(k,14)}${CH[k].s}</span>`).join('')}</div><h3 style="font-size:18px">${t}</h3><p class="muted" style="font-size:13px">${d}</p><p class="mono muted" style="font-size:11px;margin-top:8px">${I('clock')} ${sch}</p></div>`).join('')}</div>`
+      +`<div style="margin-top:14px"><button class="btn ghost" data-agtab="templates" type="button">${I('layout')}See all ${TPL.length} templates</button></div>`;
     if(tab==='activity')return signed()?`<div class="card stepc" style="margin-top:16px" id="agAct"><div class="eyebrow">Recent runs and notes</div>${skel}</div>`:signBox('activity','Sign in to see agent activity','Every run report and note from your agents, newest first.');
     if(tab==='graph')return signed()?`<div class="card stepc" style="margin-top:16px"><div class="eyebrow">Your workspace</div><p class="muted" style="font-size:13px">You, your agents, your vault documents and your memories, read from your account.</p><canvas id="rgcv" style="width:100%;height:420px;display:block;margin-top:10px"></canvas><p class="fine" id="rgStat">Loading…</p></div>`:signBox('share','Sign in to see your graph','Your agents, vault documents and memories, drawn from your account.');
     if(tab==='automations')return `<div class="trust-grid two" style="margin-top:16px">
@@ -2878,10 +2874,13 @@ const REAL=(()=>{
     if(x=e.target.closest('#rbTabs button')){e.preventDefault();e.stopPropagation();billTab=x.dataset.k;rerender();return}
     if(x=e.target.closest('#pTabs [data-k="wren"]')){e.preventDefault();e.stopPropagation();go('wren');return}
     if(x=e.target.closest('[data-tcat]')){toolCat=x.dataset.tcat;rerender();return}
-    if(x=e.target.closest('[data-agtab]')){state.agents=x.dataset.agtab;return}
+    if(x=e.target.closest('[data-agtab]')){state.agents=x.dataset.agtab;if(x.tagName==='BUTTON'){e.preventDefault();rerender()}return}
     if(x=e.target.closest('[data-tplmake]')){e.preventDefault();e.stopPropagation();const t=TPL[+x.dataset.tplmake];
       if(!signed()){toast('Sign in to create an agent');return}
-      try{await BE.call('/agents',{method:'POST',body:JSON.stringify({name:t[5],goal:t[1],schedule:t[6]})});toast(`Created ${t[5]}`);state.agents='fleet';rerender()}catch(er){toast(er.message)}}
+      try{let sch=t[6];const hrs=s=>{const m=/(\d+)\s*h/i.exec(s);return m?+m[1]:/daily/i.test(s)?24:/weekly/i.test(s)?168:/hourly/i.test(s)?1:0};
+        // a template faster than the account's $WREN tier allows is created at the tier's fastest schedule
+        try{const d=await BE.call('/agents');if(d.minIntervalH&&hrs(sch)<d.minIntervalH)sch='every '+d.minIntervalH+'h'}catch(x){}
+        await BE.call('/agents',{method:'POST',body:JSON.stringify({name:t[5],goal:t[1],schedule:sch})});toast(sch===t[6]?`Created ${t[5]}`:`Created ${t[5]}, ${sch} on your tier`);state.agents='fleet';rerender()}catch(er){toast(er.message)}}
   },true);
   const _la=LIVE.after;LIVE.after=(b,a)=>{_la(b,a);paintConn();
     if(b==='apimarket')fillApi();if(b==='wren')fillWren();if(b==='billing')fillBilling();if(b==='profile'&&signed())fillProfile();

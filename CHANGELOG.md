@@ -5,6 +5,7 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- Agents: signed-out visitors see three templates under the sign-in box. Creating from a template uses the fastest schedule the account's $WREN tier allows when the template's own schedule is faster.
 - The $WREN contract on Robinhood Chain, `0xE6041D83aceD0923951586959500e006CC4F9c66`: on the landing CA pill, a contract card on the $WREN page (copy, token page, DexScreener) and the Stake page. The Stake page now lists the official token on Robinhood Chain (it said Elysium) and shows the staking contract as not deployed.
 - $WREN holder tiers. The server reads the $WREN balance (sign-in wallet plus app wallet, `balanceOf` on Robinhood Chain) and sets the daily AI allowance, the agent count and the fastest schedule: Free (50 a day, 2 agents, every 12 hours), Holder at 100,000 (200 a day, 10 agents, hourly), Core at 1,000,000 (no daily limit, 25 agents, hourly). Off until `WREN_TOKEN_ADDRESS` is set. New `GET /api/token`; `/me` includes `tier`; `/health` reports `tiers`.
 - A $WREN page in the app: the tier table, your balance and tier, and what the next tier needs. Billing → Usage names your tier.
@@ -18,6 +19,8 @@ All notable changes to this project are listed here.
 - Server: `GET /api/ipfs/:cid` serves token logos stored on IPFS (raster images only, cached in memory, `WREN_RL_MEDIA_PER_MIN`). The app loads IPFS logos through it first, then public gateways, then falls back to a letter avatar.
 
 ### Fixed
+- Token Radar on Solana no longer opens empty while the pump.fun stream connects: it fills with the newest Solana pools from GeckoTerminal until the stream has enough launches, and the pump.fun stream now starts when the Radar opens.
+- Token Radar's Graduating filter explains an empty result (no launch between 70% and 99% of its curve) instead of suggesting looser filters.
 - Token page: a rare error when the honeypot result arrived before the token details.
 - Long addresses in Terminal messages no longer overflow the chat bubble on phones.
 - Watchlist entries saved without a symbol now fill in their name and symbol instead of showing `$?`.
