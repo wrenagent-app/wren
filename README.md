@@ -247,7 +247,7 @@ sequenceDiagram
 - **Memory** stores facts with tags and a source (`app` or `mcp`), and supports search by words or tag.
 - **Vault** stores documents. Every save is a new version, a save based on an outdated version is rejected (409) instead of silently overwriting, and restoring copies an old version forward.
 - **Agents** have a name, a goal, a status, a schedule and a notes log. `canMoveFunds` is always `false`.
-- **$WREN holder tiers** raise the daily AI allowance, the number of agents and how often they run, based on the $WREN balance of the sign-in wallet and the app wallet on Robinhood Chain. The server only reads balances; nothing is staked or moved. Off until `WREN_TOKEN_ADDRESS` is set.
+- **$WREN holder tiers** raise the daily AI allowance, the number of agents and how often they run, based on the $WREN balance of the sign-in wallet and the app wallet on Robinhood Chain. The server only reads balances; nothing is staked or moved. Off until `WREN_TOKEN_ADDRESS` is set to the $WREN contract, `0xE6041D83aceD0923951586959500e006CC4F9c66` on Robinhood Chain.
 - **API keys** use the format `wren_sk_` plus 32 characters. Each key is shown once, stored as a SHA-256 hash, capped at 8 per account, and revocable at any time. A key lets the Wren MCP act as your account for memory, vault and agents. Keys can never sign transactions.
 - **The AI Terminal** streams answers over Server-Sent Events. The model (default `claude-sonnet-5-5`) can call two read-only tools:
   - `get_token(chain, address)`: GeckoTerminal, DexScreener and Montra data for a token.

@@ -107,7 +107,7 @@ const REAL=(()=>{
     const live=!z(CFG.stakeToken);
     return `<div class="page">${head('Account','coins','Stake',`Staking for the ${N.toUpperCase()} token.`)}${tabs('pTabs',PTABS,'stake','sm')}
      <div class="card stepc" style="margin-top:20px"><div class="eyebrow">Status</div><h3>${live?'Staking contract announced':'Staking has not started'}</h3><p class="muted" style="font-size:14px">${live?'The staking token address is below. Staking from the app wallet needs signing, which is off on the hosted server today.':`Staking for $${N.toUpperCase()} has not opened, so no positions exist. Holding $${N.toUpperCase()} already raises your limits in ${N}: see the <a href="#/wren">$${N.toUpperCase()}</a> page. This page will show the staking contract and your positions once staking opens.`}</p></div>
-     <div class="trust-grid two">${card('Staking token',`${N.toUpperCase()} on Robinhood Chain`,'The ERC-20 staking will use.','rh',CFG.stakeToken,'ERC-20 · chain 4663')}${card('Official token',`$${N.toUpperCase()} on Elysium`,'The official contract, shown here once it launches. The app reads Elysium only.','ely',CFG.officialToken,'ERC-20 · chain 99901')}</div>
+     <div class="trust-grid two">${card('Official token',`$${N.toUpperCase()} on Robinhood Chain`,'The official $'+N.toUpperCase()+' contract. Staking will use this token once it opens.','rh',CFG.officialToken,'ERC-20 · chain 4663 · 18 decimals')}${card('Staking contract','Not deployed','Announced here and on @wrenagentapp when staking opens.','rh',CFG.stakeToken,'Robinhood Chain · chain 4663')}</div>
      <p class="fine">No APR, rewards or lock terms are promised until staking opens. Contract addresses are only ever announced here and on <a href="https://x.com/wrenagentapp" target="_blank" rel="noopener">@wrenagentapp</a>.</p></div>`;
   }
 
@@ -210,9 +210,16 @@ const REAL=(()=>{
   const fmtN=n=>Number(n).toLocaleString('en-US');
   const aiTxt=t=>t.aiPerDay?fmtN(t.aiPerDay)+' / day':'No daily limit';
   const aiLong=t=>t.aiPerDay?fmtN(t.aiPerDay)+' AI messages a day':'no daily AI limit';
+  function wrenCa(){const a=CFG.officialToken;if(/^0x0{40}$/i.test(a))return '';
+    return `<div class="card stepc" style="margin-top:18px"><div class="eyebrow">Contract</div><h3>$${N.toUpperCase()} on Robinhood Chain</h3>
+      <div class="cmd" style="margin:12px 0"><span class="t" style="overflow-wrap:anywhere">${a}</span><button data-copy="${a}" aria-label="Copy contract address">${I('copy')}</button></div>
+      <p class="mono muted" style="font-size:11px">ERC-20 · chain 4663 · 18 decimals · supply 1,000,000,000</p>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn ghost" href="#/token/rh/${a.toLowerCase()}">${I('chart')}Token page</a><a class="btn ghost" href="https://dexscreener.com/robinhood/${a.toLowerCase()}" target="_blank" rel="noopener">${I('ext')}DexScreener</a></div>
+      <p class="fine" style="margin-top:10px">This is the only official $${N.toUpperCase()} contract. Check the address before you buy.</p></div>`}
   function pageWren(){
     return `<div class="page">${head('Account','coins','$'+N.toUpperCase(),`Hold $${N.toUpperCase()} to raise your limits in ${N}. Nothing is staked, locked or sent: the server only reads your balance.`)}${tabs('pTabs',PTABS,'wren','sm')}
-     <div id="wrTiers" style="margin-top:18px">${skel}</div>
+     ${wrenCa()}
+     <div id="wrTiers" style="margin-top:14px">${skel}</div>
      <div id="wrMine" style="margin-top:14px"></div>
      <div class="card stepc" style="margin-top:14px"><div class="eyebrow">How it works</div>
       <div class="lv-srcrow"><div><b>Where the balance comes from</b><small class="muted" style="display:block">$${N.toUpperCase()} on Robinhood Chain, in the wallet you sign in with plus your ${N} app wallet. Read with balanceOf, refreshed every few minutes.</small></div></div>
@@ -230,8 +237,7 @@ const REAL=(()=>{
       <div class="wr-grid">${info.tiers.map(t=>`<div class="wr-tier" data-tier="${esc(t.id)}"><div class="eyebrow">${esc(t.name)}</div><h3>${t.min?fmtN(t.min)+'+':'0'} <small>$${N.toUpperCase()}</small></h3>
         <div class="lv-srcrow"><span>AI messages</span><b>${aiTxt(t)}</b></div>
         <div class="lv-srcrow"><span>Agents</span><b>${t.maxAgents==null?'No limit':t.maxAgents}</b></div>
-        <div class="lv-srcrow"><span>Fastest schedule</span><b>${t.minIntervalH<=1?'Hourly':'Every '+t.minIntervalH+' hours'}</b></div></div>`).join('')}</div>
-      ${info.enabled&&info.token?`<p class="fine" style="margin-top:10px">Contract on Robinhood Chain: <span class="mono" style="overflow-wrap:anywhere">${esc(info.token.address)}</span></p>`:''}</div>`;
+        <div class="lv-srcrow"><span>Fastest schedule</span><b>${t.minIntervalH<=1?'Hourly':'Every '+t.minIntervalH+' hours'}</b></div></div>`).join('')}</div></div>`;
     const m=$('#wrMine');if(!m)return;
     if(!signed()){m.innerHTML=signBox('coins','Sign in to see your tier','Your $'+N.toUpperCase()+' balance and the limits it gives you.').replace('margin-top:18px','margin-top:0');return}
     m.innerHTML=`<div class="card stepc">${skel}</div>`;

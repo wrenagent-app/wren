@@ -4,6 +4,16 @@ title: $WREN holder tiers
 ---
 Holding $WREN raises your limits in Wren. Nothing is staked, locked or sent: the Wren server only reads your balance with `balanceOf` on Robinhood Chain.
 
+## Contract
+
+The official $WREN contract on Robinhood Chain (chain 4663):
+
+```
+0xE6041D83aceD0923951586959500e006CC4F9c66
+```
+
+ERC-20, 18 decimals, 1,000,000,000 supply. It is shown on the landing page, the $WREN page and the Stake page. Any other address is not $WREN.
+
 ## Tiers
 
 | Tier | $WREN held | AI messages | Agents | Fastest schedule |
