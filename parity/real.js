@@ -217,7 +217,7 @@ const REAL=(()=>{
   chatView=function(){
     const row=t=>`<button data-ask="${esc(t)}"><span>${esc(t)}</span><span class="rk">${I('eye')}READ</span></button>`;
     const cards=['ely','base','rh','sol'].map(k=>`<div class="cc ${CH[k].cls}">${cbadge(k)}${SUG_CHAIN[k].map(row).join('')}</div>`).join('');
-    const intro=`<div class="bigicon">${LOGO_W}</div><h1>${N} here. What do you need?</h1><p class="sub">Live markets and honeypot checks on five chains. Paste a contract address to check it, or try a command below.</p>
+    const intro=`<div class="bigicon">${LOGO_W}</div><h1>${N} here. What do you need?</h1><p class="sub">Live markets and honeypot checks on eleven chains. Paste a contract address to check it, or try a command below.</p>
      <div class="lbl">FOR YOU</div><button class="sug" data-ask="help">${I('sparkles')}What can you do?</button><button class="sug" data-ask="watchlist">${I('star')}My watchlist</button>
      <div class="lbl">START WITH A CHAIN</div><div class="chain-cards">${cards}</div>`;
     const msgs=`<div class="msgs">${state.msgs.map(m=>m.r==='u'?`<div class="msg u">${esc(m.t)}</div>`:`<div class="msg a"><span class="av">${LOGO}</span><div>${m.t==='…'?'<span class="typing"><span></span><span></span><span></span></span>':m.h||esc(m.t)}</div></div>`).join('')}</div>`;
