@@ -129,7 +129,7 @@ const BE=(()=>{
   function paintQuote(){const el=$('#wQ');if(!el)return;const q=OPS.q;if(!q){el.innerHTML='';return}
     const sum=OPS.tab==='swap'
       ?qrow('You pay',`${esc(q.amount)} ${esc(q.fromSymbol||'')}${usdS(q.usd)}`)+qrow('You receive (estimate)',`${esc(q.amountOut||'')} ${esc(q.toSymbol||'')}${usdS(q.amountOutUsd)}`)
-        +qrow(`Minimum after ${(q.slippageBps||0)/100}% slippage`,`${esc(q.minAmountOut||'')} ${esc(q.toSymbol||'')}`)
+        +qrow('Minimum you receive',`${esc(q.minAmountOut||'')} ${esc(q.toSymbol||'')} <small class="muted">(${(q.slippageBps||0)/100}% slippage cap)</small>`)
         +qrow('Price impact',q.priceImpactPct==null?'n/a':`<span class="${q.priceImpactPct<-3?'dn':''}">${q.priceImpactPct}%</span>`)
         +qrow('Route',esc([q.aggregator,...(q.route||[])].filter(Boolean).join(' · ')))+qrow('Network fee (estimate)',q.gasUsd!=null?'$'+q.gasUsd:'')
       :qrow('You send',`${esc(q.amount)} ${esc(q.symbol||'')}${usdS(q.usd)}`)+qrow('To',`<span class="mono">${esc(q.to)}</span>`)+qrow('Network',esc(CH[q.chain]?CH[q.chain].n:q.chain));

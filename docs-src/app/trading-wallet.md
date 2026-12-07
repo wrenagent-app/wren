@@ -12,8 +12,8 @@ The Wallet page has a Send and a Swap form for the app wallet. They only work wh
 
 When signing is on:
 
-1. **Quote.** The server checks the amount against your limits and your balance and returns a quote. A swap quote shows what you pay, the estimated amount you receive, the minimum after slippage, the price impact, the route and an estimated network fee. A price impact worse than 3% is called out.
-2. **Confirm.** Your sign-in wallet signs the exact confirmation text (free, no transaction). You can open that text under the quote before signing.
+1. **Quote.** The server checks the amount against your limits and your balance and returns a quote. A swap quote shows what you pay, the estimated amount you receive, the minimum you receive, the price impact, the route and an estimated network fee. A price impact worse than 3% is called out. The server also prices the token you receive on its own and refuses a quote that would lose more than 10% of the value (or a token it cannot price), so the aggregator alone cannot set the terms.
+2. **Confirm.** Your sign-in wallet signs the exact confirmation text (free, no transaction). For a swap it includes the minimum you receive. You can open that text under the quote before signing.
 3. **Execute.** The server rebuilds the transaction, checks it against the quote (router, recipient, amounts, slippage), and only then signs and broadcasts it with the app wallet.
 
 | Chain | Send | Swap |

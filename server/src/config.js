@@ -71,6 +71,8 @@ export function loadConfig(env = process.env) {
     // Every send or swap must also be signed by the wallet the user signed in with (personal_sign of confirmMessage).
     requireWalletSignature: bool(env.WREN_REQUIRE_WALLET_SIGNATURE, true),
     slippageBps: num(env.WREN_SLIPPAGE_BPS, 100),
+    // A swap quote is refused when the output, priced independently, is worth this much less than the input (percent).
+    maxPriceImpactPct: num(env.WREN_MAX_PRICE_IMPACT_PCT, 10),
     // KyberSwap MetaAggregationRouterV2. Swap builds that target any other contract are refused.
     kyberRouter: env.WREN_KYBER_ROUTER || '0x6131B5fae19EA4f9D964eAc0408E4408b66337b5',
     rpc: {

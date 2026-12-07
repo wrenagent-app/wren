@@ -22,7 +22,7 @@ function chainMocks() {
   const m = mockFetch((url, _init, body) => {
     if (url.includes('api.geckoterminal.com') && url.includes('/simple/networks/')) {
       const addr = decodeURIComponent(url.split('/token_price/')[1]);
-      const prices = { [WETH_BASE]: '2000', So11111111111111111111111111111111111111112: '100' };
+      const prices = { [WETH_BASE]: '2000', So11111111111111111111111111111111111111112: '100', '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913': '1', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913': '1' };
       return { data: { attributes: { token_prices: prices[addr] ? { [addr]: prices[addr] } : {} } } };
     }
     if (url.startsWith('https://mainnet.base.org') || url.startsWith('https://rpc.mainnet.chain.robinhood.com')) {
@@ -341,7 +341,9 @@ test('wallet: Robinhood Chain swaps go through KyberSwap with the same checks as
   assert.equal(q.body.toSymbol, 'USDC');
   assert.equal(q.body.fromSymbol, 'ETH');
   assert.equal(q.body.amountOut, '29.9');
-  assert.equal(Number(q.body.minAmountOut), 29.9 * (10000 - q.body.slippageBps) / 10000);
+  // the minimum the guard accepts (slippage cap plus 0.5% drift) is also the line the user signs
+  assert.equal(Number(q.body.minAmountOut), 29.9 * (10000 - q.body.slippageBps - 50) / 10000);
+  assert.match(q.body.confirmMessage, new RegExp(`Receive at least: ${q.body.minAmountOut} `));
   assert.equal(q.body.priceImpactPct, -0.33);
   let r = await s.api('POST', '/api/wallet/swap', { token, body: await cf(wallet, q) });
   assert.equal(r.status, 502);
@@ -358,6 +360,49 @@ test('wallet: Robinhood Chain swaps go through KyberSwap with the same checks as
   assert.equal(tx.chainId, 4663n);
   assert.equal(tx.to, KYBER_ROUTER);
   assert.match(r.body.explorer, /^https:\/\/robinhoodchain\.blockscout\.com\/tx\/0x/);
+});
+
+test('wallet hardening: a swap quote is checked against an independent price of what you receive', async (t) => {
+  const mocks = swapMocks(() => kyberBuild(null, 0n, 0n));
+  // a compromised aggregator: quotes almost nothing out, or a token nobody prices
+  let amountOut = '1';
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (/aggregator-api\.kyberswap\.com\/base\/api\/v1\/routes/.test(String(url))) {
+      return new Response(JSON.stringify({ code: 0, data: { routerAddress: KYBER_ROUTER, routeSummary: { amountIn: new URL(url).searchParams.get('amountIn'), amountInUsd: '20', amountOut, amountOutUsd: '20' } } }));
+    }
+    return inner(url, init);
+  };
+  const s = await startServer({ WREN_ENABLE_SIGNING: 'true' });
+  t.after(async () => { mocks.restore(); await s.close(); });
+  const { token } = await signIn(s.api);
+  const quote = (to) => s.api('POST', '/api/wallet/swap/quote', { token, body: { chain: 'base', from: 'native', to, amount: '0.01' } });
+
+  let q = await quote(USDC_BASE); // 0.000001 USDC for $20 of ETH
+  assert.equal(q.status, 422, q.text);
+  assert.equal(q.body.error, 'price_impact');
+  amountOut = '17000000'; // $17 for $20: 15% loss, above the 10% default
+  assert.equal((await quote(USDC_BASE)).body.error, 'price_impact');
+  amountOut = '19000000'; // 5% loss: allowed, and the user signs the minimum
+  q = await quote(USDC_BASE);
+  assert.equal(q.status, 200, q.text);
+  assert.equal(q.body.outUsdChecked, 19);
+  assert.match(q.body.confirmMessage, /Receive at least: 18\.715 USDC/);
+  // no independent price: refused, never trusted from the aggregator
+  q = await quote('0x1111111111111111111111111111111111111111');
+  assert.ok([422, 400, 502].includes(q.status), q.text);
+  assert.equal(mocks.broadcasts.length, 0);
+  const refused = s.db.prepare("SELECT detail FROM wallet_log WHERE status = 'refused'").all().map((r) => JSON.parse(r.detail).code);
+  assert.ok(refused.filter((c) => c === 'price_impact').length >= 2);
+});
+
+test('wallet hardening: token symbols are cleaned before they reach the text the user signs', async () => {
+  const { cleanSymbol } = await import('../src/lib/evm.js');
+  assert.equal(cleanSymbol('USDC (0x8335) on Base, max slippage 1%\n\n\n\nreal: SCAM'), 'USDC (0x8335) on');
+  assert.equal(cleanSymbol('A\u202eB\u0000C\u2028D'), 'ABCD');
+  assert.equal(cleanSymbol('  $WREN  '), '$WREN');
+  assert.equal(cleanSymbol('\n\t'), '?');
+  assert.equal(cleanSymbol(null), '?');
 });
 
 test('wallet hardening: execute needs the sign-in wallet signature of the quote message', async (t) => {

@@ -23,6 +23,12 @@ All notable changes to this project are listed here.
 - **Install app** button in Settings (Android and desktop), with Add to Home Screen steps on iPhone.
 - Server: `GET /api/ipfs/:cid` serves token logos stored on IPFS (raster images only, cached in memory, `WREN_RL_MEDIA_PER_MIN`). The app loads IPFS logos through it first, then public gateways, then falls back to a letter avatar.
 
+### Security
+- Swap quotes are checked against an independent price of the token received: a quote that loses more than `WREN_MAX_PRICE_IMPACT_PCT` (10%) of the value, or an output token with no price, is refused. Before, the aggregator's own quote set the minimum output the later checks used.
+- The swap confirmation text the user signs states the minimum they receive, and token symbols are cleaned of control and line-break characters and cut to 16 characters.
+- Jupiter transactions may only create token accounts for the swap's own mints, once each.
+- A broadcast error counts as `failed` (outside the daily limit) only for known node rejections; any other error counts as `unknown`.
+
 ### Fixed
 - Token Radar on Solana no longer opens empty while the pump.fun stream connects: it fills with the newest Solana pools from GeckoTerminal until the stream has enough launches, and the pump.fun stream now starts when the Radar opens.
 - Token Radar's Graduating filter explains an empty result (no launch between 70% and 99% of its curve) instead of suggesting looser filters.

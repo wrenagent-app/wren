@@ -25,12 +25,19 @@ async function call(url, to, fn, args) {
   return ERC20.decodeFunctionResult(fn, res);
 }
 
+/** A token's own symbol() is attacker-controlled and ends up in the text the user signs: no control, format or
+ *  line-separator characters, single spaces, at most 16 characters. */
+export function cleanSymbol(s) {
+  const t = String(s ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
+  return [...t].slice(0, 16).join('') || '?';
+}
+
 export async function tokenInfo(url, token) {
   const [[decimals], symbol] = await Promise.all([
     call(url, token, 'decimals', []),
     call(url, token, 'symbol', []).then((r) => r[0]).catch(() => '?'),
   ]);
-  return { decimals: Number(decimals), symbol };
+  return { decimals: Number(decimals), symbol: cleanSymbol(symbol) };
 }
 export async function tokenBalance(url, token, owner) {
   return (await call(url, token, 'balanceOf', [owner]))[0];
