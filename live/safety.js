@@ -1,10 +1,11 @@
   /* ---------- honeypot screen: a token flagged as a honeypot never reaches a live list ----------
-     Base and Robinhood Chain: GoPlus token_security (static checks + buy/sell simulation), honeypot.is sell simulation as a
-     second opinion on Base. Solana: the mint account read from the RPC (freeze authority, non-transferable, permanent delegate,
+     Base, Robinhood Chain, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism: GoPlus token_security (static checks +
+     buy/sell simulation), honeypot.is sell simulation as a second opinion on Base, BNB Chain and Ethereum. Solana: the mint account read from the RPC (freeze authority, non-transferable, permanent delegate,
      transfer hook, transfer fee). Elysium and HyperEVM: no scanner covers them, so the app simulates the sell path on the chain RPC and measures the sell tax. */
   const MAJOR=new Set(['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v','Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB','2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo','So11111111111111111111111111111111111111112',
     '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913','0x4200000000000000000000000000000000000006','0xfde4c96c8593536e31f229ea8f37b2ada2699bb2','0x50c5725949a6f0c72e6c4a641f24049a917db0cb']);
-  const GPID={base:'8453',rh:'4663'};
+  const GPID={base:'8453',rh:'4663',bnb:'56',eth:'1',arb:'42161',poly:'137',avax:'43114',op:'10'};
+  const HPIS={base:8453,bnb:56,eth:1};   // chains honeypot.is simulates
   let SEC={};try{SEC=JSON.parse(localStorage.getItem('wren.sec')||'{}')}catch(e){}
   const secKey=(ch,a)=>ch+':'+(ch==='sol'?a:String(a).toLowerCase());
   const secOf=(ch,a)=>a?SEC[secKey(ch,a)]:null;
@@ -49,8 +50,8 @@
     if(d&&d.code!==1&&/limit|frequen/i.test(d.message||'')){qPause=Date.now()+20000;Q.push([ch,a]);return}
     const r=d&&d.result&&(d.result[String(a).toLowerCase()]||Object.values(d.result)[0]);
     let v=judgeEvm(r);
-    if(ch==='base'&&(!v||!v.sim)){   // honeypot.is runs a real buy+sell on a fork
-      try{const h=await j(`https://api.honeypot.is/v2/IsHoneypot?address=${a}&chainID=8453`,null,6e5,'honeypotis');
+    if(HPIS[ch]&&(!v||!v.sim)){   // honeypot.is runs a real buy+sell on a fork
+      try{const h=await j(`https://api.honeypot.is/v2/IsHoneypot?address=${a}&chainID=${HPIS[ch]}`,null,6e5,'honeypotis');
         if(h&&h.honeypotResult){const st=h.simulationResult||{};
           v=h.honeypotResult.isHoneypot?{v:'hp',why:'Sell fails in a live simulation'+(h.honeypotResult.honeypotReason?': '+h.honeypotResult.honeypotReason:''),src:'honeypot.is'}
            :(st.sellTax||0)>=50?{v:'hp',why:'Sell tax '+Math.round(st.sellTax)+'% in simulation',src:'honeypot.is'}

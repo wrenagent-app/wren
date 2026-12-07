@@ -11,7 +11,7 @@ export const MARKET_TOOLS = [
     input_schema: {
       type: 'object',
       properties: {
-        chain: { type: 'string', enum: ['ely', 'base', 'rh', 'sol', 'hyp'], description: 'Chain id: ely=Elysium, base=Base, rh=Robinhood Chain, sol=Solana, hyp=HyperEVM' },
+        chain: { type: 'string', enum: ['ely', 'base', 'rh', 'sol', 'hyp', 'bnb', 'eth', 'arb', 'poly', 'avax', 'op'], description: 'Chain id: ely=Elysium, base=Base, rh=Robinhood Chain, sol=Solana, hyp=HyperEVM, bnb=BNB Chain, eth=Ethereum, arb=Arbitrum, poly=Polygon, avax=Avalanche, op=Optimism' },
         address: { type: 'string', description: 'Token contract address (EVM 0x...) or Solana mint' },
       },
       required: ['chain', 'address'],
@@ -24,7 +24,7 @@ export const MARKET_TOOLS = [
     input_schema: {
       type: 'object',
       properties: {
-        chain: { type: 'string', enum: ['ely', 'base', 'rh', 'sol', 'hyp'], description: 'Chain id' },
+        chain: { type: 'string', enum: ['ely', 'base', 'rh', 'sol', 'hyp', 'bnb', 'eth', 'arb', 'poly', 'avax', 'op'], description: 'Chain id' },
       },
       required: ['chain'],
       additionalProperties: false,

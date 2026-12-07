@@ -56,6 +56,12 @@ for name, svg in (('Solana', SOL), ('Base', BASE), ('Robinhood Chain', RH)):
 import base64
 uri = lambda svg: 'data:image/svg+xml;base64,' + base64.b64encode(svg.encode()).decode()
 marks = dict(LOGOS); marks.update({'Solana': uri(SOL), 'Robinhood': uri(RH), 'Base': uri(BASE)})
+# the read-only EVM chains: reuse the marks drawn in app.html's chain registry
+_app = (root / 'app.html').read_text()
+for _k, _n in (('bnb', 'BNB Chain'), ('eth', 'Ethereum'), ('arb', 'Arbitrum'), ('poly', 'Polygon'), ('avax', 'Avalanche'), ('op', 'Optimism')):
+    _m = re.search(r"  %s:\{n:'[^']+',s:'[^']+',k:'[^']+',cls:'[^']+',svg:'([^']*)'" % _k, _app)
+    if _m:
+        marks[_n] = uri(_m.group(1).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1))
 js_marks = 'const CHAIN_MARKS = %s;\n' % json.dumps(marks)
 s = re.sub(r'const CHAIN_MARKS = .*?;\n', '', s, count=1)
 old = "const item = n => `<div class=\"logo-item\"><span class=\"mk\">${esc(n === '0x' ? '0x' : n[0])}</span>${esc(n)}</div>`;"

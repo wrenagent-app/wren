@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/readme/banner.jpg" alt="Wren: onchain AI terminal for Elysium, Base, Robinhood Chain, Solana and HyperEVM" width="100%">
+  <img src="assets/readme/banner.jpg" alt="Wren: onchain AI terminal for Elysium, Base, Robinhood Chain, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism" width="100%">
 </p>
 
 <p align="center">
   <b>An onchain AI terminal with live markets, honeypot screening, agents and long-term memory.</b><br>
-  Elysium · Base · Robinhood Chain · Solana · HyperEVM
+  Elysium · Base · Robinhood Chain · Solana · HyperEVM · BNB Chain · Ethereum · Arbitrum · Polygon · Avalanche · Optimism
 </p>
 
 <p align="center">
@@ -67,7 +67,7 @@ The whole frontend is **plain HTML with no build tooling and no framework**. `in
 | **Real-time trades** | Token pages show swaps seconds after they land. On Solana they come from the RPC log stream; on Base and Robinhood Chain they are read from the pool's swap events every 2.5 s, covering Uniswap V2, V3 and V4, Aerodrome and Pons V2 pools. |
 | **Honeypot screen** | Every listed token is checked before it is shown: GoPlus and honeypot.is on Base, GoPlus on Robinhood Chain, mint-account checks on Solana, and Wren's own bytecode check and sell-path simulation on Elysium and HyperEVM. |
 | **Token Radar** | New tokens from the last 7 days with liquidity, volume, holders and a transparent risk score you can sort by. |
-| **Search anything** | Find a token by name, symbol or contract address across five chains from one search box. |
+| **Search anything** | Find a token by name, symbol or contract address across eleven chains from one search box. |
 | **Agents, Memory and Vault** | Persistent agents with goals and notes, a searchable memory your AI tools share, and documents with full version history. |
 | **AI Terminal** | Ask questions in plain language. The model can call read-only market tools for any supported chain and recall your saved memories. |
 | **Safe by default** | The custodial wallet cannot sign until the operator turns it on, and even then every send needs a fresh quote, a confirm token and per-transaction and daily USD limits. |
@@ -89,7 +89,7 @@ Every token opens on its own page with candles from 1 minute to 1 day, price cha
 
 ### Markets and search
 
-One search box for every chain. Type a name or symbol to search Montra (Elysium) and DexScreener (Base, Robinhood Chain, Solana, HyperEVM) at the same time, or paste a contract address to jump straight to its token page. Honeypots are removed from the results, and tokens that share a symbol are flagged, because only the address identifies a token.
+One search box for every chain. Type a name or symbol to search Montra (Elysium) and DexScreener (Base, Robinhood Chain, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche, Optimism) at the same time, or paste a contract address to jump straight to its token page. Honeypots are removed from the results, and tokens that share a symbol are flagged, because only the address identifies a token.
 
 <p align="center"><img src="assets/readme/markets.jpg" alt="Markets page showing live search results for a token name" width="100%"></p>
 
@@ -178,6 +178,7 @@ Everything on the market pages is fetched **from the visitor's browser**, straig
 | **Robinhood Chain** | Pons factory events on the Robinhood Chain RPC | GeckoTerminal, DexScreener, Pons bonding curves read on-chain | Pons curve BUY/SELL events and Uniswap V4 PoolManager swaps, every 2.5 to 4 s |
 | **Solana** | PumpPortal WebSocket (`subscribeNewToken`) | GeckoTerminal | pump.fun `TradeEvent`s decoded from the Solana RPC log stream |
 | **HyperEVM** | GeckoTerminal new pools | GeckoTerminal | Pool swap logs on the HyperEVM RPC |
+| **BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche, Optimism** | GeckoTerminal new pools | GeckoTerminal | Pool swap logs on each chain's public RPC |
 
 How the RPC trade streaming decodes swaps:
 
@@ -200,6 +201,8 @@ A token flagged as a honeypot is removed from every live list: launches, boards,
 | **Solana** | The mint account read from the RPC, in batches of 10 | Active freeze authority, non-transferable, permanent delegate, transfer hook, a transfer fee of 50% or more, or new accounts frozen by default |
 | **Elysium** | Bytecode check, then an `eth_call` sell-path simulation with the sell tax measured | A holder can transfer but not into the pool, cannot transfer at all, or the sell tax is 50% or more |
 | **HyperEVM** | `eth_call` sell-path simulation with the sell tax measured | Same as Elysium |
+| **BNB Chain, Ethereum** | GoPlus token security, then a honeypot.is buy and sell simulation | Same as Base |
+| **Arbitrum, Polygon, Avalanche, Optimism** | GoPlus token security (static checks and a buy/sell simulation) | Same as Robinhood Chain |
 
 No public scanner covers Elysium, so Wren runs its own checks there:
 
@@ -263,7 +266,7 @@ Wren deals with two kinds of wallet. The MCP server has no wallet at all. They h
 | Wallet | Who holds the key | Where it can act |
 |---|---|---|
 | **App wallet** (custodial) | The Wren server, encrypted with AES-256-GCM under `WREN_MASTER_KEY` and never sent to the browser | Base and Robinhood Chain share one EVM address; Solana has its own |
-| **Elysium and HyperEVM** | Nobody in the app: read-only | Market data and read tools only |
+| **Elysium, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche, Optimism** | Nobody in the app: read-only | Market data and read tools only |
 
 Server signing is **off** unless `WREN_ENABLE_SIGNING=true`. When it is on:
 
@@ -305,7 +308,7 @@ flowchart LR
     subgraph Public["Public sources (CORS, no keys)"]
         LP["Launchpads<br/>Montra · Bankr · PumpPortal"]
         MK["Markets<br/>GeckoTerminal · DexScreener · CoinGecko"]
-        RPC["Chain RPCs<br/>Elysium · Base · Robinhood · Solana · HyperEVM"]
+        RPC["Chain RPCs<br/>Elysium · Base · Robinhood · Solana · HyperEVM<br/>BNB · Ethereum · Arbitrum · Polygon · Avalanche · Optimism"]
         SEC["Scanners<br/>GoPlus · honeypot.is"]
     end
 

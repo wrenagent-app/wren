@@ -180,7 +180,7 @@
   /* ---------- All chains page: live block heights and the newest launch per chain ---------- */
   async function fillChains(){
     if(CUR!=='chains')return;
-    ['ely','base','rh','sol'].forEach(async k=>{
+    ['ely','base','rh','sol',...XRO].forEach(async k=>{
       const pill=$(`[data-chst="${k}"]`),blk=$(`[data-chblk="${k}"]`);
       try{const s=await status(k);if(pill){pill.className='lv-pill ok';pill.innerHTML='<i></i>Online'}if(blk)blk.textContent=(k==='sol'?'Slot ':'Block ')+s.block.toLocaleString('en-US')}
       catch(e){if(pill){pill.className='lv-pill bad';pill.innerHTML='<i></i>Unreachable'}}

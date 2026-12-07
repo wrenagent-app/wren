@@ -6,7 +6,7 @@ title: Wren
 
 The MCP server gives your AI client:
 
-- **Live market data** for Elysium, Base, Robinhood Chain, Solana and HyperEVM.
+- **Live market data** for Elysium, Base, Robinhood Chain, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism.
 - **A honeypot check** to run before buying a token.
 - **Your Wren memory, vault and agents**, shared with the app.
 

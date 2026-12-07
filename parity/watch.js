@@ -6,7 +6,7 @@ const WLIST=(()=>{
   P.star=P.star||'<path d="M11.5 2.8a.6.6 0 0 1 1 0l2.6 5.3 5.9.9a.6.6 0 0 1 .3 1l-4.3 4.2 1 5.8a.6.6 0 0 1-.8.6L12 17.9l-5.3 2.8a.6.6 0 0 1-.8-.6l1-5.8-4.3-4.2a.6.6 0 0 1 .3-1l5.9-.9Z"/>';
   P.bell=P.bell||'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
   const X=LIVE.x,KEY='wren.watch',AKEY='wren.watchAlerts',MOVE=20;
-  const DSID={base:'base',rh:'robinhood',sol:'solana',hyp:'hyperevm'};
+  const DSID={base:'base',rh:'robinhood',sol:'solana',hyp:'hyperevm',bnb:'bsc',eth:'ethereum',arb:'arbitrum',poly:'polygon',avax:'avalanche',op:'optimism'};
   const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}};
   const save=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(0,100)))}catch(e){}};
   const id=(ch,a)=>ch+':'+(ch==='sol'?a:String(a).toLowerCase());

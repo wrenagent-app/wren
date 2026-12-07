@@ -33,7 +33,7 @@ Only the latest commit on `main` is supported.
   - Per-transaction and rolling 24-hour USD limits apply (defaults $50 and $200).
   - Each execution needs a single-use confirm token from a fresh quote, bound to the user and the exact parameters.
   - Every attempt is logged.
-- **Read-only chains:** Elysium and HyperEVM are read-only on the server.
+- **Read-only chains:** Elysium, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism are read-only on the server.
 - **Who can move funds:** API keys and agent runs can never call the signing endpoints. Scheduled agents never move funds.
 
 ## Running a server responsibly

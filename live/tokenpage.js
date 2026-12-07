@@ -3,9 +3,9 @@
      Pons bonding-curve Buy/Sell events from the Robinhood Chain RPC · pump.fun trades streamed by PumpPortal. */
   const TF=[['1m',60],['5m',300],['15m',900],['1h',3600],['4h',14400],['1d',86400]];
   const GTF={'1m':['minute',1],'5m':['minute',5],'15m':['minute',15],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]};
-  const TXU={ely:'https://elysium.kinetiq.xyz/explorer/tx/',base:'https://basescan.org/tx/',rh:'https://robinhoodchain.blockscout.com/tx/',sol:'https://solscan.io/tx/',hyp:'https://hyperevmscan.io/tx/'};
-  const ADU={ely:'https://elysium.kinetiq.xyz/explorer/address/',base:'https://basescan.org/address/',rh:'https://robinhoodchain.blockscout.com/address/',sol:'https://solscan.io/account/',hyp:'https://hyperevmscan.io/address/'};
-  const NATIVE={ely:'HYPE',base:'ETH',rh:'ETH',sol:'SOL',hyp:'HYPE'};
+  const TXU={ely:'https://elysium.kinetiq.xyz/explorer/tx/',base:'https://basescan.org/tx/',rh:'https://robinhoodchain.blockscout.com/tx/',sol:'https://solscan.io/tx/',hyp:'https://hyperevmscan.io/tx/',bnb:'https://bscscan.com/tx/',eth:'https://etherscan.io/tx/',arb:'https://arbiscan.io/tx/',poly:'https://polygonscan.com/tx/',avax:'https://snowtrace.io/tx/',op:'https://optimistic.etherscan.io/tx/'};
+  const ADU={ely:'https://elysium.kinetiq.xyz/explorer/address/',base:'https://basescan.org/address/',rh:'https://robinhoodchain.blockscout.com/address/',sol:'https://solscan.io/account/',hyp:'https://hyperevmscan.io/address/',bnb:'https://bscscan.com/address/',eth:'https://etherscan.io/address/',arb:'https://arbiscan.io/address/',poly:'https://polygonscan.com/address/',avax:'https://snowtrace.io/address/',op:'https://optimistic.etherscan.io/address/'};
+  const NATIVE={ely:'HYPE',base:'ETH',rh:'ETH',sol:'SOL',hyp:'HYPE',bnb:'BNB',eth:'ETH',arb:'ETH',poly:'POL',avax:'AVAX',op:'ETH'};
   const PONS_BUY='0xec36bf571f136799e8dc0b0b8bea4b04d8bd3d43de838aab0d5fc21d4cbfc455',PONS_SELL='0x8113d738abdcb6b38357e9d53a54a7157861a09031b453651f0fe7fe151f59df';
   let TK=null,TFUSER=false;
   const okAddr=a=>/^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(a||'');
@@ -154,7 +154,7 @@
     const sr=$('#tkSrc');if(sr)sr.textContent=`Source: ${st.src.name}. ${st.src.curve?'Streamed from Solana RPC logs the moment trades land'+(st.src.kind==='gecko'?'; history from GeckoTerminal.':'.'):st.src.kind==='gecko'?(st.rpcLive?`Swaps read from the pool’s logs on the ${(CH[st.ch]||{n:'chain'}).n} RPC every 2.5 s; trader details and history from GeckoTerminal.`:'Polled every 15 s (GeckoTerminal allows about 30 requests a minute).'):'Polled every 4 s.'} Prices in USD.${st.tErr?' Last error: '+st.tErr:''}`;
   }
   // ---- EVM: swaps straight from the pool's logs on the chain RPC (seconds, not GeckoTerminal's 1-2 minute lag) ----
-  const LOGRPC={base:'https://base-rpc.publicnode.com',rh:RPC.rh,hyp:RPC.hyp,ely:RPC.ely};
+  const LOGRPC={base:'https://base-rpc.publicnode.com',rh:RPC.rh,hyp:RPC.hyp,ely:RPC.ely,bnb:RPC.bnb,eth:RPC.eth,arb:RPC.arb,poly:RPC.poly,avax:RPC.avax,op:RPC.op};
   const V4PM={base:'0x498581ff718922c3f8e6a244956af099b2652b2b',rh:'0x8366a39cc670b4001a1121b8f6a443a643e40951'};   // Uniswap v4 PoolManager (Pons V2 pools live here too)
   const SW={v2:'0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822',v3:'0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67',aero:'0xb3e2773606abfd36b5bd91394b3a54d1398336c65005baf7bf7a05efeffaf75b',v4:'0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f'};
   const sint=h=>{let x=BigInt('0x'+h);if(x>=1n<<255n)x-=1n<<256n;return x};
@@ -278,13 +278,13 @@
 
   // ---- buy / sell panel (estimates from the live price; signing needs the app wallet) ----
   function paintSide(st){
-    const el=$('#tkSide');if(!el||!st.info||!st.src)return;const i=st.info,q=i.quote||NATIVE[st.ch],ro=st.ch==='ely'||st.ch==='hyp';
+    const el=$('#tkSide');if(!el||!st.info||!st.src)return;const i=st.info,q=i.quote||NATIVE[st.ch],ro=st.ch==='ely'||st.ch==='hyp'||XRO.has(st.ch);
     const keep=$('#tkAmt')?$('#tkAmt').value:'';const amt=+keep||0;
     const est=st.side==='buy'?(amt&&i.price&&i.qUsd?amt*i.qUsd/i.price:null):(amt&&i.price&&i.qUsd?amt*i.price/i.qUsd:null);
     el.innerHTML=`<div class="tk-bs"><button data-bs="buy" class="${st.side==='buy'?'on buy':''}">Buy</button><button data-bs="sell" class="${st.side==='sell'?'on sell':''}">Sell</button></div>
       <div class="eyebrow" style="margin-top:16px">${st.side==='buy'?'You pay':'You sell'}</div>
       <div class="tk-in"><input id="tkAmt" inputmode="decimal" placeholder="0.0" value="${esc(keep)}"><span>${esc(st.side==='buy'?q:'$'+(i.sym||'TOKEN'))}</span></div>
-      <div class="tk-quick">${(st.side==='buy'?(q==='SOL'?['0.1','0.5','1','5']:/ETH$/.test(q)?['0.01','0.05','0.1','0.5']:['1','5','10','50']):['100000','1000000','10000000','50000000']).map(v=>`<button data-q="${v}">${st.side==='buy'?v+' '+esc(q):famt(+v)}</button>`).join('')}</div>
+      <div class="tk-quick">${(st.side==='buy'?(q==='SOL'?['0.1','0.5','1','5']:/ETH$|BNB$/.test(q)?['0.01','0.05','0.1','0.5']:['1','5','10','50']):['100000','1000000','10000000','50000000']).map(v=>`<button data-q="${v}">${st.side==='buy'?v+' '+esc(q):famt(+v)}</button>`).join('')}</div>
       <div class="tk-est"><span class="muted">${st.side==='buy'?'You receive (est.)':'You receive (est.)'}</span><b>${est==null?'—':st.side==='buy'?famt(est)+' $'+esc(i.sym||''):est.toPrecision(4)+' '+esc(q)}</b></div>
       ${(()=>{const sv=secOf(st.ch,st.addr);return `<div class="tk-est"><span class="muted">Honeypot check</span><b class="${sv&&sv.v==='ok'?'up':sv&&sv.v==='hp'?'dn':''}" title="${esc(sv?sv.why:'')}">${!sv||sv.v==='pend'?'Scanning…':sv.v==='ok'?'Passed · '+esc(sv.src)+(sv.tax!=null?' · sell tax '+sv.tax+'%':''):sv.v==='hp'?'HONEYPOT':'Not scannable'}</b></div>`})()}
       <div class="tk-est"><span class="muted">Live price</span><b>${fp(i.price)}</b></div>
