@@ -441,13 +441,13 @@ All routes are under `/api`. The complete reference, with request and response b
 
 | Area | Endpoints |
 |---|---|
-| Health | `GET /health` |
+| Health and plans | `GET /health` · `GET /token` · `GET /plans` |
 | Media | `GET /ipfs/:cid[/file]` (token logos stored on IPFS, no sign-in) |
-| Auth | `GET /auth/nonce` · `POST /auth/verify` · `POST /auth/logout` · `GET /me` |
+| Auth | `GET /auth/nonce` · `POST /auth/verify` · `POST /auth/logout` · `GET /me` · `GET /usage` |
 | Memory | `GET /memory` · `POST /memory` · `GET` / `PATCH` / `DELETE /memory/:id` |
 | Vault | `GET` / `POST /vault` · `GET` / `PUT` / `DELETE /vault/:id` · `GET /vault/:id/versions` · `GET /vault/:id/versions/:v` · `POST /vault/:id/restore` |
 | Agents | `GET` / `POST /agents` · `GET` / `PATCH` / `DELETE /agents/:id` · `GET` / `POST /agents/:id/notes` |
-| API keys | `GET` / `POST /keys` · `DELETE /keys/:id` |
+| API keys | `GET` / `POST /keys` · `PATCH` / `DELETE /keys/:id` · `GET /keys/:id/usage` |
 | Terminal | `POST /terminal/chat` (Server-Sent Events: `meta`, `text`, `tool_use`, `tool_result`, `refusal`, `error`, `done`) |
 | Wallet | `GET /wallet` · `GET /wallet/history` · `POST /wallet/send/quote` · `POST /wallet/send` · `POST /wallet/swap/quote` · `POST /wallet/swap` |
 
@@ -475,7 +475,7 @@ The server runs on any Node 22 host, such as Railway, Render, Fly.io, a VPS or a
 
 ## Testing
 
-**Server:** 52 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
+**Server:** 56 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, per-key usage and daily limits, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
 
 ```bash
 cd server && npm test
@@ -523,7 +523,7 @@ Each item is tracked as an issue. Comments and pull requests are welcome.
 - [x] Sell-tax measurement in the Elysium simulation ([#4](https://github.com/wrenagent-app/wren/issues/4))
 - [x] Publish the Wren MCP package ([#5](https://github.com/wrenagent-app/wren/issues/5)): [`@wrenagent/mcp`](https://www.npmjs.com/package/@wrenagent/mcp)
 - [x] Swap support on Robinhood Chain, through KyberSwap ([#6](https://github.com/wrenagent-app/wren/issues/6))
-- [ ] Billing and API Market backed by the server ([#7](https://github.com/wrenagent-app/wren/issues/7))
+- [x] Billing and API Market backed by the server ([#7](https://github.com/wrenagent-app/wren/issues/7))
 
 ## Contributing
 

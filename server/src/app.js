@@ -86,6 +86,16 @@ export function createApp(cfg, deps = {}) {
   api.use(limiters.general);
   // the tier table is public, so the app can show it before sign-in
   api.get('/token', (_req, res) => res.json(tiers.publicInfo()));
+  // plans and limits, as this server applies them (public: the Billing and API pages read it before sign-in)
+  api.get('/plans', (_req, res) => res.json({
+    pricing: { price: 0, currency: 'USD', paid: false, note: 'Free during the beta. There is no payment, balance or top-up.' },
+    tiers: tiers.publicInfo(),
+    ai: { configured: !!cfg.anthropicApiKey, perDay: cfg.chatPerDay || null, counts: ['terminal chat', 'agent runs'] },
+    agentRuns: agentRunner.enabled(),
+    rateLimits: { generalPerMin: cfg.rateLimit.generalPerMin, chatPerMin: cfg.rateLimit.chatPerMin, walletPerMin: cfg.rateLimit.walletPerMin, authPerMin: cfg.rateLimit.authPerMin },
+    apiKeys: { max: cfg.maxApiKeys, dailyLimitMax: cfg.keyDailyLimitMax, canSign: false },
+    free: ['market data and launch feeds', 'honeypot checks', 'watchlist', 'MCP market tools'],
+  }));
   api.use(authRoutes({ auth, wallet, cfg, db, tiers, limiter: limiters.auth }));
   api.use(requireAuth);
   api.use(dataRoutes({ db, cfg, agentRunner, tiers, runLimiter: limiters.chat }));

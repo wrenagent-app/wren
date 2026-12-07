@@ -88,9 +88,11 @@ const BE=(()=>{
     ${location.protocol==='file:'?`<div class="be-row"><input id="srvDom" placeholder="sign-in domain (one of WREN_SIWE_DOMAINS)" value="${esc(ls.get('siweDomain')||'localhost:5173')}"><span class="fine">Opened as a file: the signed message uses this domain.</span></div>`:''}
     <p class="fine" id="srvMsg">${base()?(on()?'Signed in as '+short(ls.get('addr')):'Server set. Sign in with your wallet.'):'No server set: the app runs in public read-only mode.'}</p>`)}
   function keysCard(){return on()?box('beKeys',`<div class="eyebrow">API keys</div><h3>Keys for your MCP client</h3><p class="muted" style="font-size:14px">A key lets the ${N} MCP act as your account (memory, vault, agents). Keys can never sign transactions. Up to 8.</p>
-    <div class="be-row"><input id="keyName" placeholder="name, e.g. laptop cursor"><button class="btn light" id="keyAdd">${I('key')}Create key</button></div><div id="keyNew"></div><div id="keyList">${loading}</div>`):''}
+    <div class="be-row"><input id="keyName" placeholder="name, e.g. laptop cursor"><input id="keyLim" inputmode="numeric" placeholder="daily limit (optional)" style="max-width:190px"><button class="btn light" id="keyAdd">${I('key')}Create key</button></div><div id="keyNew"></div><div id="keyList">${loading}</div>`):''}
   async function fillKeys(){const el=$('#keyList');if(!el)return;
-    try{const d=await call('/keys');el.innerHTML=(d.items.length?d.items.map(k=>`<div class="lv-srcrow"><div><b>${esc(k.name||'key')}</b><small class="mono">${esc(k.display||k.prefix+'…'+k.last4)}</small></div><span class="mono muted">${k.lastUsedAt?'used '+when(k.lastUsedAt):'never used'}</span><button class="btn ghost sm" data-keydel="${k.id}">Revoke</button></div>`).join(''):'<p class="muted">No keys yet.</p>')+`<p class="fine">${d.items.length} of ${d.max} keys</p>`}catch(e){el.innerHTML=fail(e)}}
+    try{const d=await call('/keys');const n=v=>(+v||0).toLocaleString('en-US');
+      el.innerHTML=(d.items.length?d.items.map(k=>`<div class="lv-srcrow"><div><b>${esc(k.name||'key')}</b><small class="mono">${esc(k.display||k.prefix+'…'+k.last4)} · ${k.lastUsedAt?'used '+when(k.lastUsedAt):'never used'}</small></div><span class="mono muted">${k.usedToday!=null?n(k.usedToday)+(k.dailyLimit?' / '+n(k.dailyLimit):'')+' today':''}</span><span style="display:flex;gap:6px;flex:none"><button class="btn ghost sm" data-keylim="${k.id}" data-cur="${k.dailyLimit||''}">Limit</button><button class="btn ghost sm" data-keydel="${k.id}">Revoke</button></span></div>`).join(''):'<p class="muted">No keys yet.</p>')
+        +`<p class="fine">${d.items.length} of ${d.max} keys. Requests today are counted per key (UTC). A daily limit stops a key for the rest of the day once reached, which caps a leaked key or a runaway script.</p>`}catch(e){el.innerHTML=fail(e)}}
   // wallet connected through Privy, no server: the address and its live native balances, read from public RPCs
   const PVCH=[['base','ETH'],['rh','ETH'],['ely','HYPE'],['hyp','HYPE']];
   function pvWalletCard(){const a=ls.get('addr');return box('bePv',`<div class="eyebrow">Connected wallet · live</div>
@@ -186,13 +188,15 @@ const BE=(()=>{
       else if(x=c('[data-agst]')){await call('/agents/'+x.dataset.agst,{method:'PATCH',body:JSON.stringify({status:x.dataset.s})});fillAgents()}
       else if(x=c('[data-agdel]')){if(!confirm('Delete this agent?'))return;await call('/agents/'+x.dataset.agdel,{method:'DELETE'});fillAgents()}
       else if(x=c('[data-agnoteb]')){const i=$(`[data-agnote="${x.dataset.agnoteb}"]`);if(!i.value.trim())return;await call(`/agents/${x.dataset.agnoteb}/notes`,{method:'POST',body:JSON.stringify({text:i.value.trim()})});i.value='';toast('Note saved')}
-      else if(c('#keyAdd')){const k=await call('/keys',{method:'POST',body:JSON.stringify({name:$('#keyName').value.trim()||undefined})});ls.set('mcp','1');
+      else if(c('#keyAdd')){const lim=($('#keyLim')||{}).value;const k=await call('/keys',{method:'POST',body:JSON.stringify({name:$('#keyName').value.trim()||undefined,dailyLimit:lim&&lim.trim()?Number(lim.trim().replace(/[ ,]/g,'')):undefined})});ls.set('mcp','1');
         $('#keyNew').innerHTML=`<div class="note" style="margin:10px 0">${I('key')}<span><b>Copy this key now: it is shown only once.</b><br><span class="mono" style="word-break:break-all">${esc(k.key)}</span> <button class="btn ghost sm" data-copy="${esc(k.key)}">${I('copy')}Copy</button></span></div>`;fillKeys()}
       else if(x=c('[data-wtab]')){OPS={tab:x.dataset.wtab,q:null,ch:OPS.ch,d:OPS.d};const w=$('#walOps');if(w){const d=OPS.d||await call('/wallet');w.outerHTML=opsCard(d)}}
       else if(x=c('[data-wpre]')){const i=$('#wTo');if(i){i.value=x.dataset.wpre;i.focus()}}
       else if(c('#wQuote'))await quoteOps();
       else if(c('#wExec'))await execOps();
       else if(c('#wCancel')){OPS.q=null;paintQuote()}
+      else if(x=c('[data-keylim]')){const v=prompt('Daily request limit for this key (empty = no limit)',x.dataset.cur||'');if(v===null)return;const t=v.trim().replace(/[ ,]/g,'');
+        await call('/keys/'+x.dataset.keylim,{method:'PATCH',body:JSON.stringify({dailyLimit:t?Number(t):null})});toast(t?'Limit set to '+Number(t).toLocaleString('en-US')+' a day':'Daily limit removed');fillKeys()}
       else if(x=c('[data-keydel]')){if(!confirm('Revoke this key? Clients using it stop working.'))return;await call('/keys/'+x.dataset.keydel,{method:'DELETE'});fillKeys()}
     }catch(er){toast(er.message||String(er))}
   });

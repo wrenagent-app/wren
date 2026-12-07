@@ -60,16 +60,27 @@ export function createAuthService({ db, cfg, wallet, log }) {
   }
 
   function apiKeyUser(key) {
-    const row = db.prepare('SELECT k.id, k.user_id, k.last_used_at, u.address FROM api_keys k JOIN users u ON u.id = k.user_id WHERE k.key_hash = ? AND k.revoked_at IS NULL').get(sha256Hex(key));
+    const row = db.prepare('SELECT k.id, k.user_id, k.last_used_at, k.daily_limit, u.address FROM api_keys k JOIN users u ON u.id = k.user_id WHERE k.key_hash = ? AND k.revoked_at IS NULL').get(sha256Hex(key));
     if (!row) return null;
     const now = Date.now();
     if (!row.last_used_at || now - row.last_used_at > 60_000) db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(now, row.id);
-    return { userId: row.user_id, address: row.address, keyId: row.id };
+    return { userId: row.user_id, address: row.address, keyId: row.id, dailyLimit: row.daily_limit || null };
+  }
+
+  /** Count one request against a key for today (UTC). Refused, and not counted, once the key's own daily limit is reached. */
+  function useKey(keyId, dailyLimit) {
+    const day = new Date().toISOString().slice(0, 10);
+    return db.transaction(() => {
+      const used = db.prepare('SELECT count FROM api_key_usage WHERE key_id = ? AND day = ?').get(keyId, day)?.count || 0;
+      if (dailyLimit && used >= dailyLimit) return { ok: false, used, limit: dailyLimit };
+      db.prepare('INSERT INTO api_key_usage (key_id, day, count) VALUES (?, ?, 1) ON CONFLICT(key_id, day) DO UPDATE SET count = count + 1').run(keyId, day);
+      return { ok: true, used: used + 1, limit: dailyLimit || null };
+    }).immediate();
   }
 
   function logout(token) {
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256Hex(token));
   }
 
-  return { issueNonce, verify, sessionUser, apiKeyUser, logout };
+  return { issueNonce, verify, sessionUser, apiKeyUser, useKey, logout };
 }

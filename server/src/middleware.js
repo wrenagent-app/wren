@@ -1,7 +1,7 @@
 import { HttpError } from './lib/errors.js';
 
 export function authMiddleware({ auth, cfg }) {
-  return function authenticate(req, _res, next) {
+  return function authenticate(req, res, next) {
     req.auth = null;
     const h = req.get('authorization');
     if (h) {
@@ -11,6 +11,10 @@ export function authMiddleware({ auth, cfg }) {
       if (tok.startsWith('wren_sk_')) {
         const u = auth.apiKeyUser(tok);
         if (!u) return next(new HttpError(401, 'unauthorized', 'invalid or revoked API key'));
+        const use = auth.useKey(u.keyId, u.dailyLimit);
+        res.set('x-wren-key-used-today', String(use.used));
+        if (use.limit) res.set('x-wren-key-daily-limit', String(use.limit));
+        if (!use.ok) return next(new HttpError(429, 'key_daily_limit', `this API key reached its daily limit of ${use.limit} requests; it resets at 00:00 UTC, or raise the limit in Settings`));
         req.auth = { ...u, kind: 'api_key', via: 'bearer' };
       } else {
         const u = auth.sessionUser(tok);
