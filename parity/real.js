@@ -95,7 +95,7 @@ const REAL=(()=>{
       p.innerHTML=[['PRICE','$0','Free during the beta'],['AI MESSAGES',h&&h.ai&&h.ai.configured?(per?per+' / day':'No limit'):'Off','Terminal and agent runs, per account'],['MARKET DATA','Free','No account needed']].map(([a,b,c])=>`<div class="card stat"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('')}
       catch(e){p.innerHTML=[['PRICE','$0','Free during the beta'],['MARKET DATA','Free','No account needed']].map(([a,b,c])=>`<div class="card stat"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('')}}
     const u=$('#usageBox');if(u){try{const me=await BE.call('/me');const g=me.usage||{};const per=g.aiPerDay,used=g.aiUsedToday||0;
-      u.innerHTML=`<div class="eyebrow">Today (UTC)</div><h3>${used}${per?' of '+per:''} AI messages</h3>${per?`<div class="rl-bar"><i style="width:${Math.min(100,used/per*100)}%"></i></div>`:''}<p class="fine">Terminal chat and agent runs count here. Resets at 00:00 UTC.</p>
+      u.innerHTML=`${me.tier&&me.tier.enabled?`<p class="fine" style="margin:0 0 8px">Tier: <b>${esc(me.tier.current.name)}</b> · <a href="#/wren">$${N.toUpperCase()} tiers</a></p>`:''}<div class="eyebrow">Today (UTC)</div><h3>${used}${per?' of '+per:''} AI messages</h3>${per?`<div class="rl-bar"><i style="width:${Math.min(100,used/per*100)}%"></i></div>`:''}<p class="fine">Terminal chat and agent runs count here. Resets at 00:00 UTC.</p>
         <div class="eyebrow" style="margin-top:14px">Last 30 days</div>${(g.recent||[]).length?(g.recent||[]).map(d=>`<div class="lv-srcrow"><div><b class="mono">${esc(d.day)}</b></div><span class="mono">${d.count}</span></div>`).join(''):'<p class="muted">No AI use yet.</p>'}`}
       catch(e){u.innerHTML=fail(e)}}
   }
@@ -106,7 +106,7 @@ const REAL=(()=>{
     const card=(eb,t,d,ch,addr,meta)=>`<div class="card stepc"><div class="eyebrow">${eb}</div><h3>${t}</h3><p class="muted" style="font-size:13px">${d}</p><div style="margin:12px 0">${cbadge(ch)}</div>${z(addr)?'<div class="cmd"><span class="t">Soon</span></div>':`<div class="cmd"><span class="t">${addr}</span><button data-copy="${addr}">${I('copy')}</button></div>`}<p class="mono muted" style="font-size:11px">${meta}</p></div>`;
     const live=!z(CFG.stakeToken);
     return `<div class="page">${head('Account','coins','Stake',`Staking for the ${N.toUpperCase()} token.`)}${tabs('pTabs',PTABS,'stake','sm')}
-     <div class="card stepc" style="margin-top:20px"><div class="eyebrow">Status</div><h3>${live?'Staking contract announced':'Staking has not started'}</h3><p class="muted" style="font-size:14px">${live?'The staking token address is below. Staking from the app wallet needs signing, which is off on the hosted server today.':`The ${N.toUpperCase()} token has not launched yet, so there is nothing to stake and no positions exist. This page will show the contract and your positions once staking opens.`}</p></div>
+     <div class="card stepc" style="margin-top:20px"><div class="eyebrow">Status</div><h3>${live?'Staking contract announced':'Staking has not started'}</h3><p class="muted" style="font-size:14px">${live?'The staking token address is below. Staking from the app wallet needs signing, which is off on the hosted server today.':`Staking for $${N.toUpperCase()} has not opened, so no positions exist. Holding $${N.toUpperCase()} already raises your limits in ${N}: see the <a href="#/wren">$${N.toUpperCase()}</a> page. This page will show the staking contract and your positions once staking opens.`}</p></div>
      <div class="trust-grid two">${card('Staking token',`${N.toUpperCase()} on Robinhood Chain`,'The ERC-20 staking will use.','rh',CFG.stakeToken,'ERC-20 · chain 4663')}${card('Official token',`$${N.toUpperCase()} on Elysium`,'The official contract, shown here once it launches. The app reads Elysium only.','ely',CFG.officialToken,'ERC-20 · chain 99901')}</div>
      <p class="fine">No APR, rewards or lock terms are promised until staking opens. Contract addresses are only ever announced here and on <a href="https://x.com/wrenagentapp" target="_blank" rel="noopener">@wrenagentapp</a>.</p></div>`;
   }
@@ -203,6 +203,53 @@ const REAL=(()=>{
   ROUTES.terminal=pageTerminal;
   health().then(()=>{if(CUR==='terminal'&&!state.msgs.length)rerender()}).catch(()=>{});
 
+
+  /* ---------- $WREN: holder tiers (server/src/services/tiers.js) ---------- */
+  let TOKEN=null,TAT=0;
+  async function tokenInfo(){if(TOKEN&&Date.now()-TAT<60000)return TOKEN;const b=API();if(!b)return null;const r=await fetch(b+'/token');if(!r.ok)throw new Error('The server did not answer ('+r.status+').');TOKEN=await r.json();TAT=Date.now();return TOKEN}
+  const fmtN=n=>Number(n).toLocaleString('en-US');
+  const aiTxt=t=>t.aiPerDay?fmtN(t.aiPerDay)+' / day':'No daily limit';
+  const aiLong=t=>t.aiPerDay?fmtN(t.aiPerDay)+' AI messages a day':'no daily AI limit';
+  function pageWren(){
+    return `<div class="page">${head('Account','coins','$'+N.toUpperCase(),`Hold $${N.toUpperCase()} to raise your limits in ${N}. Nothing is staked, locked or sent: the server only reads your balance.`)}${tabs('pTabs',PTABS,'wren','sm')}
+     <div id="wrTiers" style="margin-top:18px">${skel}</div>
+     <div id="wrMine" style="margin-top:14px"></div>
+     <div class="card stepc" style="margin-top:14px"><div class="eyebrow">How it works</div>
+      <div class="lv-srcrow"><div><b>Where the balance comes from</b><small class="muted" style="display:block">$${N.toUpperCase()} on Robinhood Chain, in the wallet you sign in with plus your ${N} app wallet. Read with balanceOf, refreshed every few minutes.</small></div></div>
+      <div class="lv-srcrow"><div><b>What a tier changes</b><small class="muted" style="display:block">The daily allowance for the AI terminal and agent runs, how many agents you can keep, and how often an agent may run. Markets, honeypot checks, the Watchlist and the MCP stay free for everyone.</small></div></div>
+      <div class="lv-srcrow"><div><b>What it never does</b><small class="muted" style="display:block">No tokens are moved, locked or staked, and there is no reward or yield. Sell or move your $${N.toUpperCase()} and the tier follows the new balance.</small></div></div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn light" href="https://ponsfamily.com" target="_blank" rel="noopener">${I('ext')}Get $${N.toUpperCase()} on Pons</a><a class="btn ghost" href="docs.html#/app/wren">${I('book')}Read the docs</a></div></div></div>`;
+  }
+  async function fillWren(){
+    const el=$('#wrTiers');if(!el)return;
+    let info;try{info=await tokenInfo()}catch(e){el.innerHTML=fail(e);return}
+    if(!info){el.innerHTML=`<div class="note">${I('info')}<span>Holder tiers live on the ${N} server. Add a server in Settings to see them.</span></div>`;return}
+    const st=info.enabled?`<span class="mtag" style="color:hsl(var(--green));border-color:hsl(var(--green)/.4)">ACTIVE</span>`:`<span class="mtag">NOT ACTIVE YET</span>`;
+    el.innerHTML=`<div class="card stepc"><div class="eyebrow">Holder tiers ${st}</div>
+      ${info.enabled?'':`<p class="muted" style="font-size:13px;margin:4px 0 10px">The tiers switch on once the $${N.toUpperCase()} contract is set on the server. Until then everyone gets the standard limits: ${esc(aiLong(info.standard||{aiPerDay:0}))}, any number of agents, hourly schedules.</p>`}
+      <div class="wr-grid">${info.tiers.map(t=>`<div class="wr-tier" data-tier="${esc(t.id)}"><div class="eyebrow">${esc(t.name)}</div><h3>${t.min?fmtN(t.min)+'+':'0'} <small>$${N.toUpperCase()}</small></h3>
+        <div class="lv-srcrow"><span>AI messages</span><b>${aiTxt(t)}</b></div>
+        <div class="lv-srcrow"><span>Agents</span><b>${t.maxAgents==null?'No limit':t.maxAgents}</b></div>
+        <div class="lv-srcrow"><span>Fastest schedule</span><b>${t.minIntervalH<=1?'Hourly':'Every '+t.minIntervalH+' hours'}</b></div></div>`).join('')}</div>
+      ${info.enabled&&info.token?`<p class="fine" style="margin-top:10px">Contract on Robinhood Chain: <span class="mono" style="overflow-wrap:anywhere">${esc(info.token.address)}</span></p>`:''}</div>`;
+    const m=$('#wrMine');if(!m)return;
+    if(!signed()){m.innerHTML=signBox('coins','Sign in to see your tier','Your $'+N.toUpperCase()+' balance and the limits it gives you.').replace('margin-top:18px','margin-top:0');return}
+    m.innerHTML=`<div class="card stepc">${skel}</div>`;
+    try{const me=await BE.call('/me');const t=me.tier;
+      if(!t||!t.enabled){m.innerHTML=`<div class="card stepc"><div class="eyebrow">Your limits</div><h3>Standard</h3><p class="muted" style="font-size:13px">${esc(aiLong({aiPerDay:me.usage&&me.usage.aiPerDay}))} · used today: ${me.usage?me.usage.aiUsedToday:0}</p></div>`;return}
+      const c=t.current,b=t.balance||{},nx=t.next;
+      const need=nx?Math.max(0,nx.min-Number(b.amount||0)):0;
+      $$('.wr-tier').forEach(x=>x.classList.toggle('on',x.dataset.tier===c.id));
+      m.innerHTML=`<div class="card stepc"><div class="eyebrow">Your tier</div><h3>${esc(c.name)}</h3>
+        <div class="stat-grid" style="margin-top:10px">${[['BALANCE',fmtN(b.amount||0)+' $'+N.toUpperCase(),b.error?'Balance could not be read just now; counted as 0 until it can':'Checked '+when(b.checkedAt)],['AI MESSAGES',aiTxt(c),(me.usage?me.usage.aiUsedToday:0)+' used today'],['AGENTS',c.maxAgents==null?'No limit':c.maxAgents,'Fastest: '+(c.minIntervalH<=1?'hourly':'every '+c.minIntervalH+' hours')]].map(([a,v,s])=>`<div class="card stat"><span>${a}</span><b>${esc(String(v))}</b><small>${esc(s)}</small></div>`).join('')}</div>
+        ${nx?`<p class="fine" style="margin-top:10px">${fmtN(Math.ceil(need))} more $${N.toUpperCase()} reaches <b>${esc(nx.name)}</b>: ${esc(aiLong(nx))} and up to ${nx.maxAgents} agents.</p>`:'<p class="fine" style="margin-top:10px">This is the highest tier.</p>'}
+        <p class="fine">Counted wallets: ${(b.addresses||[]).map(a=>`<span class="mono">${esc(a.slice(0,6)+'…'+a.slice(-4))}</span>`).join(', ')}</p></div>`}
+    catch(e){m.innerHTML=fail(e)}
+  }
+  ROUTES.wren=pageWren;
+  if(!PTABS.some(t=>t[0]==='wren'))PTABS.splice(Math.max(0,PTABS.findIndex(t=>t[0]==='stake')),0,['wren','$'+N.toUpperCase()]);
+  NAV.forEach(g=>{const i=g.items.findIndex(it=>it[0]==='profile');if(i>=0&&!g.items.some(it=>it[0]==='wren'))g.items.splice(i,0,['wren','$'+N.toUpperCase(),'coins'])});
+
   /* ---------- server status in the sidebar ---------- */
   async function paintConn(){const els=$$('.conn');if(!els.length)return;
     const set=(t,cls)=>els.forEach(e=>{e.textContent=t;e.classList.toggle('off',cls!=='on');e.classList.toggle('bad',cls==='bad')});
@@ -228,11 +275,12 @@ const REAL=(()=>{
     const ev=bip;bip=null;try{await ev.prompt();await ev.userChoice}catch(er){}rerender()});
 
   ROUTES.apimarket=pageApiReal;ROUTES.skills=pageTools;ROUTES.billing=pageBilling;ROUTES.stake=pageStakeReal;ROUTES.profile=pageProfile;
-  Object.assign(TITLES,{apimarket:['DEVELOPERS','API'],skills:['DEVELOPERS','MCP tools'],billing:['ACCOUNT','Billing'],stake:['ACCOUNT','Stake'],profile:['ACCOUNT','Profile']});
+  Object.assign(TITLES,{apimarket:['DEVELOPERS','API'],skills:['DEVELOPERS','MCP tools'],billing:['ACCOUNT','Billing'],stake:['ACCOUNT','Stake'],profile:['ACCOUNT','Profile'],wren:['ACCOUNT','$'+N.toUpperCase()]});
   NAV.forEach(g=>g.items.forEach(it=>{if(it[0]==='apimarket')it[1]='API';if(it[0]==='skills')it[1]='MCP tools'}));
   document.addEventListener('click',async e=>{
     let x;
     if(x=e.target.closest('#rbTabs button')){e.preventDefault();e.stopPropagation();billTab=x.dataset.k;rerender();return}
+    if(x=e.target.closest('#pTabs [data-k="wren"]')){e.preventDefault();e.stopPropagation();go('wren');return}
     if(x=e.target.closest('[data-tcat]')){toolCat=x.dataset.tcat;rerender();return}
     if(x=e.target.closest('[data-agtab]')){state.agents=x.dataset.agtab;return}
     if(x=e.target.closest('[data-tplmake]')){e.preventDefault();e.stopPropagation();const t=TPL[+x.dataset.tplmake];
@@ -240,7 +288,7 @@ const REAL=(()=>{
       try{await BE.call('/agents',{method:'POST',body:JSON.stringify({name:t[5],goal:t[1],schedule:t[6]})});toast(`Created ${t[5]}`);state.agents='fleet';rerender()}catch(er){toast(er.message)}}
   },true);
   const _la=LIVE.after;LIVE.after=(b,a)=>{_la(b,a);paintConn();
-    if(b==='apimarket')fillApi();if(b==='billing')fillBilling();if(b==='profile'&&signed())fillProfile();
+    if(b==='apimarket')fillApi();if(b==='wren')fillWren();if(b==='billing')fillBilling();if(b==='profile'&&signed())fillProfile();
     if(b==='agents'&&state.agents==='activity'&&signed())fillActivity();if(b==='agents'&&state.agents==='graph'&&signed())drawGraph()};
   return {health,API};
 })();

@@ -58,6 +58,12 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_AGENT_RUNS` | `true` | Runs scheduled agents while the AI is configured. `false` turns the runner off; agents are then stored only. |
 | `WREN_AGENT_TICK_MS` | `60000` | How often the runner looks for agents that are due. |
 | `WREN_AGENT_RUNS_PER_TICK` | `3` | Maximum agents run per tick. |
+| `WREN_TOKEN_ADDRESS` | zero address | The $WREN contract on Robinhood Chain. Holder tiers stay off until this is a real address. |
+| `WREN_TIER_HOLDER_MIN` / `WREN_TIER_CORE_MIN` | `100000` / `1000000` | Whole $WREN needed for the Holder and Core tiers. |
+| `WREN_TIER_HOLDER_AI_PER_DAY` / `WREN_TIER_CORE_AI_PER_DAY` | `200` / `0` | Daily AI allowance per tier (`0` = no limit). Free uses `WREN_CHAT_PER_DAY`. |
+| `WREN_TIER_FREE_AGENTS` / `WREN_TIER_HOLDER_AGENTS` / `WREN_TIER_CORE_AGENTS` | `2` / `10` / `25` | Agents per account (archived agents do not count). |
+| `WREN_TIER_FREE_MIN_INTERVAL_H` | `12` | Fastest agent schedule on Free, in hours. Holder and Core can run hourly. |
+| `WREN_TIER_CACHE_SEC` | `300` | How long a balance is cached. |
 | `WREN_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` or `silent`. |
 
 Never commit `.env`; it is listed in `.gitignore`.
@@ -158,7 +164,8 @@ A `file://` page has no host of its own, so the `domain` line must be one of `WR
 
 | Method | Path | Auth | Response |
 |---|---|---|---|
-| GET | `/health` | none | `{ ok, version, time, ai: { configured, model, perDay }, agentRuns, signingEnabled }`. `agentRuns` is true when scheduled agents run on this server. |
+| GET | `/health` | none | `{ ok, version, time, ai: { configured, model, perDay }, agentRuns, tiers, signingEnabled }`. `agentRuns` is true when scheduled agents run on this server; `tiers` is true when $WREN holder tiers apply.
+| GET | `/token` | none | `{ enabled, token: { address, chain } \| null, tiers: Tier[], standard }`. `Tier` is `{ id, name, min, aiPerDay, maxAgents, minIntervalH }`; `aiPerDay: 0` means no limit. `standard` is what everyone gets while tiers are off. | |
 
 ### Media
 
@@ -175,7 +182,7 @@ Token logos from launchpads are often stored on IPFS, and the public gateways ra
 | GET | `/auth/nonce` | – | `{ nonce, expiresAt }`. Single use, valid for 10 minutes. |
 | POST | `/auth/verify` | `{ message, signature }` | `{ token, tokenType: "Bearer", expiresAt, user: { id, address }, isNew, wallet: { base, rh, sol } }` and the `Set-Cookie: wren_session` header. On failure: 401 `siwe_invalid` (bad signature, unknown or used nonce, domain not allowed, expired, too old). |
 | POST | `/auth/logout` | – | `{ ok: true }`. Deletes the current session and clears the cookie. |
-| GET | `/me` | – | `{ user: { id, address }, auth: { kind: "session" \| "api_key", via: "cookie" \| "bearer" }, wallet: { base, rh, sol }, signingEnabled, usage: { day, aiUsedToday, aiPerDay, resetsAt, recent: [{ day, count }] } }`. `usage` counts AI terminal messages and agent runs (last 30 days). Returns 401 when not signed in. |
+| GET | `/me` | – | `{ user: { id, address }, auth: { kind: "session" \| "api_key", via: "cookie" \| "bearer" }, wallet: { base, rh, sol }, signingEnabled, usage: { day, aiUsedToday, aiPerDay, resetsAt, recent: [{ day, count }] } }`. `usage` counts AI terminal messages and agent runs (last 30 days); `usage.aiPerDay` is the caller's own allowance. `tier: { enabled, current: Tier, next: Tier \| null, balance: { amount, checkedAt, addresses, error } }` shows the $WREN tier. Returns 401 when not signed in. |
 
 Checks run on `message`: the EIP-4361 format, `Version: 1`, a domain in `WREN_SIWE_DOMAINS`, a server-issued nonce (consumed on first use), `Issued At` no more than 5 minutes in the future and no older than the nonce TTL, and `Expiration Time` / `Not Before` when present. The address recovered with ethers `verifyMessage` must equal the address in the message. The first sign-in creates the custodial wallets.
 
@@ -210,7 +217,7 @@ Agent objects look like this: `{ id, name, goal, status: "active"|"paused"|"arch
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| GET | `/agents` | – | `{ items: Agent[] }` |
+| GET | `/agents` | – | `{ items: Agent[], maxAgents, minIntervalH }` (the caller's tier limits; `maxAgents: null` = no limit) |
 | POST | `/agents` | `{ name, goal?, status?, schedule? }` | 201 `Agent` (with `notes: []`) |
 | GET | `/agents/:id` | – | `Agent` with its latest 200 `notes` |
 | PATCH | `/agents/:id` | `{ name?, goal?, status?, schedule? (null clears it) }` | `Agent` |
@@ -219,7 +226,7 @@ Agent objects look like this: `{ id, name, goal, status: "active"|"paused"|"arch
 | GET | `/agents/:id/notes` | – | `{ items: Note[] }` |
 | POST | `/agents/:id/notes` | `{ text, kind? }` | 201 `Note`. Use this for the notes and learnings log. |
 
-`schedule` must be one of `hourly`, `every Nh` (1 to 168), `daily`, `twice a day`, `every N days` (1 to 7) or `weekly`; anything else gets 400. `null` or `""` clears it.
+`schedule` must be one of `hourly`, `every Nh` (1 to 168), `daily`, `twice a day`, `every N days` (1 to 7) or `weekly`; anything else gets 400. `null` or `""` clears it. With $WREN tiers on, a schedule faster than the caller's tier gets 403 `tier_schedule`, and a new agent past the tier's count gets 403 `agent_limit`.
 
 While the AI is configured (and `WREN_AGENT_RUNS` is not `false`), the server checks every minute for active agents whose interval has passed since their last run. Each run sends the goal and the latest 6 notes to the model with the read-only tools `get_token` and `newest_tokens`, saves the report as a `run` note, and sets `lastRunAt` and `lastRunStatus`. A run counts toward the same daily allowance as the terminal (`WREN_CHAT_PER_DAY`); when it is used up the run is skipped and a note says so. Agent and scheduled runs cannot move funds (see the security model above).
 

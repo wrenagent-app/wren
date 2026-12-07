@@ -41,7 +41,7 @@ function validateToolInput(name, input) {
   return null;
 }
 
-export function createAgentRunner({ db, cfg, log, anthropicFactory, now = () => Date.now() }) {
+export function createAgentRunner({ db, cfg, log, anthropicFactory, tiers, now = () => Date.now() }) {
   let client = null;
   const getClient = () => (client ??= anthropicFactory ? anthropicFactory(cfg) : new Anthropic({ apiKey: cfg.anthropicApiKey }));
   const enabled = () => !!cfg.anthropicApiKey && cfg.agentRuns;
@@ -55,12 +55,15 @@ export function createAgentRunner({ db, cfg, log, anthropicFactory, now = () => 
   };
   const finish = (agentId, status) => db.prepare('UPDATE agents SET last_run_at = ?, last_run_status = ? WHERE id = ?').run(now(), status, agentId);
 
+  // the owner's limits: their $WREN tier when tiers are on, else the plain server limits
+  const limitsOf = async (userId) => (tiers ? tiers.limits(userId) : { aiPerDay: cfg.chatPerDay, minIntervalH: 1 });
+
   /** Take one unit of the owner's daily AI allowance. Returns false when it is used up. */
-  function takeAllowance(userId) {
-    if (!(cfg.chatPerDay > 0)) return true;
+  function takeAllowance(userId, perDay) {
+    if (!(perDay > 0)) return true;
     const day = new Date(now()).toISOString().slice(0, 10);
     const used = db.prepare('SELECT count FROM chat_usage WHERE user_id = ? AND day = ?').get(userId, day)?.count || 0;
-    if (used >= cfg.chatPerDay) return false;
+    if (used >= perDay) return false;
     db.prepare('INSERT INTO chat_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET count = count + 1').run(userId, day);
     return true;
   }
@@ -71,8 +74,9 @@ export function createAgentRunner({ db, cfg, log, anthropicFactory, now = () => 
     if (running.has(agent.id)) return { status: 'busy', text: 'This agent is already running.' };
     running.add(agent.id);
     try {
-      if (!takeAllowance(agent.user_id)) {
-        const text = `Skipped: the daily AI allowance (${cfg.chatPerDay}) is used up. It resets at 00:00 UTC.`;
+      const lim = await limitsOf(agent.user_id);
+      if (!takeAllowance(agent.user_id, lim.aiPerDay)) {
+        const text = `Skipped: the daily AI allowance (${lim.aiPerDay}) is used up. It resets at 00:00 UTC.`;
         note(agent.id, text); finish(agent.id, 'skipped');
         return { status: 'skipped', text };
       }
@@ -126,7 +130,13 @@ export function createAgentRunner({ db, cfg, log, anthropicFactory, now = () => 
     busy = true;
     let n = 0;
     try {
-      for (const a of due().slice(0, cfg.agentRunsPerTick)) { await runAgent(a); n++; }
+      for (const a of due()) {
+        if (n >= cfg.agentRunsPerTick) break;
+        // a tier can require a longer interval than the schedule (Free: 12 hours)
+        const lim = await limitsOf(a.user_id);
+        if (a.last_run_at != null && now() - a.last_run_at < (lim.minIntervalH || 1) * 3600_000) continue;
+        await runAgent(a); n++;
+      }
     } catch (e) { log?.error?.('agent_tick_error', { error: e.message }); }
     finally { busy = false; }
     return n;
@@ -140,8 +150,8 @@ export function createAgentRunner({ db, cfg, log, anthropicFactory, now = () => 
   };
 }
 
-export function nextRunAt(agent) {
-  const iv = parseSchedule(agent.schedule);
+export function nextRunAt(agent, minIntervalMs = 0) {
+  const iv = parseSchedule(agent.schedule) && Math.max(parseSchedule(agent.schedule), minIntervalMs);
   if (!iv || agent.status !== 'active') return null;
   return agent.last_run_at == null ? Date.now() : Math.max(Date.now(), agent.last_run_at + iv);
 }
