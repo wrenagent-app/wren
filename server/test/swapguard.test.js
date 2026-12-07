@@ -120,6 +120,14 @@ test('jupiter: hostile transactions are refused before signing', () => {
   rejects(() => checkJupiterSwap(withJup((ix) => { ix.data[ix.data.length - 1] = 50; })), /platform fee/);
   rejects(() => checkJupiterSwap(withJup((ix) => { ix.data.writeBigUInt64LE(1n, ix.data.length - 11); })), /less output/);
   rejects(() => checkJupiterSwap(withJup((ix) => { ix.data[0] ^= 0xff; })), /unsupported swap instruction/);
+  // token accounts: only for the swap's own mints, and each once (every creation locks rent from this wallet)
+  const ataIx = (mint) => new TransactionInstruction({ programId: new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'), data: Buffer.from([1]), keys: [
+    { pubkey: new PublicKey(args.wallet), isSigner: true, isWritable: true }, { pubkey: new PublicKey(ataOf(args.wallet, mint, args.programIn)), isSigner: false, isWritable: true },
+    { pubkey: new PublicKey(args.wallet), isSigner: false, isWritable: false }, { pubkey: new PublicKey(mint), isSigner: false, isWritable: false },
+    { pubkey: SystemProgram.programId, isSigner: false, isWritable: false }, { pubkey: new PublicKey(args.programIn), isSigner: false, isWritable: false }] });
+  rejects(() => checkJupiterSwap(withIx(ataIx(Keypair.generate().publicKey.toBase58()))), /unrelated mint/);
+  checkJupiterSwap(withIx(ataIx(args.mintIn)));
+  rejects(() => checkJupiterSwap(rebuilt(args, [ataIx(args.mintIn), ...ixs.slice(0, j), ataIx(args.mintIn), ...ixs.slice(j)])), /twice/);
   rejects(() => checkJupiterSwap(rebuilt(args, [...ixs, ixs[j]])), /exactly one swap/);
   rejects(() => checkJupiterSwap({ ...rebuilt(args, ixs), wallet: Keypair.generate().publicKey.toBase58() }), /fee payer/);
 });

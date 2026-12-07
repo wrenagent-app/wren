@@ -8,7 +8,7 @@ import { usdPrice } from '../lib/prices.js';
 import { fetchJson } from '../lib/http.js';
 import * as evm from '../lib/evm.js';
 import * as sol from '../lib/solana.js';
-import { checkKyberSwap, checkJupiterSwap, SwapCheckError, EVM_NATIVE } from '../lib/swapguard.js';
+import { checkKyberSwap, checkJupiterSwap, SwapCheckError, EVM_NATIVE, DRIFT_BPS } from '../lib/swapguard.js';
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -144,7 +144,8 @@ export function createWalletService({ db, cfg, log }) {
       try {
         if (family === 'evm') await evm.broadcast(url, x.raw); else await sol.broadcast(url, x.raw);
       } catch (e) {
-        const rejected = e.rpcRejected && !/already (known|processed|imported)|AlreadyProcessed/i.test(e.message);
+        const rejected = e.rpcRejected && !/already (known|processed|imported)|AlreadyProcessed/i.test(e.message)
+          && /nonce too low|insufficient funds|underpriced|intrinsic gas|exceeds block gas limit|max fee per gas less than|invalid sender|replacement transaction|blockhash not found|insufficient lamports|simulation failed|custom program error/i.test(e.message);
         e.walletStatus = rejected ? 'failed' : 'unknown';
         throw e;
       }
@@ -310,16 +311,28 @@ export function createWalletService({ db, cfg, log }) {
       summary = { aggregator: 'jupiter', amountOutRaw: qr.outAmount, priceImpactPct: qr.priceImpactPct != null ? -Math.abs(round2(Number(qr.priceImpactPct) * 100)) : null,
         route: (qr.routePlan || []).map((x) => x.swapInfo?.label).filter((v, i, a) => v && a.indexOf(v) === i) };
     }
+    // The aggregator sets the output the guard later checks against, so check that output independently: price the
+    // token received ourselves and refuse when it is worth much less than the input. Fail closed when it has no price.
+    const outHuman = Number(formatUnits(BigInt(summary.amountOutRaw), assetOut.decimals));
+    const outPrice = await usdPrice(cfg, chain, assetOut.token);
+    if (!outPrice) throw refuse(userId, 'swap', chain, usd, `the token you receive has no independent price yet, so the quote cannot be checked`, 422, 'unpriced_output');
+    const outValue = outHuman * outPrice;
+    if (!(usd > 0) || outValue < usd * (1 - cfg.maxPriceImpactPct / 100)) {
+      throw refuse(userId, 'swap', chain, usd, `the quote returns about $${round2(outValue)} for $${round2(usd)}, a loss above the ${cfg.maxPriceImpactPct}% this server allows; try a smaller amount`, 422, 'price_impact');
+    }
+    // the lowest output the guard accepts at execute time (slippage cap plus drift); this is what the user signs
+    const minOutRaw = BigInt(summary.amountOutRaw) * (10000n - BigInt(cfg.slippageBps) - DRIFT_BPS) / 10000n;
+    const minOut = formatUnits(minOutRaw, assetOut.decimals);
     enforceLimits(userId, usd, 'swap', chain);
     const bal = await balanceOf(chain, from, assetIn);
     if (bal < amt.raw) throw refuse(userId, 'swap', chain, usd, `insufficient balance: have ${formatUnits(bal, assetIn.decimals)}`, 400, 'insufficient_balance');
     logAttempt({ userId, kind: 'swap:quote', chain, status: 'quoted', usd, detail: { from: assetIn.token, to: assetOut.token, amount: amt.human } });
     return {
-      ...issueConfirm(userId, 'swap', payload, usd, `Swap ${amt.human} ${assetIn.symbol}${assetIn.token ? ` (${assetIn.token})` : ''} for ${assetOut.symbol}${assetOut.token ? ` (${assetOut.token})` : ''} on ${c.name}, max slippage ${cfg.slippageBps / 100}%`),
+      ...issueConfirm(userId, 'swap', payload, usd, `Swap ${amt.human} ${assetIn.symbol}${assetIn.token ? ` (${assetIn.token})` : ''} for ${assetOut.symbol}${assetOut.token ? ` (${assetOut.token})` : ''} on ${c.name}\nReceive at least: ${minOut} ${assetOut.symbol}`),
       chain, from: assetIn.token || 'native', to: assetOut.token || 'native', amount: amt.human, usd: round2(usd),
       slippageBps: cfg.slippageBps, ...summary, fromSymbol: assetIn.symbol, toSymbol: assetOut.symbol,
       amountOut: formatUnits(BigInt(summary.amountOutRaw), assetOut.decimals),
-      minAmountOut: formatUnits(BigInt(summary.amountOutRaw) * BigInt(10000 - cfg.slippageBps) / 10000n, assetOut.decimals),
+      minAmountOut: minOut, outUsdChecked: round2(outValue),
       limits: limitsInfo(userId),
     };
   }

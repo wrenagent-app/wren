@@ -15,7 +15,7 @@ export const KYBER_ROUTER = '0x6131B5fae19EA4f9D964eAc0408E4408b66337b5';
 // Gas ceiling for one swap, whatever the aggregator suggests. Unused gas is refunded, so this caps the fee.
 export const MAX_SWAP_GAS = 2_000_000n;
 // Tolerance between the quoted output and the build's minimum, on top of the slippage setting.
-const DRIFT_BPS = 50n;
+export const DRIFT_BPS = 50n;
 
 const DESC = '(address srcToken,address dstToken,address[] srcReceivers,uint256[] srcAmounts,address[] feeReceivers,uint256[] feeAmounts,address dstReceiver,uint256 amount,uint256 minReturnAmount,uint256 flags,bytes permit)';
 export const KYBER_ROUTER_ABI = new Interface([
@@ -116,6 +116,7 @@ export function checkJupiterSwap(p) {
   let cuLimit = null;
   let cuPrice = 0n;
   let wrapped = 0n;
+  const atas = new Set();
 
   for (const ix of ixs) {
     const prog = p.key(ix.programIdIndex);
@@ -144,6 +145,10 @@ export function checkJupiterSwap(p) {
       const [payer, ataAddr, owner, mint, , tokenProg] = [0, 1, 2, 3, 4, 5].map(acct);
       if (payer !== p.wallet || owner !== p.wallet) fail('associated token account is not for this wallet');
       if (ataAddr !== ataOf(owner, mint, tokenProg)) fail('associated token account address is wrong');
+      // only the accounts this swap needs (each locks rent), and each one once
+      if (![inMint, outMint, WSOL].includes(mint)) fail('aggregator creates a token account for an unrelated mint');
+      if (atas.has(ataAddr)) fail('aggregator creates the same token account twice');
+      atas.add(ataAddr);
     } else if (prog === JUPITER_PROGRAM) {
       jup++;
       checkJupiterRoute(p, data, acct, { srcAta, dstAta, inMint, outMint });
