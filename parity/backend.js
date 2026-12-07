@@ -102,21 +102,39 @@ const BE=(()=>{
   function walletCard(){return on()?box('beWal',`<div class="eyebrow">Your app wallet · live</div><div id="walBody">${loading}</div>`):''}
   async function fillWallet(){const el=$('#walBody');if(!el)return;
     try{const d=await call('/wallet');el.innerHTML=`<div class="be-wal">${['base','rh','sol'].map(c=>{const b=d.balances.filter(x=>x.chain===c);return `<div class="card" style="padding:14px"><div style="display:flex;gap:8px;align-items:center">${ci(c,18)}<b>${CH[c].n}</b></div><button class="tk-addr mono" data-copy="${esc(d.addresses[c])}" style="margin-top:8px">${short(d.addresses[c])} ${I('copy')}</button>${b.map(x=>`<div class="lv-srcrow"><span>${esc(x.symbol)}</span><b>${x.error?'<span class="muted">unreadable</span>':esc(x.balance)}</b></div>`).join('')}</div>`}).join('')}</div>
-      <p class="fine">Signing is ${d.signingEnabled?`<b>on</b>: limit $${d.limits.perTxUsd}/tx and $${d.limits.dailyUsd}/day ($${(+d.limits.usedTodayUsd||0).toFixed(2)} used today). Every send needs a fresh quote and your confirmation.`:'<b>off</b> on this server (WREN_ENABLE_SIGNING is not set), so nothing can be sent or swapped. Balances are read live.'} Elysium and HyperEVM are read-only.</p>${d.signingEnabled?opsCard(d):''}<div class="eyebrow" style="margin-top:18px">Recent activity</div><div id="walHist">${loading}</div>`;fillHist()}catch(e){el.innerHTML=fail(e)}}
+      <p class="fine">Signing is ${d.signingEnabled?`<b>on</b>: limit $${d.limits.perTxUsd}/tx and $${d.limits.dailyUsd}/day ($${(+d.limits.usedTodayUsd||0).toFixed(2)} used today). Every send and swap needs a fresh quote and your confirmation.`:'<b>off</b> on this server (WREN_ENABLE_SIGNING is not set), so nothing can be sent or swapped. Balances are read live.'} Elysium and HyperEVM are read-only.</p>${opsCard(d)}<div class="eyebrow" style="margin-top:18px">Recent activity</div><div id="walHist">${loading}</div>`;fillHist()}catch(e){el.innerHTML=fail(e)}}
   /* Send and swap: the server quotes and returns a confirm message; the wallet you signed in with signs that message
      (personal_sign, free, no transaction) and only then does the server sign and broadcast with the app wallet. */
-  let OPS={tab:'send',q:null};
+  let OPS={tab:'send',q:null,d:null};
   const optCh=(list,sel)=>list.map(c=>`<option value="${c}"${c===sel?' selected':''}>${CH[c].n}</option>`).join('');
-  function opsCard(d){const t=OPS.tab;return `<div class="card" id="walOps" style="padding:16px;margin-top:14px"><div class="tk-bs"><button data-wtab="send" class="${t==='send'?'on buy':''}">Send</button><button data-wtab="swap" class="${t==='swap'?'on buy':''}">Swap</button></div>
-    ${t==='send'?`<div class="be-row" style="margin-top:12px"><select id="wCh">${optCh(['base','rh','sol'],OPS.ch)}</select><input id="wTok" placeholder="Token address (empty = native coin)"></div>
-      <div class="be-row"><input id="wTo" placeholder="Recipient address"><input id="wAmt" inputmode="decimal" placeholder="Amount" style="max-width:160px"></div>`
-    :`<div class="be-row" style="margin-top:12px"><select id="wCh">${optCh(['base','sol'],OPS.ch)}</select><input id="wAmt" inputmode="decimal" placeholder="Amount" style="max-width:160px"></div>
-      <div class="be-row"><input id="wFrom" placeholder="From token (empty = native coin)"><input id="wTo" placeholder="To token address"></div>`}
-    <div class="be-row"><button class="btn light" id="wQuote">${I('search')}Get quote</button></div><div id="wQ"></div>
-    <p class="fine">Limit $${d.limits.perTxUsd} per transaction and $${d.limits.dailyUsd} per day. A quote is valid for a short time. Robinhood Chain supports send only.</p></div>`}
+  // quick picks for the token to receive; every address is shown in full in the quote before anything is signed
+  const PRESET={rh:[['$'+N.toUpperCase(),CFG.officialToken]],base:[['USDC','0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913']],sol:[['USDC','EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v']]};
+  function opsCard(d){OPS.d=d;const t=OPS.tab,off=!d.signingEnabled,dis=off?' disabled':'';
+    const swapCh=['base','rh','sol'].filter(c=>d.swap&&d.swap[c]);const list=t==='send'?['base','rh','sol']:swapCh;
+    if(!list.includes(OPS.ch))OPS.ch=list[0];const ch=OPS.ch;
+    const pre=(PRESET[ch]||[]).filter(([,a])=>a&&!/^0x0{40}$/i.test(a));
+    return `<div class="card" id="walOps" style="padding:16px;margin-top:14px"><div class="tk-bs"><button data-wtab="send" class="${t==='send'?'on buy':''}">Send</button><button data-wtab="swap" class="${t==='swap'?'on buy':''}">Swap</button></div>
+    ${off?`<div class="note" style="margin-top:12px">${I('info')}<span><b>Signing is off on this server.</b> You can fill the form and see the limits, but quotes and transactions are refused until the server operator sets WREN_ENABLE_SIGNING=true.</span></div>`:''}
+    ${t==='send'?`<div class="be-row" style="margin-top:12px"><select id="wCh"${dis}>${optCh(list,ch)}</select><input id="wTok" placeholder="Token address (empty = native coin)"${dis}></div>
+      <div class="be-row"><input id="wTo" placeholder="Recipient address"${dis}><input id="wAmt" inputmode="decimal" placeholder="Amount" style="max-width:160px"${dis}></div>`
+    :`<div class="be-row" style="margin-top:12px"><select id="wCh"${dis}>${optCh(list,ch)}</select><input id="wAmt" inputmode="decimal" placeholder="Amount" style="max-width:160px"${dis}></div>
+      <div class="be-row"><input id="wFrom" placeholder="From token (empty = native coin)"${dis}><input id="wTo" placeholder="To token address"${dis}></div>
+      ${pre.length?`<div class="chips" style="margin:2px 0 8px">${pre.map(([l,a])=>`<button class="chip" type="button" data-wpre="${esc(a)}"${dis}>Receive ${esc(l)}</button>`).join('')}</div>`:''}`}
+    <div class="be-row"><button class="btn light" id="wQuote"${dis}>${I('search')}Get quote</button></div><div id="wQ"></div>
+    <p class="fine">Limit $${d.limits.perTxUsd} per transaction and $${d.limits.dailyUsd} per day. A quote is valid for a short time and nothing is signed until you confirm it with the wallet you signed in with. Swaps use ${swapCh.map(c=>`${CH[c].n} (${esc(d.swap[c])})`).join(', ')||'no aggregator'}.</p></div>`}
+  const qrow=(k,v)=>v==null||v===''?'':`<div class="lv-srcrow"><span>${k}</span><b style="text-align:right;overflow-wrap:anywhere">${v}</b></div>`;
+  const usdS=v=>v==null||!Number.isFinite(+v)?'':` <small class="muted">≈ $${(+v).toLocaleString('en-US',{maximumFractionDigits:2})}</small>`;
   function paintQuote(){const el=$('#wQ');if(!el)return;const q=OPS.q;if(!q){el.innerHTML='';return}
-    el.innerHTML=`<div class="note" style="margin-top:12px;display:block"><b>Check before you sign</b><pre class="mono" style="white-space:pre-wrap;font-size:12px;margin:8px 0">${esc(q.confirmMessage)}</pre>
-      <div class="be-row"><button class="btn light" id="wExec">${I('wallet')}Sign and ${OPS.tab}</button><button class="btn ghost" id="wCancel">Cancel</button></div>
+    const sum=OPS.tab==='swap'
+      ?qrow('You pay',`${esc(q.amount)} ${esc(q.fromSymbol||'')}${usdS(q.usd)}`)+qrow('You receive (estimate)',`${esc(q.amountOut||'')} ${esc(q.toSymbol||'')}${usdS(q.amountOutUsd)}`)
+        +qrow(`Minimum after ${(q.slippageBps||0)/100}% slippage`,`${esc(q.minAmountOut||'')} ${esc(q.toSymbol||'')}`)
+        +qrow('Price impact',q.priceImpactPct==null?'n/a':`<span class="${q.priceImpactPct<-3?'dn':''}">${q.priceImpactPct}%</span>`)
+        +qrow('Route',esc([q.aggregator,...(q.route||[])].filter(Boolean).join(' · ')))+qrow('Network fee (estimate)',q.gasUsd!=null?'$'+q.gasUsd:'')
+      :qrow('You send',`${esc(q.amount)} ${esc(q.symbol||'')}${usdS(q.usd)}`)+qrow('To',`<span class="mono">${esc(q.to)}</span>`)+qrow('Network',esc(CH[q.chain]?CH[q.chain].n:q.chain));
+    const warn=OPS.tab==='swap'&&q.priceImpactPct!=null&&q.priceImpactPct<-3?`<div class="note" style="margin-top:10px">${I('alert')}<span>Price impact is ${q.priceImpactPct}%: the pool is thin for this size. Consider a smaller amount.</span></div>`:'';
+    el.innerHTML=`<div class="card stepc" style="margin-top:12px;padding:14px"><div class="eyebrow">Quote · check before you sign</div>${sum}${warn}
+      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:13px">The exact text your wallet will sign</summary><pre class="mono" style="white-space:pre-wrap;font-size:12px;margin:8px 0">${esc(q.confirmMessage)}</pre></details>
+      <div class="be-row" style="margin-top:12px"><button class="btn light" id="wExec">${I('wallet')}Sign and ${OPS.tab}</button><button class="btn ghost" id="wCancel">Cancel</button></div>
       <p class="fine">Your wallet asks you to sign this text. Signing it is free; the app wallet then signs and sends the transaction.</p></div>`}
   async function signer(){if(ls.get('pv')&&pvOn())return (await privy()).provider();if(window.ethereum)return window.ethereum;throw new Error('No wallet available to sign the confirmation. Sign in again.')}
   async function quoteOps(){const v=id=>(($('#'+id)||{}).value||'').trim();OPS.ch=v('wCh');
@@ -129,6 +147,7 @@ const BE=(()=>{
       const r=await call(`/wallet/${OPS.tab}`,{method:'POST',body:JSON.stringify({confirm:true,confirmToken:q.confirmToken,walletSignature})});
       OPS.q=null;$('#wQ').innerHTML=`<div class="note" style="margin-top:12px">${I('check')}<span>Sent. ${r.explorer?`<a href="${esc(r.explorer)}" target="_blank" rel="noopener">View transaction</a>`:esc(r.txHash||'')}</span></div>`;fillHist()}
     catch(e){if(b)b.disabled=false;throw e}}
+  document.addEventListener('change',e=>{if(e.target.id==='wCh'&&OPS.d){OPS.ch=e.target.value;OPS.q=null;const keep={};['wAmt','wFrom','wTok'].forEach(k=>{const i=$('#'+k);if(i)keep[k]=i.value});const w=$('#walOps');if(w){w.outerHTML=opsCard(OPS.d);Object.entries(keep).forEach(([k,v])=>{const i=$('#'+k);if(i)i.value=v})}}});
   const HST={broadcast:'up',failed:'dn',refused:'dn'};
   async function fillHist(){const el=$('#walHist');if(!el)return;
     try{const d=await call('/wallet/history?limit=20');const it=d.items.filter(x=>!/:quote$/.test(x.kind));
@@ -169,7 +188,8 @@ const BE=(()=>{
       else if(x=c('[data-agnoteb]')){const i=$(`[data-agnote="${x.dataset.agnoteb}"]`);if(!i.value.trim())return;await call(`/agents/${x.dataset.agnoteb}/notes`,{method:'POST',body:JSON.stringify({text:i.value.trim()})});i.value='';toast('Note saved')}
       else if(c('#keyAdd')){const k=await call('/keys',{method:'POST',body:JSON.stringify({name:$('#keyName').value.trim()||undefined})});ls.set('mcp','1');
         $('#keyNew').innerHTML=`<div class="note" style="margin:10px 0">${I('key')}<span><b>Copy this key now: it is shown only once.</b><br><span class="mono" style="word-break:break-all">${esc(k.key)}</span> <button class="btn ghost sm" data-copy="${esc(k.key)}">${I('copy')}Copy</button></span></div>`;fillKeys()}
-      else if(x=c('[data-wtab]')){OPS={tab:x.dataset.wtab,q:null,ch:OPS.ch};const w=$('#walOps');if(w){const d=await call('/wallet');w.outerHTML=opsCard(d)}}
+      else if(x=c('[data-wtab]')){OPS={tab:x.dataset.wtab,q:null,ch:OPS.ch,d:OPS.d};const w=$('#walOps');if(w){const d=OPS.d||await call('/wallet');w.outerHTML=opsCard(d)}}
+      else if(x=c('[data-wpre]')){const i=$('#wTo');if(i){i.value=x.dataset.wpre;i.focus()}}
       else if(c('#wQuote'))await quoteOps();
       else if(c('#wExec'))await execOps();
       else if(c('#wCancel')){OPS.q=null;paintQuote()}

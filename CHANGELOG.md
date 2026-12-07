@@ -5,6 +5,8 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- Swaps on Robinhood Chain through KyberSwap, with the same checks as Base: pinned router, the built transaction checked against the quote, slippage cap and limits. Transaction links open on the Robinhood Chain Blockscout explorer.
+- Swap quotes include the estimated amount out, the minimum after slippage, symbols, price impact, the route and an estimated network fee. The Wallet page shows them before you sign, warns above 3% price impact, and offers quick picks ($WREN on Robinhood Chain, USDC on Base and Solana). The Send and Swap forms are shown, disabled, when signing is off.
 - Agents: signed-out visitors see three templates under the sign-in box. Creating from a template uses the fastest schedule the account's $WREN tier allows when the template's own schedule is faster.
 - The $WREN contract on Robinhood Chain, `0xE6041D83aceD0923951586959500e006CC4F9c66`: on the landing CA pill, a contract card on the $WREN page (copy, token page, DexScreener) and the Stake page. The Stake page now lists the official token on Robinhood Chain (it said Elysium) and shows the staking contract as not deployed.
 - $WREN holder tiers. The server reads the $WREN balance (sign-in wallet plus app wallet, `balanceOf` on Robinhood Chain) and sets the daily AI allowance, the agent count and the fastest schedule: Free (50 a day, 2 agents, every 12 hours), Holder at 100,000 (200 a day, 10 agents, hourly), Core at 1,000,000 (no daily limit, 25 agents, hourly). Off until `WREN_TOKEN_ADDRESS` is set. New `GET /api/token`; `/me` includes `tier`; `/health` reports `tiers`.
