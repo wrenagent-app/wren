@@ -12,4 +12,4 @@ Create keys in Settings. A key starts with `wren_sk_`, is shown once, and acts a
 
 ## Billing and usage
 
-Wren is free during the beta: no payment, no balance, nothing to top up. The AI terminal and scheduled agent runs share one daily allowance per account (50 messages by default, reset at 00:00 UTC). Billing → Usage shows today's count and the last 30 days.
+Wren is free during the beta: no payment, no balance, nothing to top up. The AI terminal and scheduled agent runs share one daily allowance per account (50 messages by default, reset at 00:00 UTC). Holding $WREN raises it: see [$WREN holder tiers](#/app/wren). Billing → Usage shows today's count and the last 30 days.

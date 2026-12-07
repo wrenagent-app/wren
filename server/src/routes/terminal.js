@@ -36,7 +36,7 @@ function validateToolInput(name, input) {
   return null;
 }
 
-export function terminalRoutes({ db, cfg, log, anthropicFactory, limiter }) {
+export function terminalRoutes({ db, cfg, log, tiers, anthropicFactory, limiter }) {
   const r = Router();
   let client = null;
   const getClient = () => (client ??= anthropicFactory ? anthropicFactory(cfg) : new Anthropic({ apiKey: cfg.anthropicApiKey }));
@@ -52,14 +52,15 @@ export function terminalRoutes({ db, cfg, log, anthropicFactory, limiter }) {
 
     // Daily allowance per user (UTC day). Counted when a request is accepted, before the model is called.
     let remaining = null;
-    if (cfg.chatPerDay > 0) {
+    const perDay = tiers ? (await tiers.limits(req.auth.userId)).aiPerDay : cfg.chatPerDay;
+    if (perDay > 0) {
       const day = new Date().toISOString().slice(0, 10);
       const used = db.prepare('SELECT count FROM chat_usage WHERE user_id = ? AND day = ?').get(req.auth.userId, day)?.count || 0;
-      if (used >= cfg.chatPerDay) {
-        throw new HttpError(429, 'daily_limit', `You have used all ${cfg.chatPerDay} AI terminal messages for today. The limit resets at 00:00 UTC.`);
+      if (used >= perDay) {
+        throw new HttpError(429, 'daily_limit', `You have used all ${perDay} AI messages for today. The limit resets at 00:00 UTC.${tiers?.enabled() ? ' Holding $WREN raises it: see the $WREN page in the app.' : ''}`);
       }
       db.prepare('INSERT INTO chat_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET count = count + 1').run(req.auth.userId, day);
-      remaining = cfg.chatPerDay - used - 1;
+      remaining = perDay - used - 1;
     }
 
     let system = SYSTEM;

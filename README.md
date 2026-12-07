@@ -146,7 +146,7 @@ With the server running and a wallet signed in, these pages turn into working to
 
 ### Developers and documentation
 
-The Developers hub links the MCP setup, the API page (live server status and every endpoint), the MCP tools list, Memory, Vault and the docs. The documentation is a 21-page site with search, an "On this page" outline, copy buttons on code blocks, a dark mode and a mobile menu.
+The Developers hub links the MCP setup, the API page (live server status and every endpoint), the MCP tools list, Memory, Vault and the docs. The documentation is a 22-page site with search, an "On this page" outline, copy buttons on code blocks, a dark mode and a mobile menu.
 
 <table>
   <tr>
@@ -247,6 +247,7 @@ sequenceDiagram
 - **Memory** stores facts with tags and a source (`app` or `mcp`), and supports search by words or tag.
 - **Vault** stores documents. Every save is a new version, a save based on an outdated version is rejected (409) instead of silently overwriting, and restoring copies an old version forward.
 - **Agents** have a name, a goal, a status, a schedule and a notes log. `canMoveFunds` is always `false`.
+- **$WREN holder tiers** raise the daily AI allowance, the number of agents and how often they run, based on the $WREN balance of the sign-in wallet and the app wallet on Robinhood Chain. The server only reads balances; nothing is staked or moved. Off until `WREN_TOKEN_ADDRESS` is set.
 - **API keys** use the format `wren_sk_` plus 32 characters. Each key is shown once, stored as a SHA-256 hash, capped at 8 per account, and revocable at any time. A key lets the Wren MCP act as your account for memory, vault and agents. Keys can never sign transactions.
 - **The AI Terminal** streams answers over Server-Sent Events. The model (default `claude-sonnet-5-5`) can call two read-only tools:
   - `get_token(chain, address)`: GeckoTerminal, DexScreener and Montra data for a token.
@@ -473,7 +474,7 @@ The server runs on any Node 22 host, such as Railway, Render, Fly.io, a VPS or a
 
 ## Testing
 
-**Server:** 46 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, agents and scheduled agent runs, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
+**Server:** 51 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
 
 ```bash
 cd server && npm test
