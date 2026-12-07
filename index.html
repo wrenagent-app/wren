@@ -155,6 +155,7 @@ svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke
   background:hsl(var(--muted)/.6);font-family:var(--mono);font-size:13px;max-width:100%}
 .ca .k{font-size:11px;color:hsl(var(--muted-foreground))}
 .ca .v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:420px){.ca{gap:8px;padding:10px 12px}.ca .v{font-size:11px}}
 .copy-btn{display:grid;place-items:center;color:hsl(var(--muted-foreground));transition:color .15s;flex-shrink:0}
 .copy-btn:hover{color:hsl(var(--foreground))}
 .copy-btn.done{color:hsl(var(--green))}
@@ -701,8 +702,8 @@ const CONFIG = {
   version: '0.1.2',
   pkg: '@wrenagent/mcp',
   bin: 'wren',
-  // Replace with your real token contract address (placeholder only):
-  contractAddress: '0x0000000000000000000000000000000000000000',
+  // $WREN on Robinhood Chain (chain 4663)
+  contractAddress: '0xE6041D83aceD0923951586959500e006CC4F9c66',
   links: {
     app: 'app.html', docs: 'docs.html', toolsRef: 'docs.html#/tools', install: 'docs.html#/install', memoryDocs: 'docs.html#/tools/memory-vault', npm: 'https://www.npmjs.com/package/@wrenagent/mcp',
     github: 'https://github.com/wrenagent-app/wren', x: 'https://x.com/wrenagentapp'

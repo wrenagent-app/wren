@@ -5,6 +5,7 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- The $WREN contract on Robinhood Chain, `0xE6041D83aceD0923951586959500e006CC4F9c66`: on the landing CA pill, a contract card on the $WREN page (copy, token page, DexScreener) and the Stake page. The Stake page now lists the official token on Robinhood Chain (it said Elysium) and shows the staking contract as not deployed.
 - $WREN holder tiers. The server reads the $WREN balance (sign-in wallet plus app wallet, `balanceOf` on Robinhood Chain) and sets the daily AI allowance, the agent count and the fastest schedule: Free (50 a day, 2 agents, every 12 hours), Holder at 100,000 (200 a day, 10 agents, hourly), Core at 1,000,000 (no daily limit, 25 agents, hourly). Off until `WREN_TOKEN_ADDRESS` is set. New `GET /api/token`; `/me` includes `tier`; `/health` reports `tiers`.
 - A $WREN page in the app: the tier table, your balance and tier, and what the next tier needs. Billing → Usage names your tier.
 - Terminal built-in commands. Without the AI (no server, or the server has no AI key yet) the Terminal still answers: newest launches and trending tokens per chain, price search, a honeypot check for a pasted contract address, compare, watchlist and help. With the AI on, the server chat is used as before.
