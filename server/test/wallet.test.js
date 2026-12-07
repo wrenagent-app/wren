@@ -45,7 +45,7 @@ function chainMocks() {
         default: return { jsonrpc: '2.0', id: body.id, error: { message: `unmocked ${body.method}` } };
       }
     }
-    if (url.startsWith('https://aggregator-api.kyberswap.com/base/api/v1/routes')) {
+    if (/^https:\/\/aggregator-api\.kyberswap\.com\/(base|robinhood)\/api\/v1\/routes/.test(url)) {
       return { code: 0, data: { routerAddress: '0x6131B5fae19EA4f9D964eAc0408E4408b66337b5', routeSummary: { amountIn: new URL(url).searchParams.get('amountIn'), amountInUsd: '30', amountOut: '29900000', amountOutUsd: '29.9' } } };
     }
     return undefined;
@@ -191,8 +191,6 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
     assert.equal((await s3.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'base', to, amount: '-1' } })).status, 400);
     const big = await s3.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'base', to, amount: '2' } });
     assert.equal(big.status, 403); // $4000 > per-tx limit, checked before balance
-    const rh = await s3.api('POST', '/api/wallet/swap/quote', { token: tk, body: { chain: 'rh', from: 'native', to, amount: '0.001' } });
-    assert.equal(rh.status, 501);
 
     const key = (await s3.api('POST', '/api/keys', { token: tk, body: {} })).body.key;
     const viaKey = await s3.api('POST', '/api/wallet/send/quote', { token: key, body: { chain: 'base', to, amount: '0.001' } });
@@ -264,7 +262,7 @@ function swapMocks(build, extraRpc = () => undefined) {
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     const body = init.body ? JSON.parse(init.body) : undefined;
-    if (u.startsWith('https://mainnet.base.org')) {
+    if (u.startsWith('https://mainnet.base.org') || u.startsWith('https://rpc.mainnet.chain.robinhood.com')) {
       const extra = extraRpc(body);
       if (extra !== undefined) return extra instanceof Response ? extra : new Response(JSON.stringify(extra));
       if (body.method === 'eth_call') {
@@ -274,7 +272,7 @@ function swapMocks(build, extraRpc = () => undefined) {
         return new Response(JSON.stringify(rpcResult(body, res)));
       }
     }
-    if (u.startsWith('https://aggregator-api.kyberswap.com/base/api/v1/route/build')) return new Response(JSON.stringify(build(body)));
+    if (/^https:\/\/aggregator-api\.kyberswap\.com\/(base|robinhood)\/api\/v1\/route\/build/.test(u)) return new Response(JSON.stringify(build(body)));
     return inner(url, init);
   };
   return mocks;
@@ -322,6 +320,44 @@ test('wallet hardening: Base swap signs only a verified router call', async (t) 
   assert.equal(tx.value, parseEther('0.01'));
   assert.ok(tx.gasLimit <= 2_000_000n);
   assert.equal(r.body.txHash, tx.hash);
+});
+
+test('wallet: Robinhood Chain swaps go through KyberSwap with the same checks as Base', async (t) => {
+  let receiver = null;
+  let change = () => {};
+  const mocks = swapMocks(() => kyberBuild(receiver, parseEther('0.01'), 29_900_000n * 99n / 100n, change));
+  const s = await startServer({ WREN_ENABLE_SIGNING: 'true' });
+  t.after(async () => { mocks.restore(); await s.close(); });
+  const { token, wallet } = await signIn(s.api);
+  receiver = (await s.api('GET', '/api/me', { token })).body.wallet.rh;
+  assert.equal((await s.api('GET', '/api/wallet', { token })).body.swap.rh, 'kyberswap');
+  const quote = () => s.api('POST', '/api/wallet/swap/quote', { token, body: { chain: 'rh', from: 'native', to: USDC_BASE, amount: '0.01' } });
+
+  change = (ex) => { ex[3][6] = '0x000000000000000000000000000000000000dEaD'; };
+  let q = await quote();
+  assert.equal(q.status, 200, q.text);
+  assert.equal(q.body.aggregator, 'kyberswap');
+  // the preview: amount out, the minimum after slippage, symbols and price impact
+  assert.equal(q.body.toSymbol, 'USDC');
+  assert.equal(q.body.fromSymbol, 'ETH');
+  assert.equal(q.body.amountOut, '29.9');
+  assert.equal(Number(q.body.minAmountOut), 29.9 * (10000 - q.body.slippageBps) / 10000);
+  assert.equal(q.body.priceImpactPct, -0.33);
+  let r = await s.api('POST', '/api/wallet/swap', { token, body: await cf(wallet, q) });
+  assert.equal(r.status, 502);
+  assert.equal(r.body.error, 'swap_rejected');
+  assert.equal(mocks.broadcasts.length, 0);
+
+  change = () => {};
+  q = await quote();
+  r = await s.api('POST', '/api/wallet/swap', { token, body: await cf(wallet, q) });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(mocks.broadcasts.length, 1);
+  assert.ok(mocks.broadcasts[0].url.startsWith('https://rpc.mainnet.chain.robinhood.com'));
+  const tx = Transaction.from(mocks.broadcasts[0].raw);
+  assert.equal(tx.chainId, 4663n);
+  assert.equal(tx.to, KYBER_ROUTER);
+  assert.match(r.body.explorer, /^https:\/\/robinhoodchain\.blockscout\.com\/tx\/0x/);
 });
 
 test('wallet hardening: execute needs the sign-in wallet signature of the quote message', async (t) => {

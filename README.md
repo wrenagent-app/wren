@@ -274,7 +274,7 @@ Server signing is **off** unless `WREN_ENABLE_SIGNING=true`. When it is on:
 6. Sessions only: API keys and agent runs get 403.
 7. Every attempt, including refused ones, is written to `wallet_log`.
 
-Sends cover native ETH, ERC-20 tokens, native SOL and SPL tokens (including Token-2022). Swaps use KyberSwap on Base and Jupiter on Solana, both without API keys. Swaps on Robinhood Chain return 501 because no keyless aggregator covers it yet.
+Sends cover native ETH, ERC-20 tokens, native SOL and SPL tokens (including Token-2022). Swaps use KyberSwap on Base and Robinhood Chain and Jupiter on Solana, all without API keys, and every built transaction is checked against the quote before it is signed.
 
 ## MCP server
 
@@ -474,7 +474,7 @@ The server runs on any Node 22 host, such as Railway, Render, Fly.io, a VPS or a
 
 ## Testing
 
-**Server:** 51 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
+**Server:** 52 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
 
 ```bash
 cd server && npm test
@@ -521,7 +521,7 @@ Each item is tracked as an issue. Comments and pull requests are welcome.
 - [x] Scheduled agent runner, read-only tools that never move funds ([#3](https://github.com/wrenagent-app/wren/issues/3))
 - [ ] Sell-tax measurement in the Elysium simulation ([#4](https://github.com/wrenagent-app/wren/issues/4))
 - [x] Publish the Wren MCP package ([#5](https://github.com/wrenagent-app/wren/issues/5)): [`@wrenagent/mcp`](https://www.npmjs.com/package/@wrenagent/mcp)
-- [ ] Swap support on Robinhood Chain once a keyless aggregator covers it ([#6](https://github.com/wrenagent-app/wren/issues/6))
+- [x] Swap support on Robinhood Chain, through KyberSwap ([#6](https://github.com/wrenagent-app/wren/issues/6))
 - [ ] Billing and API Market backed by the server ([#7](https://github.com/wrenagent-app/wren/issues/7))
 
 ## Contributing

@@ -292,17 +292,17 @@ Model tools (read-only):
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| GET | `/wallet` | – | `{ addresses: { base, rh, sol }, balances: [{ chain, name, chainId, symbol, raw, balance } \| { …, error }], signingEnabled, limits: { perTxUsd, dailyUsd, usedTodayUsd }, readOnlyChains: ["ely","hyp"], swap: { base: "kyberswap", sol: "jupiter", rh: null } }` |
+| GET | `/wallet` | – | `{ addresses: { base, rh, sol }, balances: [{ chain, name, chainId, symbol, raw, balance } \| { …, error }], signingEnabled, limits: { perTxUsd, dailyUsd, usedTodayUsd }, readOnlyChains: ["ely","hyp"], swap: { base: "kyberswap", sol: "jupiter", rh: "kyberswap" } }` |
 | GET | `/wallet/history` | `?limit=50` | `{ items: [{ id, kind, chain, status: "quoted"\|"refused"\|"pending"\|"signed"\|"broadcast"\|"unknown"\|"failed", usd, detail, txHash, createdAt }] }` |
 | POST | `/wallet/send/quote` | `{ chain: "base"\|"rh"\|"sol", to, amount: "0.01", token?: "0x…"\|"<mint>" }` | `{ confirmToken, confirmMessage, walletSignatureRequired, expiresAt, chain, from, to, token, symbol, amount, usd, priceUsd, limits }` |
 | POST | `/wallet/send` | `{ confirm: true, confirmToken, walletSignature }` | `{ status: "broadcast", chain, txHash, explorer, usd, limits }` |
-| POST | `/wallet/swap/quote` | `{ chain: "base"\|"sol", from: "native"\|token, to: "native"\|token, amount }` | `{ confirmToken, confirmMessage, walletSignatureRequired, expiresAt, chain, from, to, amount, usd, slippageBps, aggregator, amountOutRaw, …, limits }` |
+| POST | `/wallet/swap/quote` | `{ chain: "base"\|"rh"\|"sol", from: "native"\|token, to: "native"\|token, amount }` | `{ confirmToken, confirmMessage, walletSignatureRequired, expiresAt, chain, from, to, amount, usd, slippageBps, aggregator, route, amountOutRaw, amountOut, minAmountOut, fromSymbol, toSymbol, priceImpactPct, gasUsd, …, limits }` |
 | POST | `/wallet/swap` | `{ confirm: true, confirmToken, walletSignature }` | `{ status: "broadcast", chain, txHash, txHashes, explorer, usd, limits }` |
 
 Rules for the four POST endpoints. Each attempt is logged.
 1. If `WREN_ENABLE_SIGNING` is not `true`, the response is **403 `signing_disabled`**.
 2. A wallet sign-in session is required. API keys and requests with `X-Wren-Agent-Run` get 403.
-3. Elysium (`ely`) and HyperEVM (`hyp`) return **403 `read_only_chain`**. Swaps on Robinhood Chain return **501 `not_implemented`**, because no keyless public aggregator covers it. Sends work there.
+3. Elysium (`ely`) and HyperEVM (`hyp`) return **403 `read_only_chain`**. Swaps on Base and Robinhood Chain go through KyberSwap and on Solana through Jupiter; the built transaction is checked against the quote before signing.
 4. The USD value comes from the GeckoTerminal price. For swaps it is the higher of that price and the aggregator's own valuation. Assets that cannot be priced are refused with 422 `unpriced`. Limits: **403 `limit_per_tx`** above `WREN_MAX_TX_USD`, and **403 `limit_daily`** when rolling-24h spend plus this amount would exceed `WREN_MAX_DAILY_USD`. Limits are checked at quote time and again at confirm time.
 5. Execution requires `confirm: true` plus the `confirmToken` from a quote. The token is single use, bound to the user, the action and its exact parameters, and expires after `WREN_CONFIRM_TTL_SEC` (120 s). Otherwise the response is 400 `confirm_required` or 403 `confirm_invalid`.
 6. Execution also requires `walletSignature`: the `personal_sign` of the quote's `confirmMessage` by the wallet the user signed in with. The message states the action, the amount, the recipient or tokens, the USD value and the expiry. A missing or wrong signature returns **403 `wallet_signature_required`** and leaves the quote usable. A stolen session token alone therefore cannot move funds.

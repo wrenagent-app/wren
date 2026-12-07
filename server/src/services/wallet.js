@@ -273,9 +273,6 @@ export function createWalletService({ db, cfg, log }) {
   // ---------------- swap ----------------
   async function quoteSwap(userId, body = {}) {
     const chain = resolveSigningChain(userId, 'swap', body.chain);
-    if (chain === 'rh') {
-      throw refuse(userId, 'swap', chain, null, 'swaps on Robinhood Chain are not supported: no keyless public aggregator covers it. Use send instead.', 501, 'not_implemented');
-    }
     const c = CHAINS[chain];
     const from = addresses(userId)[c.family];
     const assetIn = await assetInfo(chain, body.from);
@@ -297,7 +294,9 @@ export function createWalletService({ db, cfg, log }) {
       // Fail closed: use the higher of our price and the aggregator's valuation.
       usd = Math.max(Number.isFinite(usd) ? usd : 0, Number.isFinite(aggUsd) ? aggUsd : 0) || NaN;
       payload = { chain, from, tokenIn: assetIn.token, tokenOut: assetOut.token, amountRaw: amt.raw.toString(), amount: amt.human, routeSummary: rs, router: j.data.routerAddress };
-      summary = { aggregator: 'kyberswap', amountOutRaw: rs.amountOut, amountOutUsd: rs.amountOutUsd ?? null };
+      const inUsd = Number(rs.amountInUsd), outUsd = Number(rs.amountOutUsd);
+      summary = { aggregator: 'kyberswap', amountOutRaw: rs.amountOut, amountOutUsd: rs.amountOutUsd ?? null, gasUsd: rs.gasUsd != null ? Math.round(Number(rs.gasUsd) * 10000) / 10000 : null,
+        priceImpactPct: inUsd > 0 && outUsd > 0 ? round2((outUsd / inUsd - 1) * 100) : null, route: (rs.route || []).flat().map((x) => x.exchange).filter((v, i, a) => v && a.indexOf(v) === i) };
     } else {
       const q = new URLSearchParams({ inputMint: assetIn.token || sol.WSOL_MINT, outputMint: assetOut.token || sol.WSOL_MINT, amount: amt.raw.toString(), slippageBps: String(cfg.slippageBps) });
       const qr = await fetchJson(`${cfg.api.jupiter}/quote?${q}`);
@@ -308,7 +307,8 @@ export function createWalletService({ db, cfg, log }) {
       }
       payload = { chain, from, tokenIn: assetIn.token, tokenOut: assetOut.token, amountRaw: amt.raw.toString(), amount: amt.human, quoteResponse: qr,
         programIn: assetIn.programId || sol.TOKEN_PROGRAM.toBase58(), programOut: assetOut.programId || sol.TOKEN_PROGRAM.toBase58() };
-      summary = { aggregator: 'jupiter', amountOutRaw: qr.outAmount, priceImpactPct: qr.priceImpactPct ?? null };
+      summary = { aggregator: 'jupiter', amountOutRaw: qr.outAmount, priceImpactPct: qr.priceImpactPct != null ? -Math.abs(round2(Number(qr.priceImpactPct) * 100)) : null,
+        route: (qr.routePlan || []).map((x) => x.swapInfo?.label).filter((v, i, a) => v && a.indexOf(v) === i) };
     }
     enforceLimits(userId, usd, 'swap', chain);
     const bal = await balanceOf(chain, from, assetIn);
@@ -317,7 +317,10 @@ export function createWalletService({ db, cfg, log }) {
     return {
       ...issueConfirm(userId, 'swap', payload, usd, `Swap ${amt.human} ${assetIn.symbol}${assetIn.token ? ` (${assetIn.token})` : ''} for ${assetOut.symbol}${assetOut.token ? ` (${assetOut.token})` : ''} on ${c.name}, max slippage ${cfg.slippageBps / 100}%`),
       chain, from: assetIn.token || 'native', to: assetOut.token || 'native', amount: amt.human, usd: round2(usd),
-      slippageBps: cfg.slippageBps, ...summary, limits: limitsInfo(userId),
+      slippageBps: cfg.slippageBps, ...summary, fromSymbol: assetIn.symbol, toSymbol: assetOut.symbol,
+      amountOut: formatUnits(BigInt(summary.amountOutRaw), assetOut.decimals),
+      minAmountOut: formatUnits(BigInt(summary.amountOutRaw) * BigInt(10000 - cfg.slippageBps) / 10000n, assetOut.decimals),
+      limits: limitsInfo(userId),
     };
   }
 
