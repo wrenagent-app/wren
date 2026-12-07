@@ -29,30 +29,43 @@ const REAL=(()=>{
   const EPS=[
     ['Public','GET','/health','Server status: version, AI and signing switches.'],
     ['Public','GET','/ipfs/:cid','Token logos stored on IPFS (raster images only).'],
+    ['Public','GET','/plans','Price, $WREN tiers, AI allowance, rate limits and API key limits on this server.'],
     ['Sign-in','GET','/auth/nonce','Nonce for Sign-In with Ethereum.'],
     ['Sign-in','POST','/auth/verify','Verify the signed message, get a session token.'],
     ['Account','GET','/me','Your account, app wallet addresses and AI usage today.'],
     ['Memory','GET POST','/memory','List, search and save facts.'],
     ['Vault','GET POST','/vault','Documents with every version kept.'],
     ['Agents','GET POST','/agents','Agents, notes and runs. POST /agents/:id/run runs one now.'],
-    ['Keys','GET POST','/keys','API keys (wren_sk_…) for the MCP and scripts.'],
+    ['Account','GET','/usage','AI messages and requests per API key, by UTC day.'],
+    ['Keys','GET POST PATCH','/keys','API keys (wren_sk_…) for the MCP and scripts, with requests today and an optional daily limit.'],
     ['Terminal','POST','/terminal/chat','AI chat as Server-Sent Events, with read-only market tools.'],
     ['Wallet','GET POST','/wallet','App wallet, history, quotes. Sends and swaps need signing on.']];
   function pageApiReal(){
     const b=API();
     return `<div class="page">${head('Developers','code',`${N} API`,`The same API the app uses. Public endpoints need nothing; everything else takes a session or an API key. Base URL: ${b?`<span class="mono">${esc(b)}</span>`:'set a server in Settings'}.`,`<a class="btn light" href="#/settings">${I('key')}API keys</a>`)}
      <div class="card stepc" style="margin-top:18px" id="apiStatus"><div class="eyebrow">Live status</div>${b?skel:'<p class="muted">No server set for this copy of the app. Add one in Settings.</p>'}</div>
+     ${b?`<div class="card stepc" style="margin-top:14px" id="apiLimits"><div class="eyebrow">Limits on this server</div>${skel}</div>`:''}
      <div class="card stepc" style="margin-top:14px"><div class="eyebrow">Endpoints</div><h3>Everything under <span class="mono">/api</span></h3>
       <div class="rl-list">${EPS.map(([g,m,p,d])=>`<div class="rl-row"><span class="mtag">${g}</span><span class="mono rl-m">${m}</span><span class="mono rl-p">${p}</span><span class="muted rl-d">${d}</span></div>`).join('')}</div>
       <p class="fine">Full reference with request and response bodies: <a href="https://github.com/wrenagent-app/wren/blob/main/server/README.md" target="_blank" rel="noopener">server/README.md</a>.</p></div>
      <div class="card stepc" style="margin-top:14px"><div class="eyebrow">Try it</div><h3>Call it with an API key</h3><p class="muted" style="font-size:14px">Create a key in Settings (shown once), then:</p>
       <div class="cmd"><span class="t">curl -H "Authorization: Bearer wren_sk_…" ${esc(b||'https://api.wrenagent.app/api')}/memory</span><button data-copy="curl -H &quot;Authorization: Bearer YOUR_KEY&quot; ${esc(b||'https://api.wrenagent.app/api')}/memory">${I('copy')}</button></div>
-      <p class="fine">Keys act as your account for memory, vault and agents. A key can never sign a transaction.</p></div></div>`;
+      <p class="fine">Keys act as your account for memory, vault and agents. A key can never sign a transaction. Each response to a key carries <span class="mono">x-wren-key-used-today</span>, and <span class="mono">x-wren-key-daily-limit</span> when the key has one.</p></div></div>`;
   }
   async function fillApi(){const el=$('#apiStatus');if(!el||!API())return;
     try{const h=await health();const row=(k,v,ok)=>`<div class="lv-srcrow"><div><b>${k}</b></div><span class="mtag ${ok?'new':''}">${v}</span></div>`;
       el.innerHTML=`<div class="eyebrow">Live status</div>${row('Server',`online · v${esc(h.version)} · ${h._ms} ms`,h.ok)}${row('AI terminal',h.ai&&h.ai.configured?`on · ${h.ai.perDay?h.ai.perDay+' messages a day per user':'no daily limit'}`:'off on this server',h.ai&&h.ai.configured)}${row('Scheduled agents',h.agentRuns?'running':'off (needs the AI)',!!h.agentRuns)}${row('Wallet signing',h.signingEnabled?'on':'off',h.signingEnabled)}<p class="fine">Checked ${when(Date.now())} from this page.</p>`}
-    catch(e){el.innerHTML=`<div class="eyebrow">Live status</div>${fail({message:'The server did not answer from this page.'})}`}}
+    catch(e){el.innerHTML=`<div class="eyebrow">Live status</div>${fail({message:'The server did not answer from this page.'})}`}
+    const lm=$('#apiLimits');if(lm){try{const p=await plans();const r=p.rateLimits,k=p.apiKeys;
+      lm.innerHTML=`<div class="eyebrow">Limits on this server</div><h3>${p.pricing.paid?'Paid plans':'Free during the beta'}</h3>${[
+        ['API requests',(+r.generalPerMin).toLocaleString('en-US')+' a minute per account (per IP when signed out)'],['AI chat and agent runs',(+r.chatPerMin).toLocaleString('en-US')+' a minute'],['Wallet',(+r.walletPerMin).toLocaleString('en-US')+' a minute'],
+        ['AI messages a day',!p.ai.configured?'AI is off on this server':p.tiers.enabled?'Set by your $'+N.toUpperCase()+' tier: see Billing':(p.ai.perDay||'No limit')],
+        ['API keys',`Up to ${k.max} per account. Each key can have its own daily request limit (1 to ${(+k.dailyLimitMax).toLocaleString('en-US')}).`]]
+        .map(([a,v])=>`<div class="lv-srcrow"><div><b>${a}</b></div><span class="muted" style="text-align:right">${esc(String(v))}</span></div>`).join('')}
+        <p class="fine">Read live from <span class="mono">GET /plans</span>. Over a limit the API answers 429.</p>`}catch(e){lm.innerHTML=`<div class="eyebrow">Limits on this server</div>${fail(e)}`}}}
+  let PLANS=null,PAT=0;
+  async function plans(){if(PLANS&&Date.now()-PAT<60000)return PLANS;const b=API();if(!b)throw new Error('No server set for this copy of the app.');
+    const r=await fetch(b+'/plans');if(!r.ok)throw new Error('This server does not publish its plans yet ('+r.status+').');PLANS=await r.json();PAT=Date.now();return PLANS}
 
   /* ---------- MCP tools (what the package really ships) ---------- */
   const TOOLS=[
@@ -85,18 +98,35 @@ const REAL=(()=>{
   function pageBilling(){
     const tb=tabs('rbTabs',[['billing','Billing','card'],['usage','Usage','activity']],billTab);
     const body=billTab==='billing'
-      ?`<div class="card stepc" style="margin-top:18px"><div class="eyebrow">Plan</div><h3>Free during the beta</h3><p class="muted" style="font-size:14px">There is no payment, no balance and nothing to top up. Markets, honeypot checks, the Watchlist and the MCP are free. The AI terminal and scheduled agent runs share one daily allowance per account.</p>
-         <div id="billPlan" class="stat-grid" style="margin-top:12px">${skel}</div></div>`
+      ?`<div class="card stepc" style="margin-top:18px"><div class="eyebrow">Plan</div><h3 id="billHead">Free during the beta</h3><p class="muted" style="font-size:14px" id="billNote">There is no payment, no balance and nothing to top up. Markets, honeypot checks, the Watchlist and the MCP are free. The AI terminal and scheduled agent runs share one daily allowance per account.</p>
+         <div id="billPlan" class="stat-grid" style="margin-top:12px">${skel}</div></div>
+       <div class="card stepc" style="margin-top:14px" id="billTiers"><div class="eyebrow">Limits by plan</div>${skel}</div>`
       :(signed()?`<div class="card stepc" style="margin-top:18px" id="usageBox"><div class="eyebrow">Usage</div>${skel}</div>`:signBox('activity','Sign in to see your usage','Your AI messages and agent runs, per day.'));
     return `<div class="page">${head('Account','card','Billing','What Wren costs you today, and what you have used.')}${tb}${body}</div>`;
   }
+  const stat=([a,b,c])=>`<div class="card stat"><span>${a}</span><b>${b}</b><small>${c}</small></div>`;
   async function fillBilling(){
-    const p=$('#billPlan');if(p){try{const h=await health();const per=h&&h.ai&&h.ai.perDay;
-      p.innerHTML=[['PRICE','$0','Free during the beta'],['AI MESSAGES',h&&h.ai&&h.ai.configured?(per?per+' / day':'No limit'):'Off','Terminal and agent runs, per account'],['MARKET DATA','Free','No account needed']].map(([a,b,c])=>`<div class="card stat"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('')}
-      catch(e){p.innerHTML=[['PRICE','$0','Free during the beta'],['MARKET DATA','Free','No account needed']].map(([a,b,c])=>`<div class="card stat"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('')}}
-    const u=$('#usageBox');if(u){try{const me=await BE.call('/me');const g=me.usage||{};const per=g.aiPerDay,used=g.aiUsedToday||0;
-      u.innerHTML=`${me.tier&&me.tier.enabled?`<p class="fine" style="margin:0 0 8px">Tier: <b>${esc(me.tier.current.name)}</b> · <a href="#/wren">$${N.toUpperCase()} tiers</a></p>`:''}<div class="eyebrow">Today (UTC)</div><h3>${used}${per?' of '+per:''} AI messages</h3>${per?`<div class="rl-bar"><i style="width:${Math.min(100,used/per*100)}%"></i></div>`:''}<p class="fine">Terminal chat and agent runs count here. Resets at 00:00 UTC.</p>
-        <div class="eyebrow" style="margin-top:14px">Last 30 days</div>${(g.recent||[]).length?(g.recent||[]).map(d=>`<div class="lv-srcrow"><div><b class="mono">${esc(d.day)}</b></div><span class="mono">${d.count}</span></div>`).join(''):'<p class="muted">No AI use yet.</p>'}`}
+    const p=$('#billPlan');if(p){try{const P=await plans();const me=signed()?await BE.call('/me').catch(()=>null):null;const cur=me&&me.tier&&me.tier.enabled?me.tier.current:null;
+      const h=$('#billHead'),nt=$('#billNote');if(h)h.textContent=P.pricing.paid?'Paid plans':'Free during the beta';if(nt&&P.pricing.note)nt.textContent=P.pricing.note+' Markets, honeypot checks, the Watchlist and the MCP market tools are free for everyone. The AI terminal and scheduled agent runs share one daily allowance per account.';
+      const per=cur?cur.aiPerDay:P.ai.perDay;
+      p.innerHTML=[['PRICE',P.pricing.price?'$'+P.pricing.price:'$0',P.pricing.paid?'Per month':'Free during the beta'],
+        ['YOUR PLAN',cur?esc(cur.name):P.tiers.enabled?(signed()?'…':'Sign in'):'Standard',P.tiers.enabled?'Set by your $'+N.toUpperCase()+' balance':'Same limits for everyone'],
+        ['AI MESSAGES',!P.ai.configured?'Off':per?per+' / day':'No limit','Terminal and agent runs, per account'],['MARKET DATA','Free','No account needed']].map(stat).join('')}
+      catch(e){p.innerHTML=[['PRICE','$0','Free during the beta'],['MARKET DATA','Free','No account needed']].map(stat).join('')}}
+    const tt=$('#billTiers');if(tt){try{const P=await plans();const me=signed()?await BE.call('/me').catch(()=>null):null;const cid=me&&me.tier&&me.tier.enabled?me.tier.current.id:null;
+      const L=P.tiers.enabled?P.tiers.tiers:[P.tiers.standard];const n=x=>(+x).toLocaleString('en-US');
+      tt.innerHTML=`<div class="eyebrow">Limits by plan</div><h3>${P.tiers.enabled?'Plans follow your $'+N.toUpperCase()+' balance':'One plan for everyone on this server'}</h3>
+        <div class="wr-grid">${L.map(t=>`<div class="wr-tier${t.id===cid?' on':''}"><div class="eyebrow">${esc(t.name)}${t.id===cid?' · You':''}</div><h3>${P.tiers.enabled?(t.min?n(t.min)+'+':'0')+` <small>$${N.toUpperCase()}</small>`:'Everyone'}</h3>
+          <div class="lv-srcrow"><span>AI messages</span><b>${!P.ai.configured?'AI off':t.aiPerDay?n(t.aiPerDay)+' / day':'No limit'}</b></div>
+          <div class="lv-srcrow"><span>Agents</span><b>${t.maxAgents==null?'No limit':t.maxAgents}</b></div>
+          <div class="lv-srcrow"><span>Fastest schedule</span><b>${t.minIntervalH<=1?'Hourly':'Every '+t.minIntervalH+' hours'}</b></div></div>`).join('')}</div>
+        <p class="fine">Read live from <span class="mono">GET /plans</span>.${P.tiers.enabled?` Nothing is staked or locked: the server reads your balance. <a href="#/wren">How tiers work</a>.`:''}</p>`}
+      catch(e){tt.innerHTML=`<div class="eyebrow">Limits by plan</div>${fail(e)}`}}
+    const u=$('#usageBox');if(u){try{const g=await BE.call('/usage');const per=g.ai.perDay,used=g.ai.used||0;const bar=(v,m)=>m?`<div class="rl-bar"><i style="width:${Math.min(100,v/m*100)}%"></i></div>`:'';
+      const keys=g.keys||[];
+      u.innerHTML=`${g.tier&&g.tier.enabled?`<p class="fine" style="margin:0 0 8px">Plan: <b>${esc(g.tier.name)}</b> · <a href="#/wren">$${N.toUpperCase()} tiers</a></p>`:''}<div class="eyebrow">Today (UTC)</div><h3>${used}${per?' of '+per:''} AI messages</h3>${bar(used,per)}<p class="fine">Terminal chat and agent runs count here. Resets at 00:00 UTC.</p>
+        <div class="eyebrow" style="margin-top:14px">API keys today</div>${keys.length?keys.map(k=>`<div class="lv-srcrow"><div><b>${esc(k.name||'key')}</b><small class="mono">${esc(k.display)}</small></div><span class="mono">${k.usedToday.toLocaleString('en-US')}${k.dailyLimit?' / '+k.dailyLimit.toLocaleString('en-US'):''} requests</span></div>${bar(k.usedToday,k.dailyLimit)}`).join('')+`<p class="fine">Every key is also limited to ${(+g.ratePerMin).toLocaleString('en-US')} requests a minute for the account. Set a daily limit per key in <a href="#/settings">Settings</a>.</p>`:'<p class="muted">No API keys. Create one in <a href="#/settings">Settings</a> for the MCP or a script.</p>'}
+        <div class="eyebrow" style="margin-top:14px">AI messages, last 30 days</div>${(g.ai.recent||[]).length?g.ai.recent.map(d=>`<div class="lv-srcrow"><div><b class="mono">${esc(d.day)}</b></div><span class="mono">${d.count}</span></div>`).join(''):'<p class="muted">No AI use yet.</p>'}`}
       catch(e){u.innerHTML=fail(e)}}
   }
 

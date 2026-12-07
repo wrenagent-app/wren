@@ -93,6 +93,8 @@ export function loadConfig(env = process.env) {
       mediaPerMin: num(env.WREN_RL_MEDIA_PER_MIN, 600),
     },
     maxApiKeys: 8,
+    // the highest daily request limit a user can set on one API key (a key without a limit is only rate limited)
+    keyDailyLimitMax: 1_000_000,
     logLevel: env.WREN_LOG_LEVEL || (env.NODE_ENV === 'test' ? 'silent' : 'info'),
   };
   if (!/^[0-9a-fA-F]{64}$/.test(cfg.masterKeyHex)) {

@@ -165,7 +165,8 @@ A `file://` page has no host of its own, so the `domain` line must be one of `WR
 | Method | Path | Auth | Response |
 |---|---|---|---|
 | GET | `/health` | none | `{ ok, version, time, ai: { configured, model, perDay }, agentRuns, tiers, signingEnabled }`. `agentRuns` is true when scheduled agents run on this server; `tiers` is true when $WREN holder tiers apply.
-| GET | `/token` | none | `{ enabled, token: { address, chain } \| null, tiers: Tier[], standard }`. `Tier` is `{ id, name, min, aiPerDay, maxAgents, minIntervalH }`; `aiPerDay: 0` means no limit. `standard` is what everyone gets while tiers are off. | |
+| GET | `/token` | none | `{ enabled, token: { address, chain } \| null, tiers: Tier[], standard }`. `Tier` is `{ id, name, min, aiPerDay, maxAgents, minIntervalH }`; `aiPerDay: 0` means no limit. `standard` is what everyone gets while tiers are off. |
+| GET | `/plans` | none | `{ pricing: { price, currency, paid, note }, tiers: <same as /token>, ai: { configured, perDay, counts }, agentRuns, rateLimits: { generalPerMin, chatPerMin, walletPerMin, authPerMin }, apiKeys: { max, dailyLimitMax, canSign: false }, free: string[] }`. What this server charges and the limits it applies, as configured. The Billing and API pages read it. | |
 
 ### Media
 
@@ -234,9 +235,19 @@ While the AI is configured (and `WREN_AGENT_RUNS` is not `false`), the server ch
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| GET | `/keys` | – | `{ items: [{ id, name, prefix, last4, display, createdAt, lastUsedAt, revokedAt }], max: 8 }`. Lists active keys only. |
-| POST | `/keys` | `{ name? }` | 201 `{ …same fields, key: "wren_sk_…", warning }`. **The `key` is shown only in this response.** Returns 409 `key_limit` when 8 keys are already active. |
+| GET | `/keys` | – | `{ items: [{ id, name, prefix, last4, display, createdAt, lastUsedAt, revokedAt, dailyLimit, usedToday }], max: 8, dailyLimitMax, ratePerMin }`. Lists active keys only. |
+| POST | `/keys` | `{ name?, dailyLimit? }` | 201 `{ …same fields, key: "wren_sk_…", warning }`. **The `key` is shown only in this response.** Returns 409 `key_limit` when 8 keys are already active. |
+| PATCH | `/keys/:id` | `{ name?, dailyLimit? }` | The updated key. `dailyLimit: null` removes the limit. |
+| GET | `/keys/:id/usage` | – | `{ key, recent: [{ day, count }] }`, the last 30 UTC days. |
 | DELETE | `/keys/:id` | – | `{ ok: true }`. Revokes the key immediately. |
+
+Every request made with a key is counted for that key per UTC day, and the response carries `x-wren-key-used-today` (and `x-wren-key-daily-limit` when the key has one). `dailyLimit` is a whole number from 1 to 1,000,000. Once a key reaches it, its requests get 429 `key_daily_limit` until 00:00 UTC; refused requests are not counted. The per-minute rate limit applies to every key as well.
+
+### Usage
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| GET | `/usage` | – | `{ day, tier: { enabled, id, name } \| null, ai: { used, perDay, remaining, recent }, keys: [{ …key fields, recent }], ratePerMin }`. With a session it lists every active key; with an API key, only that key. |
 
 Requests made with an API key get 403 `session_required` on these endpoints.
 

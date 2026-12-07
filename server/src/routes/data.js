@@ -247,27 +247,78 @@ export function dataRoutes({ db, cfg, agentRunner, tiers, runLimiter }) {
   });
 
   // ------------------------- API keys -------------------------
-  const keyOut = (k) => ({ id: k.id, name: k.name, prefix: k.prefix, last4: k.last4, display: `${k.prefix}…${k.last4}`, createdAt: iso(k.created_at), lastUsedAt: iso(k.last_used_at), revokedAt: iso(k.revoked_at) });
+  const today = () => new Date().toISOString().slice(0, 10);
+  const keyUsed = (id) => db.prepare('SELECT count FROM api_key_usage WHERE key_id = ? AND day = ?').get(id, today())?.count || 0;
+  const keyRecent = (id) => db.prepare('SELECT day, count FROM api_key_usage WHERE key_id = ? ORDER BY day DESC LIMIT 30').all(id);
+  const keyOut = (k) => ({ id: k.id, name: k.name, prefix: k.prefix, last4: k.last4, display: `${k.prefix}…${k.last4}`, createdAt: iso(k.created_at), lastUsedAt: iso(k.last_used_at), revokedAt: iso(k.revoked_at),
+    dailyLimit: k.daily_limit || null, usedToday: keyUsed(k.id) });
+  // null or absent = no daily limit (the per-minute rate limit still applies)
+  const dailyLimitIn = (v) => {
+    if (v === undefined || v === null || v === '') return null;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > cfg.keyDailyLimitMax) throw bad(`dailyLimit must be a whole number from 1 to ${cfg.keyDailyLimitMax}, or null for no limit`);
+    return n;
+  };
+  const sessionOnly = (req) => { if (req.auth.kind !== 'session') throw new HttpError(403, 'session_required', 'API keys are managed from a wallet sign-in session'); };
   r.get('/keys', (req, res) => {
     if (req.auth.kind !== 'session') throw new HttpError(403, 'session_required', 'API keys are managed from a wallet sign-in session');
     const rows = db.prepare('SELECT * FROM api_keys WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC').all(req.auth.userId);
-    res.json({ items: rows.map(keyOut), max: cfg.maxApiKeys });
+    res.json({ items: rows.map(keyOut), max: cfg.maxApiKeys, dailyLimitMax: cfg.keyDailyLimitMax, ratePerMin: cfg.rateLimit.generalPerMin });
   });
   r.post('/keys', (req, res) => {
     if (req.auth.kind !== 'session') throw new HttpError(403, 'session_required', 'API keys are managed from a wallet sign-in session');
     const name = str(req.body?.name, 'name', { max: 60, required: false }) || null;
+    const dailyLimit = dailyLimitIn(req.body?.dailyLimit);
     const key = 'wren_sk_' + randomBase62(32);
     const id = newId('key_');
     const now = Date.now();
     const created = db.transaction(() => {
       const n = db.prepare('SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ? AND revoked_at IS NULL').get(req.auth.userId).n;
       if (n >= cfg.maxApiKeys) return false;
-      db.prepare('INSERT INTO api_keys (id, user_id, name, key_hash, prefix, last4, created_at) VALUES (?,?,?,?,?,?,?)')
-        .run(id, req.auth.userId, name, sha256Hex(key), key.slice(0, 12), key.slice(-4), now);
+      db.prepare('INSERT INTO api_keys (id, user_id, name, key_hash, prefix, last4, created_at, daily_limit) VALUES (?,?,?,?,?,?,?,?)')
+        .run(id, req.auth.userId, name, sha256Hex(key), key.slice(0, 12), key.slice(-4), now, dailyLimit);
       return true;
     }).immediate();
     if (!created) throw new HttpError(409, 'key_limit', `maximum of ${cfg.maxApiKeys} active API keys reached; revoke one first`);
     res.status(201).set('cache-control', 'no-store').json({ ...keyOut(db.prepare('SELECT * FROM api_keys WHERE id = ?').get(id)), key, warning: 'Store this key now; it will not be shown again.' });
+  });
+  const ownKey = (req) => {
+    const k = db.prepare('SELECT * FROM api_keys WHERE id = ? AND user_id = ? AND revoked_at IS NULL').get(req.params.id, req.auth.userId);
+    if (!k) throw notFound('api key');
+    return k;
+  };
+  r.patch('/keys/:id', (req, res) => {
+    sessionOnly(req);
+    const k = ownKey(req);
+    const b = req.body || {};
+    const name = 'name' in b ? str(b.name, 'name', { max: 60, required: false }) || null : k.name;
+    const dailyLimit = 'dailyLimit' in b ? dailyLimitIn(b.dailyLimit) : k.daily_limit;
+    db.prepare('UPDATE api_keys SET name = ?, daily_limit = ? WHERE id = ?').run(name, dailyLimit, k.id);
+    res.json(keyOut(db.prepare('SELECT * FROM api_keys WHERE id = ?').get(k.id)));
+  });
+  r.get('/keys/:id/usage', (req, res) => {
+    sessionOnly(req);
+    const k = ownKey(req);
+    res.json({ key: keyOut(k), recent: keyRecent(k.id) });
+  });
+  // what this account used: AI messages (terminal and agent runs) and requests per API key, by UTC day
+  r.get('/usage', async (req, res) => {
+    const t = tiers ? await tiers.forUser(req.auth.userId) : null;
+    const perDay = t ? t.tier.aiPerDay : cfg.chatPerDay;
+    const day = today();
+    const aiUsed = db.prepare('SELECT count FROM chat_usage WHERE user_id = ? AND day = ?').get(req.auth.userId, day)?.count || 0;
+    const aiRecent = db.prepare('SELECT day, count FROM chat_usage WHERE user_id = ? ORDER BY day DESC LIMIT 30').all(req.auth.userId);
+    // a session sees every active key; an API key only sees itself
+    const rows = req.auth.kind === 'session'
+      ? db.prepare('SELECT * FROM api_keys WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC').all(req.auth.userId)
+      : db.prepare('SELECT * FROM api_keys WHERE id = ?').all(req.auth.keyId);
+    res.json({
+      day,
+      tier: t ? { enabled: t.enabled, id: t.tier.id, name: t.tier.name } : null,
+      ai: { used: aiUsed, perDay: perDay || null, remaining: perDay ? Math.max(0, perDay - aiUsed) : null, recent: aiRecent },
+      keys: rows.map((k) => ({ ...keyOut(k), recent: keyRecent(k.id) })),
+      ratePerMin: cfg.rateLimit.generalPerMin,
+    });
   });
   r.delete('/keys/:id', (req, res) => {
     if (req.auth.kind !== 'session') throw new HttpError(403, 'session_required', 'API keys are managed from a wallet sign-in session');

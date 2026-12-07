@@ -130,6 +130,16 @@ const MIGRATIONS = [
   ALTER TABLE agents ADD COLUMN last_run_at INTEGER;
   ALTER TABLE agents ADD COLUMN last_run_status TEXT;
   `,
+  // 5: per-key usage and an optional daily request limit per key
+  `
+  ALTER TABLE api_keys ADD COLUMN daily_limit INTEGER;
+  CREATE TABLE api_key_usage (
+    key_id TEXT NOT NULL,
+    day TEXT NOT NULL,                     -- UTC date, YYYY-MM-DD
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (key_id, day)
+  );
+  `,
 ];
 
 export function openDb(file) {
