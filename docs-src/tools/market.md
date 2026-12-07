@@ -34,7 +34,7 @@ A honeypot and contract-risk screen. Run it before buying.
 | Base | GoPlus, and a honeypot.is buy-and-sell simulation |
 | Robinhood Chain | GoPlus |
 | Solana | GoPlus (mint, freeze and balance authorities) |
-| Elysium, HyperEVM | No public source yet. The result points to the app, which runs its own bytecode check and sell simulation. |
+| Elysium, HyperEVM | No public source yet. The result points to the app, which runs its own bytecode check and sell simulation and measures the sell tax. |
 
 The result has a `verdict`:
 

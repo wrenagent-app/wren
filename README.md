@@ -198,13 +198,14 @@ A token flagged as a honeypot is removed from every live list: launches, boards,
 | **Base** | GoPlus `token_security`, then a honeypot.is buy-and-sell simulation on a fork | Sells fail in simulation, holders cannot sell everything, buy or sell tax of 50% or more, the owner can rewrite balances, or the deployer launched honeypots before |
 | **Robinhood Chain** | GoPlus `token_security` (chain 4663) | Same rules as Base |
 | **Solana** | The mint account read from the RPC, in batches of 10 | Active freeze authority, non-transferable, permanent delegate, transfer hook, a transfer fee of 50% or more, or new accounts frozen by default |
-| **Elysium** | Bytecode check, then an `eth_call` sell-path simulation | A holder can transfer but not into the pool, or cannot transfer at all |
-| **HyperEVM** | `eth_call` sell-path simulation | Same as Elysium |
+| **Elysium** | Bytecode check, then an `eth_call` sell-path simulation with the sell tax measured | A holder can transfer but not into the pool, cannot transfer at all, or the sell tax is 50% or more |
+| **HyperEVM** | `eth_call` sell-path simulation with the sell tax measured | Same as Elysium |
 
 No public scanner covers Elysium, so Wren runs its own checks there:
 
 1. **Montra tokens.** Every Montra token is an EIP-1167 minimal proxy pointing at the same launchpad implementation. A token whose bytecode exactly matches that clone has no custom transfer or sell logic, so it passes.
 2. **Any other token.** Wren reads recent `Transfer` logs. The busiest counterparty is taken as the pool (or the Uniswap V4 PoolManager), and a recent recipient with a balance is used as the test holder. It then simulates `transfer(holder → pool)` and `transfer(holder → 0x…dEaD)` with `eth_call`. A sell moves tokens into the pool, so if the first reverts while the second works, sells are blocked.
+3. **Sell tax.** The same holder-to-pool transfer is run once more with a small probe contract ([`scripts/SellProbe.sol`](scripts/SellProbe.sol)) placed on the holder's address through an `eth_call` state override. Nothing is deployed or sent. The probe reads the pool's balance, transfers as the holder, and reads it again, so the sell tax is the share of the amount that did not reach the pool. It shows on the token page and as a `Tax N%` tag in Token Radar, adds to the risk score from 5%, and 50% or more is flagged as a honeypot. A token that sells its collected fees inside the same transfer can make the pool receive more than was sent, so the figure is a lower bound. If an RPC does not support state overrides, the tax is reported as not measured.
 
 Major assets such as USDC, USDT, PYUSD, WETH and wrapped SOL are allow-listed. A token the screen has not checked yet is labelled `HP …`, and a chain without coverage is labelled `HP n/a`. **Unknown is never shown as safe.**
 
@@ -507,7 +508,7 @@ cd server && npm test
 ## Known limitations
 
 - **Tokens seen, not indexed.** The All chains strip counts tokens loaded in the current session. Wren has no catalog of its own.
-- **Elysium screening.** The Elysium sell-path simulation catches blocked sells but does not measure taxes, and it has not yet been tried against a real Elysium honeypot.
+- **Elysium screening.** The Elysium sell-path simulation catches blocked sells and measures the sell tax, but it has not yet been tried against a real Elysium honeypot. It measures one transfer into the pool, so taxes that depend on the amount, the time or the wallet may differ for you.
 - **Trader column.** On swaps read from the RPC, the trader column can show a router address instead of the end wallet.
 - **Signing is off on wrenagent.app.** The wallet page shows addresses, balances and history; Send and Swap work only on a server with `WREN_ENABLE_SIGNING=true`.
 - **AI is off until the server has a key.** Without `ANTHROPIC_API_KEY` the Terminal answers with its built-in commands and scheduled agents do not run.
@@ -519,7 +520,7 @@ Each item is tracked as an issue. Comments and pull requests are welcome.
 
 - [x] Send and swap forms in the app, with quote preview and confirmation ([#2](https://github.com/wrenagent-app/wren/issues/2))
 - [x] Scheduled agent runner, read-only tools that never move funds ([#3](https://github.com/wrenagent-app/wren/issues/3))
-- [ ] Sell-tax measurement in the Elysium simulation ([#4](https://github.com/wrenagent-app/wren/issues/4))
+- [x] Sell-tax measurement in the Elysium simulation ([#4](https://github.com/wrenagent-app/wren/issues/4))
 - [x] Publish the Wren MCP package ([#5](https://github.com/wrenagent-app/wren/issues/5)): [`@wrenagent/mcp`](https://www.npmjs.com/package/@wrenagent/mcp)
 - [x] Swap support on Robinhood Chain, through KyberSwap ([#6](https://github.com/wrenagent-app/wren/issues/6))
 - [ ] Billing and API Market backed by the server ([#7](https://github.com/wrenagent-app/wren/issues/7))

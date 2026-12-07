@@ -176,6 +176,7 @@ const LIVE=(()=>{
   // heuristic risk from on-chain facts the page already has; not a safety verdict
   function riskOf(r,c){let s=0;const why=[];const v=r.sec&&r.sec.v;
     if(v==='na'){s+=25;why.push('no honeypot scanner on this chain')}else if(v!=='ok'){s+=20;why.push('honeypot scan pending')}
+    const tx=r.sec&&r.sec.tax;if(tx>=10){s+=20;why.push('sell tax '+Math.round(tx)+'%')}else if(tx>=5){s+=10;why.push('sell tax '+Math.round(tx)+'%')}
     if(r.liq==null){s+=20;why.push('no pool liquidity yet')}else if(r.liq<1000){s+=30;why.push('liquidity under $1k')}else if(r.liq<10000){s+=15;why.push('liquidity under $10k')}
     if(r.created&&Date.now()-r.created<36e5){s+=15;why.push('under 1 hour old')}
     const n=c&&c[String(r.sym).toUpperCase()];if(n>1){s+=15;why.push('symbol shared by '+n+' tokens')}
@@ -214,7 +215,7 @@ const LIVE=(()=>{
           <div class="meta">${short(r.addr)} · ${ago(r.created)} ${tags(flags(r,c))}</div><div style="margin-top:10px" class="lv-risk">${risk(r)}</div></div>`).join('')}</div>`;
       markLive(null,srcL);fillRadar.n=0;
       const hp=$('#rHp');if(hp){const st=raw.reduce((o,r)=>{const v=r.sec&&r.sec.v||'pend';o[v]=(o[v]||0)+1;return o},{});const hid=HIDS[R.chain]?HIDS[R.chain].size:0;
-        hp.innerHTML=GPID[R.chain]||SIMCH[R.chain]||R.chain==='sol'?`<b>Honeypot screen:</b> ${hid} honeypot${hid===1?'':'s'} hidden · ${st.ok||0} passed · ${st.pend||0} still scanning. ${R.chain==='sol'?'Checked on the Solana mint account.':SIMCH[R.chain]?'Montra template check, then a holder→pool transfer simulated on the chain RPC.':R.chain==='base'?'Checked with GoPlus and honeypot.is simulations.':'Checked with GoPlus.'}`:`<b>Honeypot screen:</b> no scanner covers ${CH[R.chain]?CH[R.chain].n:'HyperEVM'} yet, so these tokens are unscanned (tag HP n/a). Unknown is not safe.`}
+        hp.innerHTML=GPID[R.chain]||SIMCH[R.chain]||R.chain==='sol'?`<b>Honeypot screen:</b> ${hid} honeypot${hid===1?'':'s'} hidden · ${st.ok||0} passed · ${st.pend||0} still scanning. ${R.chain==='sol'?'Checked on the Solana mint account.':SIMCH[R.chain]?'Montra template check, then a holder→pool transfer simulated on the chain RPC, with the sell tax measured.':R.chain==='base'?'Checked with GoPlus and honeypot.is simulations.':'Checked with GoPlus.'}`:`<b>Honeypot screen:</b> no scanner covers ${CH[R.chain]?CH[R.chain].n:'HyperEVM'} yet, so these tokens are unscanned (tag HP n/a). Unknown is not safe.`}
     }catch(e){el.innerHTML=`<div class="panel empty"><span class="ib">${I('alert')}</span><b>Live market data is busy</b><p>${LP[R.chain]||'GeckoTerminal'} did not answer (it allows about 30 requests a minute). Retrying shortly; nothing is shown rather than a guess.</p></div>`;$$('[data-livelbl]').forEach(x=>x.textContent='RETRYING…');
       if((fillRadar.n=(fillRadar.n||0)+1)<4)setTimeout(()=>{if(CUR==='radar')fillRadar()},12000*fillRadar.n)}
   }
