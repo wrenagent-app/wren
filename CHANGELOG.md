@@ -5,6 +5,7 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- Sell-tax measurement on Elysium and HyperEVM. The sell-path simulation now measures how much of a holder's transfer reaches the pool, using a probe contract placed with an `eth_call` state override (nothing is deployed). The tax shows on the token page and as a `Tax N%` tag in Token Radar, raises the risk score from 5%, and 50% or more is flagged as a honeypot. Base and Robinhood Chain verdicts also keep the sell tax reported by GoPlus or honeypot.is.
 - Swaps on Robinhood Chain through KyberSwap, with the same checks as Base: pinned router, the built transaction checked against the quote, slippage cap and limits. Transaction links open on the Robinhood Chain Blockscout explorer.
 - Swap quotes include the estimated amount out, the minimum after slippage, symbols, price impact, the route and an estimated network fee. The Wallet page shows them before you sign, warns above 3% price impact, and offers quick picks ($WREN on Robinhood Chain, USDC on Base and Solana). The Send and Swap forms are shown, disabled, when signing is off.
 - Agents: signed-out visitors see three templates under the sign-in box. Creating from a template uses the fastest schedule the account's $WREN tier allows when the template's own schedule is faster.

@@ -1373,7 +1373,7 @@ const LIVE=(()=>{
   /* ---------- honeypot screen: a token flagged as a honeypot never reaches a live list ----------
      Base and Robinhood Chain: GoPlus token_security (static checks + buy/sell simulation), honeypot.is sell simulation as a
      second opinion on Base. Solana: the mint account read from the RPC (freeze authority, non-transferable, permanent delegate,
-     transfer hook, transfer fee). Elysium and HyperEVM: no scanner covers them, so their tokens are marked "not scannable". */
+     transfer hook, transfer fee). Elysium and HyperEVM: no scanner covers them, so the app simulates the sell path on the chain RPC and measures the sell tax. */
   const MAJOR=new Set(['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v','Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB','2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo','So11111111111111111111111111111111111111112',
     '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913','0x4200000000000000000000000000000000000006','0xfde4c96c8593536e31f229ea8f37b2ada2699bb2','0x50c5725949a6f0c72e6c4a641f24049a917db0cb']);
   const GPID={base:'8453',rh:'4663'};
@@ -1395,7 +1395,8 @@ const LIVE=(()=>{
     if(r.owner_change_balance==='1')why.push('Owner can rewrite balances');
     if(r.honeypot_with_same_creator==='1')why.push('Deployer launched honeypots before');
     if(why.length)return {v:'hp',why:why.join(' · '),src:'GoPlus'};
-    return {v:'ok',why:r.is_honeypot==='0'?'Buy and sell simulated, no honeypot signs':'Static checks clean; sell not simulated yet (no pool)',src:'GoPlus',sim:r.is_honeypot==='0'};
+    const tax=t(r.sell_tax)==null?null:Math.round(t(r.sell_tax)*1000)/10;
+    return {v:'ok',why:r.is_honeypot==='0'?'Buy and sell simulated, no honeypot signs':'Static checks clean; sell not simulated yet (no pool)',src:'GoPlus',sim:r.is_honeypot==='0',tax};
   }
   const Q=[],QS=new Set();let qBusy=false,qPause=0;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   function want(ch,a,first){
@@ -1425,17 +1426,26 @@ const LIVE=(()=>{
         if(h&&h.honeypotResult){const st=h.simulationResult||{};
           v=h.honeypotResult.isHoneypot?{v:'hp',why:'Sell fails in a live simulation'+(h.honeypotResult.honeypotReason?': '+h.honeypotResult.honeypotReason:''),src:'honeypot.is'}
            :(st.sellTax||0)>=50?{v:'hp',why:'Sell tax '+Math.round(st.sellTax)+'% in simulation',src:'honeypot.is'}
-           :{v:'ok',why:`Buy and sell simulated (tax ${Math.round(st.buyTax||0)}% / ${Math.round(st.sellTax||0)}%)`,src:'honeypot.is'+(v?' + GoPlus':''),sim:true}}}catch(e){}
+           :{v:'ok',why:`Buy and sell simulated (tax ${Math.round(st.buyTax||0)}% / ${Math.round(st.sellTax||0)}%)`,src:'honeypot.is'+(v?' + GoPlus':''),sim:true,tax:Math.round((st.sellTax||0)*10)/10}}}catch(e){}
     }
     secSet(ch,a,v||{v:'pend',why:'Not indexed by the scanners yet: rechecked every 2 minutes',src:''});
   }
   /* Elysium and HyperEVM: no public scanner, so the app simulates the sell path itself on the chain RPC.
      1) Montra tokens are EIP-1167 clones of one launchpad template: same code for every token, no custom transfer logic.
      2) Any other token: find a real holder and the pool from recent Transfer logs, then eth_call transfer(holder -> pool).
-        A sell moves tokens into the pool, so if that transfer reverts while a plain transfer works, sells are blocked. */
+        A sell moves tokens into the pool, so if that transfer reverts while a plain transfer works, sells are blocked.
+     3) Sell tax: the same transfer is run once more with SELL_PROBE placed on the holder's address (an eth_call state override,
+        nothing is deployed). The probe reads the pool's balance, calls transfer(pool, amount) as the holder, reads it again,
+        so tax = 1 - received / sent. Source: scripts/SellProbe.sol. A token that swaps its collected fees inside the sell
+        can make the pool receive more than was sent; that is reported as 0%, so the figure is a lower bound. */
   const SIMCH={ely:1,hyp:1};
   const MONTRA_CLONE='0x363d3d373d3d3d363d7310b0292fb853966d3039d80bbef98b1a9507f55f5af43d82803e903d91602b57fd5bf3';
   const TRANSFER='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+  const SELL_PROBE='0x608060405234801561001057600080fd5b50600036606082808061002385826102eb565b925092509250600061003584846101b9565b9050600061004385306101b9565b9050600080866001600160a01b031663a9059cbb878760405160240161007e9291906001600160a01b03929092168252602082015260400190565b6040516020818303038152906040529060e01b6020820180516001600160e01b0383818316178352505050506040516100b79190610327565b6000604051808303816000865af19150503d80600081146100f4576040519150601f19603f3d011682016040523d82523d6000602084013e6100f9565b606091505b50915091508161010b57805160208201fd5b805115806101285750808060200190518101906101289190610356565b6101615760405162461bcd60e51b815260206004820152600560248201526466616c736560d81b60448201526064015b60405180910390fd5b8361016c88886101b9565b846101778a306101b9565b6040805160208101959095528401929092526060830152608082015260a001604051602081830303815290604052975050505050505050915050805190602001f35b6000806000846001600160a01b03166370a08231856040516024016101ed91906001600160a01b0391909116815260200190565b6040516020818303038152906040529060e01b6020820180516001600160e01b0383818316178352505050506040516102269190610327565b600060405180830381855afa9150503d8060008114610261576040519150601f19603f3d011682016040523d82523d6000602084013e610266565b606091505b509150915081801561027a57506020815110155b6102b25760405162461bcd60e51b81526020600482015260096024820152683130b630b731b2a7b360b91b6044820152606401610158565b808060200190518101906102c6919061037f565b95945050505050565b80356001600160a01b03811681146102e657600080fd5b919050565b60008060006060848603121561030057600080fd5b610309846102cf565b9250610317602085016102cf565b9150604084013590509250925092565b6000825160005b81811015610348576020818601810151858301520161032e565b506000920191825250919050565b60006020828403121561036857600080fd5b8151801515811461037857600080fd5b9392505050565b60006020828403121561039157600080fd5b505191905056';
+  async function sellTax(c,a,holder,pool,amt){   // percent with one decimal, or null when the RPC cannot run the probe
+    try{const r=await c('eth_call',[{to:holder,data:'0x'+pad(a).slice(2)+pad(pool).slice(2)+amt,gas:'0x7a1200'},'latest',{[holder]:{code:SELL_PROBE}}]);
+      if(!r||r.length<258)return null;const w=i=>BigInt('0x'+r.slice(2+i*64,66+i*64)),sent=BigInt('0x'+amt),got=w(1)-w(0);
+      if(sent<=0n)return null;if(got>=sent)return 0;if(got<0n)return 100;return Number((sent-got)*1000n/sent)/10}catch(e){return null}}
   async function simScan(ch,a){
     const url=RPC[ch],c=(m,p)=>call1(url,m,p,'rpc:'+ch);a=String(a).toLowerCase();
     const code=await c('eth_getCode',[a,'latest']);
@@ -1454,9 +1464,12 @@ const LIVE=(()=>{
     const amt=(bal/2n||1n).toString(16).padStart(64,'0');
     const sim=to=>c('eth_call',[{from:holder,to:a,data:'0xa9059cbb'+pad(to).slice(2)+amt},'latest']).then(r=>({ok:true,r}),e=>({ok:false,e:e.message}));
     const [toPool,toDead]=await Promise.all([sim(pool),sim(DEAD)]);
+    const tax=toPool.ok?await sellTax(c,a,holder,pool,amt):null;
     const v=!toPool.ok&&toDead.ok?{v:'hp',why:'A holder can move tokens but not into the pool: sells revert in simulation',src:CH[ch].n+' RPC simulation'}
       :!toPool.ok&&!toDead.ok?{v:'hp',why:'Holders cannot transfer their tokens at all in simulation',src:CH[ch].n+' RPC simulation'}
-      :{v:'ok',why:'A real holder’s transfer into the pool (the sell path) succeeds in simulation; taxes are not measured',src:CH[ch].n+' RPC simulation',sim:true};
+      :tax!=null&&tax>=50?{v:'hp',why:`Sell tax ${tax}%: the pool receives ${Math.round((100-tax)*10)/10}% of what a holder sells in simulation`,src:CH[ch].n+' RPC simulation',tax}
+      :{v:'ok',why:tax==null?'A real holder’s transfer into the pool (the sell path) succeeds in simulation; the sell tax could not be measured on this RPC'
+        :`A real holder’s transfer into the pool (the sell path) succeeds in simulation, sell tax ${tax}%`,src:CH[ch].n+' RPC simulation',sim:true,tax};
     secSet(ch,a,v);
   }
   // Solana: mint accounts in batches of 10 (public RPC limit)
@@ -1490,7 +1503,7 @@ const LIVE=(()=>{
     else if(b==='trade'||(b==='wallet'&&state.wallet==='trade')){loadBoard(state.tchain,state.sort).then(()=>{const tb=$('#tbody');if(tb)tb.innerHTML=tradeBody()}).catch(()=>{})}
     else if(b==='token'&&TK)paintHead(TK),paintSide(TK);
   }
-  const secTag=s=>!s?'':s.v==='ok'?'HP ✓':s.v==='na'?'HP n/a':s.v==='hp'?'HONEYPOT':'HP …';
+  const secTag=s=>!s?'':s.v==='ok'?'HP ✓'+(s.tax>=1?'|Tax '+Math.round(s.tax)+'%':''):s.v==='na'?'HP n/a':s.v==='hp'?'HONEYPOT':'HP …';
   /* ---------- token page: live candle chart + live buys and sells ----------
      Montra API (Elysium) · GeckoTerminal pools, OHLCV and trades (any token with a DEX pool) ·
      Pons bonding-curve Buy/Sell events from the Robinhood Chain RPC · pump.fun trades streamed by PumpPortal. */
@@ -1779,7 +1792,7 @@ const LIVE=(()=>{
       <div class="tk-in"><input id="tkAmt" inputmode="decimal" placeholder="0.0" value="${esc(keep)}"><span>${esc(st.side==='buy'?q:'$'+(i.sym||'TOKEN'))}</span></div>
       <div class="tk-quick">${(st.side==='buy'?(q==='SOL'?['0.1','0.5','1','5']:/ETH$/.test(q)?['0.01','0.05','0.1','0.5']:['1','5','10','50']):['100000','1000000','10000000','50000000']).map(v=>`<button data-q="${v}">${st.side==='buy'?v+' '+esc(q):famt(+v)}</button>`).join('')}</div>
       <div class="tk-est"><span class="muted">${st.side==='buy'?'You receive (est.)':'You receive (est.)'}</span><b>${est==null?'—':st.side==='buy'?famt(est)+' $'+esc(i.sym||''):est.toPrecision(4)+' '+esc(q)}</b></div>
-      ${(()=>{const sv=secOf(st.ch,st.addr);return `<div class="tk-est"><span class="muted">Honeypot check</span><b class="${sv&&sv.v==='ok'?'up':sv&&sv.v==='hp'?'dn':''}" title="${esc(sv?sv.why:'')}">${!sv||sv.v==='pend'?'Scanning…':sv.v==='ok'?'Passed · '+esc(sv.src):sv.v==='hp'?'HONEYPOT':'Not scannable'}</b></div>`})()}
+      ${(()=>{const sv=secOf(st.ch,st.addr);return `<div class="tk-est"><span class="muted">Honeypot check</span><b class="${sv&&sv.v==='ok'?'up':sv&&sv.v==='hp'?'dn':''}" title="${esc(sv?sv.why:'')}">${!sv||sv.v==='pend'?'Scanning…':sv.v==='ok'?'Passed · '+esc(sv.src)+(sv.tax!=null?' · sell tax '+sv.tax+'%':''):sv.v==='hp'?'HONEYPOT':'Not scannable'}</b></div>`})()}
       <div class="tk-est"><span class="muted">Live price</span><b>${fp(i.price)}</b></div>
       <div class="tk-est"><span class="muted">${esc(q)} price</span><b>${i.qUsd?fp(i.qUsd):'n/a'}</b></div>
       ${ro?`<a class="btn light tk-go" href="${st.src.url}" target="_blank" rel="noopener">${I('ext')}${st.ch==='ely'?'Trade on Montra':'Open market'}</a><p class="fine">${st.ch==='ely'?`Elysium is read-only in the app. Trade on Montra.`:'Read-only in the app.'}</p>`
@@ -1874,6 +1887,7 @@ const LIVE=(()=>{
   // heuristic risk from on-chain facts the page already has; not a safety verdict
   function riskOf(r,c){let s=0;const why=[];const v=r.sec&&r.sec.v;
     if(v==='na'){s+=25;why.push('no honeypot scanner on this chain')}else if(v!=='ok'){s+=20;why.push('honeypot scan pending')}
+    const tx=r.sec&&r.sec.tax;if(tx>=10){s+=20;why.push('sell tax '+Math.round(tx)+'%')}else if(tx>=5){s+=10;why.push('sell tax '+Math.round(tx)+'%')}
     if(r.liq==null){s+=20;why.push('no pool liquidity yet')}else if(r.liq<1000){s+=30;why.push('liquidity under $1k')}else if(r.liq<10000){s+=15;why.push('liquidity under $10k')}
     if(r.created&&Date.now()-r.created<36e5){s+=15;why.push('under 1 hour old')}
     const n=c&&c[String(r.sym).toUpperCase()];if(n>1){s+=15;why.push('symbol shared by '+n+' tokens')}
@@ -1912,7 +1926,7 @@ const LIVE=(()=>{
           <div class="meta">${short(r.addr)} · ${ago(r.created)} ${tags(flags(r,c))}</div><div style="margin-top:10px" class="lv-risk">${risk(r)}</div></div>`).join('')}</div>`;
       markLive(null,srcL);fillRadar.n=0;
       const hp=$('#rHp');if(hp){const st=raw.reduce((o,r)=>{const v=r.sec&&r.sec.v||'pend';o[v]=(o[v]||0)+1;return o},{});const hid=HIDS[R.chain]?HIDS[R.chain].size:0;
-        hp.innerHTML=GPID[R.chain]||SIMCH[R.chain]||R.chain==='sol'?`<b>Honeypot screen:</b> ${hid} honeypot${hid===1?'':'s'} hidden · ${st.ok||0} passed · ${st.pend||0} still scanning. ${R.chain==='sol'?'Checked on the Solana mint account.':SIMCH[R.chain]?'Montra template check, then a holder→pool transfer simulated on the chain RPC.':R.chain==='base'?'Checked with GoPlus and honeypot.is simulations.':'Checked with GoPlus.'}`:`<b>Honeypot screen:</b> no scanner covers ${CH[R.chain]?CH[R.chain].n:'HyperEVM'} yet, so these tokens are unscanned (tag HP n/a). Unknown is not safe.`}
+        hp.innerHTML=GPID[R.chain]||SIMCH[R.chain]||R.chain==='sol'?`<b>Honeypot screen:</b> ${hid} honeypot${hid===1?'':'s'} hidden · ${st.ok||0} passed · ${st.pend||0} still scanning. ${R.chain==='sol'?'Checked on the Solana mint account.':SIMCH[R.chain]?'Montra template check, then a holder→pool transfer simulated on the chain RPC, with the sell tax measured.':R.chain==='base'?'Checked with GoPlus and honeypot.is simulations.':'Checked with GoPlus.'}`:`<b>Honeypot screen:</b> no scanner covers ${CH[R.chain]?CH[R.chain].n:'HyperEVM'} yet, so these tokens are unscanned (tag HP n/a). Unknown is not safe.`}
     }catch(e){el.innerHTML=`<div class="panel empty"><span class="ib">${I('alert')}</span><b>Live market data is busy</b><p>${LP[R.chain]||'GeckoTerminal'} did not answer (it allows about 30 requests a minute). Retrying shortly; nothing is shown rather than a guess.</p></div>`;$$('[data-livelbl]').forEach(x=>x.textContent='RETRYING…');
       if((fillRadar.n=(fillRadar.n||0)+1)<4)setTimeout(()=>{if(CUR==='radar')fillRadar()},12000*fillRadar.n)}
   }

@@ -21,4 +21,4 @@ Elysium, Base, Robinhood Chain, Solana and HyperEVM. Elysium and HyperEVM are re
 
 ## Honeypot screen
 
-Every list runs the same screen: GoPlus and a honeypot.is sell simulation on Base, GoPlus on Robinhood Chain and Solana, and a sell-path simulation on the Elysium RPC. A token flagged as a honeypot is marked or left out. It is an automated check, not a guarantee.
+Every list runs the same screen: GoPlus and a honeypot.is sell simulation on Base, GoPlus on Robinhood Chain and Solana, and a sell-path simulation on the Elysium and HyperEVM RPCs that also measures the sell tax. A token flagged as a honeypot is marked or left out. It is an automated check, not a guarantee.
