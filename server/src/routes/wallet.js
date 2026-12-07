@@ -10,7 +10,7 @@ export function walletRoutes({ wallet, cfg, limiter }) {
       ...out,
       signingEnabled: cfg.enableSigning,
       limits: wallet.limitsInfo(req.auth.userId),
-      readOnlyChains: ['ely', 'hyp'],
+      readOnlyChains: ['ely', 'hyp', 'bnb', 'eth', 'arb', 'poly', 'avax', 'op'],
       swap: { base: 'kyberswap', sol: 'jupiter', rh: 'kyberswap' },
     });
   });

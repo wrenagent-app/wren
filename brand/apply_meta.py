@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://wrenagent.app'
 IMG = SITE + '/brand/og-image.jpg'
 DESC = ('The onchain AI trading terminal. Live markets, honeypot screening and an AI terminal '
-        'across Elysium, Base, Robinhood Chain, Solana and HyperEVM.')
+        'across Elysium, Base, Robinhood Chain, Solana, HyperEVM, BNB Chain, Ethereum and more.')
 PAGES = {
     'index.html': ('Wren — the onchain AI trading terminal', SITE + '/'),
     'app.html': ('Wren — AI Terminal', SITE + '/app.html'),

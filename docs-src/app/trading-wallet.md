@@ -21,10 +21,10 @@ When signing is on:
 | Base | ETH and ERC-20 | KyberSwap |
 | Robinhood Chain | ETH and ERC-20 | KyberSwap |
 | Solana | SOL and SPL | Jupiter |
-| Elysium, HyperEVM | read-only | read-only |
+| Elysium, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche, Optimism | read-only | read-only |
 
 Swap has quick picks for the token to receive: $WREN on Robinhood Chain and USDC on Base and Solana. Limits are per transaction and per day, and every attempt, including refused ones, is listed under Recent activity.
 
 ## Trading page
 
-The Trade tab lists live markets on all five chains. Each token opens on its own market to trade there. Elysium tokens trade on Montra.
+The Trade tab lists live markets on all eleven chains. Each token opens on its own market to trade there. Elysium tokens trade on Montra.

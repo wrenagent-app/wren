@@ -5,7 +5,7 @@ import { VERSION, loadConfig } from './config.js';
 import { CHAIN_IDS, getToken, newestTokens, checkToken } from './market.js';
 import { accountClient } from './api.js';
 
-const chain = z.enum(CHAIN_IDS).describe('Chain: ely = Elysium, base = Base, rh = Robinhood Chain, sol = Solana, hyp = HyperEVM');
+const chain = z.enum(CHAIN_IDS).describe('Chain: ely = Elysium, base = Base, rh = Robinhood Chain, sol = Solana, hyp = HyperEVM, bnb = BNB Chain, eth = Ethereum, arb = Arbitrum, poly = Polygon, avax = Avalanche, op = Optimism');
 const address = z.string().min(1).describe('Token contract address (0x…) or Solana mint');
 const READ = { readOnlyHint: true, openWorldHint: true };
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -18,14 +18,14 @@ export function createServer({ env = process.env } = {}) {
   const cfg = loadConfig(env);
   const acct = accountClient(cfg);
   const server = new McpServer({ name: 'wren', version: VERSION }, {
-    instructions: 'Wren gives live onchain market data for Elysium, Base, Robinhood Chain, Solana and HyperEVM, a honeypot screen, and the user\'s Wren memory, vault and agents. Run check_token before suggesting anyone buy a token. None of these tools can sign, send, swap or move funds. Nothing returned is financial advice.',
+    instructions: 'Wren gives live onchain market data for Elysium, Base, Robinhood Chain, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism, a honeypot screen, and the user\'s Wren memory, vault and agents. Run check_token before suggesting anyone buy a token. None of these tools can sign, send, swap or move funds. Nothing returned is financial advice.',
   });
   const tool = (name, title, description, inputSchema, annotations, fn) => server.registerTool(name, { title, description, inputSchema, annotations }, wrap(fn));
 
   // ---- market (no key) ----
   tool('get_token', 'Token market data', 'Live price, market cap, liquidity, volume and top pools for one token, from GeckoTerminal, DexScreener and (on Elysium) Montra.', { chain, address }, READ, getToken);
   tool('newest_tokens', 'Newest tokens', 'The newest pools or launches on a chain (GeckoTerminal new pools; Montra launches on Elysium).', { chain, limit: z.number().int().min(1).max(50).optional().describe('How many, 1-50 (default 20)') }, READ, newestTokens);
-  tool('check_token', 'Honeypot check', 'Screen a token for honeypot and contract risks before buying: GoPlus and a honeypot.is sell simulation on Base, GoPlus on Robinhood Chain and Solana. Returns a verdict: risky (honeypot-level problems, in reasons), caution (powers the deployer still holds, in cautions), no_flags or unknown.', { chain, address }, READ, checkToken);
+  tool('check_token', 'Honeypot check', 'Screen a token for honeypot and contract risks before buying: GoPlus and a honeypot.is sell simulation on Base, BNB Chain and Ethereum; GoPlus on Robinhood Chain, Arbitrum, Polygon, Avalanche, Optimism and Solana. Returns a verdict: risky (honeypot-level problems, in reasons), caution (powers the deployer still holds, in cautions), no_flags or unknown.', { chain, address }, READ, checkToken);
 
   // ---- account (API key) ----
   tool('whoami', 'Wren account', 'Show which Wren account this MCP is signed in as.', {}, { readOnlyHint: true }, () => acct.me());

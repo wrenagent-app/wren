@@ -187,6 +187,11 @@ test('wallet: signing enabled enforces confirm tokens, limits, read-only chains 
     assert.equal(ely.body.error, 'read_only_chain');
     const elySwap = await s3.api('POST', '/api/wallet/swap/quote', { token: tk, body: { chain: 'ely', from: 'native', to, amount: '1' } });
     assert.equal(elySwap.status, 403);
+    for (const chain of ['bnb', 'ethereum', 'arbitrum', 'polygon', 'avalanche', 'optimism']) {   // market data only: never signs
+      const r = await s3.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain, to, amount: '1' } });
+      assert.equal(r.status, 403, chain);
+      assert.equal(r.body.error, 'read_only_chain', chain);
+    }
     assert.equal((await s3.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'base', to: 'nope', amount: '1' } })).status, 400);
     assert.equal((await s3.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'base', to, amount: '-1' } })).status, 400);
     const big = await s3.api('POST', '/api/wallet/send/quote', { token: tk, body: { chain: 'base', to, amount: '2' } });

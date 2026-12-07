@@ -2,10 +2,11 @@
 /* Live data layer: public chain RPCs, Montra public API and GeckoTerminal, straight from the browser.
    Every call has a timeout and a cache; when a source is unreachable the page keeps its sample data. */
 const LIVE=(()=>{
-  const RPC={ely:'https://rpc.elysium.kinetiq.xyz',base:'https://mainnet.base.org',rh:'https://rpc.mainnet.chain.robinhood.com',sol:'https://solana-rpc.publicnode.com',hyp:'https://rpc.hyperliquid.xyz/evm'};
-  const GT={ely:'elysium',base:'base',rh:'robinhood',sol:'solana',hyp:'hyperevm'};
+  const RPC={ely:'https://rpc.elysium.kinetiq.xyz',base:'https://mainnet.base.org',rh:'https://rpc.mainnet.chain.robinhood.com',sol:'https://solana-rpc.publicnode.com',hyp:'https://rpc.hyperliquid.xyz/evm',
+    bnb:'https://bsc-rpc.publicnode.com',eth:'https://ethereum-rpc.publicnode.com',arb:'https://arbitrum-one-rpc.publicnode.com',poly:'https://polygon-bor-rpc.publicnode.com',avax:'https://avalanche-c-chain-rpc.publicnode.com',op:'https://optimism-rpc.publicnode.com'};
+  const GT={ely:'elysium',base:'base',rh:'robinhood',sol:'solana',hyp:'hyperevm',bnb:'bsc',eth:'eth',arb:'arbitrum',poly:'polygon_pos',avax:'avax',op:'optimism'};
   const MON='https://api.montramarkets.xyz',GTA='https://api.geckoterminal.com/api/v2';
-  const ALIAS={elysium:'ely',robinhood:'rh',solana:'sol',hyperevm:'hyp'};
+  const ALIAS={elysium:'ely',robinhood:'rh',solana:'sol',hyperevm:'hyp',bsc:'bnb',bnbchain:'bnb',ethereum:'eth',arbitrum:'arb',polygon:'poly',avalanche:'avax',optimism:'op'};
   const META={
     ely:{id:'99901',idNote:'',native:'HYPE',exp:'https://elysium.kinetiq.xyz/explorer',expL:'elysium.kinetiq.xyz/explorer',docs:'https://elysium.kinetiq.xyz/docs/what-is-elysium',
       desc:`Kinetiq's Hyperliquid L2 (chain 99901, HYPE gas). Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. Market data comes from the Elysium RPC and a merged catalog of Boxa, Montra and GeckoTerminal.`,
@@ -21,6 +22,14 @@ const LIVE=(()=>{
       desc:'Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.',cust:['Custodial','Who holds the keys in the app'],
       caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
   };
+  // six more EVM chains, read-only: market data, token pages and the GoPlus honeypot screen. No wallet, nothing signs.
+  [['bnb','56','BNB','https://bscscan.com','bscscan.com','BNB Chain'],['eth','1','ETH','https://etherscan.io','etherscan.io','Ethereum'],['arb','42161','ETH','https://arbiscan.io','arbiscan.io','Arbitrum One'],
+   ['poly','137','POL','https://polygonscan.com','polygonscan.com','Polygon PoS'],['avax','43114','AVAX','https://snowtrace.io','snowtrace.io','Avalanche C-Chain'],['op','10','ETH','https://optimistic.etherscan.io','optimistic.etherscan.io','OP Mainnet']]
+   .forEach(([k,id,nat,exp,expL,full])=>{META[k]={id,idNote:full,native:nat,exp,expL,
+    desc:`Read-only in the app: live markets, token pages and the honeypot screen on ${full} (chain ${id}, ${nat} gas). The app holds no wallet here and never signs. Market data comes from the chain RPC, GeckoTerminal and DexScreener; the honeypot screen from GoPlus${k==='bnb'||k==='eth'?' and honeypot.is':''}.`,
+    cust:['Read-only','The app holds no wallet here'],
+    caps:[['App wallet',0,'None: the app holds no wallet on this chain'],['Trading in the app',0,'Read-only. Each token links to its market.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['Honeypot screen',1,'GoPlus token security'+(k==='bnb'||k==='eth'?', plus a honeypot.is sell simulation':'')],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]}});
+  const XRO=new Set(['bnb','eth','arb','poly','avax','op']);   // read-only EVM chains added later
   const SRC={};            // source health: name -> {ok, at, ms, rows, err}
   const cache={},inflight={};let geckoCool=0;
   async function j(url,opt,ttl=30000,src){
@@ -63,7 +72,7 @@ const LIVE=(()=>{
     const seen=new Set();return screen(k,out.filter(r=>{const id=r.addr||r.pool;if(seen.has(id))return false;seen.add(id);return true}));
   }
   const DEXN={montra:'Montra','boxa':'Boxa','uniswap-v3-base':'Uniswap','uniswap-v4-base':'Uniswap','aerodrome-base':'Aerodrome','aerodrome-slipstream':'Aerodrome',raydium:'Raydium','raydium-clmm':'Raydium','pumpswap':'PumpSwap','pump-fun':'pumpfun',meteora:'Meteora','meteora-dbc':'met-dbc','orca':'Orca'};
-  const dexName=id=>DEXN[id]||(id||'').split('-').map(w=>w[0]?w[0].toUpperCase()+w.slice(1):w).join(' ').replace(/ (Base|Solana|Elysium|Robinhood|Hyperevm)$/,'');
+  const dexName=id=>DEXN[id]||(id||'').replace(/_/g,'-').split('-').map(w=>w[0]?w[0].toUpperCase()+w.slice(1):w).join(' ').replace(/ (Base|Solana|Elysium|Robinhood|Hyperevm|Bsc|Bnb|Eth|Ethereum|Arbitrum|Polygon|Pos|Avalanche|Avax|Optimism)+$/,'').replace(/ (Bsc|Polygon|Arbitrum|Avalanche|Optimism|Ethereum)$/,'');
   function toRow(p,inc){
     const a=p.attributes||{},rel=p.relationships||{};const bt=(inc[rel.base_token&&rel.base_token.data&&rel.base_token.data.id]||{}).attributes||{};
     const dex=rel.dex&&rel.dex.data&&rel.dex.data.id||'';const num=v=>v==null||v===''?null:+v;
@@ -95,7 +104,7 @@ const LIVE=(()=>{
   /* ---------- chain detail page ---------- */
   function pageChain(k){
     const m=META[k],c=CH[k];
-    const btns=`<div class="ph-btns"><a class="btn ghost" href="${m.exp}" target="_blank" rel="noopener">${I('ext')}Explorer</a>${k==='ely'?`<a class="btn ghost" href="${m.docs}" target="_blank" rel="noopener">${I('ext')}Docs</a><a class="btn ghost" href="https://montramarkets.xyz" target="_blank" rel="noopener">${I('ext')}Montra</a>`:`<a class="btn light" href="#/trade/${k}">${I('swap')}Trade on ${c.n}</a>`}</div>`;
+    const btns=`<div class="ph-btns"><a class="btn ghost" href="${m.exp}" target="_blank" rel="noopener">${I('ext')}Explorer</a>${k==='ely'?`<a class="btn ghost" href="${m.docs}" target="_blank" rel="noopener">${I('ext')}Docs</a><a class="btn ghost" href="https://montramarkets.xyz" target="_blank" rel="noopener">${I('ext')}Montra</a>`:`<a class="btn light" href="#/trade/${k}">${I('swap')}${XRO.has(k)?'Markets on':'Trade on'} ${c.n}</a>`}</div>`;
     const info=[['CUSTODY',m.cust[0],m.cust[1]],['CHAIN ID',m.id,m.idNote],['NATIVE TOKEN',m.native,''],['EXPLORER',`<a href="${m.exp}" target="_blank" rel="noopener">${m.expL}</a>`,'']];
     const capRows=m.caps.map(([l,ok,d])=>`<div class="lv-cap"><span class="${ok?'y':'n'}">${ok?I('check'):'—'}</span><b>${l}</b><span class="muted">${ok?'Yes. ':'No. '}${d}</span></div>`).join('');
     const statusCard=`<div class="card lv-status" id="lvStatus"><div class="lv-st-head">${ci(k,30)}<div><b>${c.n}</b><small>${kicon(c.k)}${c.k}</small></div><span class="lv-pill" id="lvOnline"><i></i>Connecting…</span></div>
@@ -112,7 +121,7 @@ const LIVE=(()=>{
       <div class="lv-two"><div class="card lv-caps"><div class="eyebrow">Capabilities</div><h3>What the app can do here</h3>${capRows}</div>${statusCard}</div>
       ${montra}
       <div class="lv-two">${cat('lvTop','Top by market cap',`The 8 largest ${c.n} tokens by market cap across the most active pools. Thin pools are listed after the liquid ones.`)}${cat('lvNew','Newest',LP[k]?`The 8 newest tokens launched on <a href="${LPURL[k]}" target="_blank" rel="noopener">${LP[k]}</a>, read live from the launchpad${k==='sol'?' as they are created':''}. New tokens are untested: read the address before the name.`:`The 8 most recently created ${c.n} pools. New tokens are untested: read the liquidity before the price.`)}</div>
-      <div class="lv-board"><div class="eyebrow">${c.n.toUpperCase()} TOKENS · LIVE</div><h2>Market board</h2><p class="muted">Live pools from GeckoTerminal. Read-only market data: token names and symbols are chosen by whoever launched the token and are shown as plain text, the address is the identity.${k==='ely'?` ${N} does not sign Elysium transactions in the app.`:''}</p>
+      <div class="lv-board"><div class="eyebrow">${c.n.toUpperCase()} TOKENS · LIVE</div><h2>Market board</h2><p class="muted">Live pools from GeckoTerminal. Read-only market data: token names and symbols are chosen by whoever launched the token and are shown as plain text, the address is the identity.${k==='ely'?` ${N} does not sign Elysium transactions in the app.`:XRO.has(k)?` ${N} holds no wallet on ${c.n} and never signs here.`:''}</p>
         <div class="tabs" id="lvSort" style="margin-top:14px">${SORTS.map(([s,l,ic])=>`<button data-k="${s}" class="${state.sort===s?'on':''}">${I(ic)}${l}</button>`).join('')}</div>
         <p class="rank">${(SORTS.find(s=>s[0]===state.sort)||SORTS[0])[3]} <span class="sample" data-livelbl>LOADING…</span></p>
         <div class="eyebrow" style="margin-top:12px">Launchpads</div><div class="filters" id="lvLp" style="margin-top:8px"></div>
@@ -122,7 +131,7 @@ const LIVE=(()=>{
   }
   const catRow=r=>`<div class="lv-row"${r.addr&&r.ch?` data-tok="${esc(r.addr)}" data-tch="${r.ch}"`:''}>${avatar(r.sym,r.img,30)}<div class="lv-nm"><b>$${esc(r.sym)}</b><small>${esc(r.name)}</small><div>${tags(flags(r))}</div></div><div class="lv-num"><b>${fp(r.price)}</b><small>${pc(r.ch24)||'n/a'} ${r.mcap?(r.fdv?'FDV ':'Mcap ')+fm(r.mcap):'Liq '+fm(r.liq)}</small></div></div>`;
   function srcHTML(k){
-    const rows=[[`${CH[k].n} RPC`,'rpc:'+k,RPC[k].replace('https://','')],['GeckoTerminal','gecko','Public DEX pools, prices, volume and liquidity'],...(k==='ely'?[['Montra','montra','api.montramarkets.xyz: platform totals and indexer health']]:[]),...(k==='base'?[['Bankr','lp:bankr','Newest launches: api.bankr.bot/discover'],['Clanker','lp:clanker','Newest launches: Clanker factory events on base-rpc.publicnode.com']]:LP[k]?[[LP[k]+' launchpad','lp:'+k,'Newest launches: '+LPSRC[k]]]:[]),...(k==='rh'||k==='base'?[['DexScreener','dexscreener','Prices and liquidity for new tokens that already trade on a DEX']]:[]),...(GPID[k]?[['GoPlus','goplus','Honeypot screen: token_security scan of every listed token']]:[]),...(k==='base'?[['honeypot.is','honeypotis','Honeypot screen: buy and sell simulated on a fork']]:[]),...(k==='sol'||k==='rh'?[['CoinGecko','coingecko',(k==='sol'?'SOL':'ETH')+'/USD to price bonding-curve tokens in dollars']]:[])];
+    const rows=[[`${CH[k].n} RPC`,'rpc:'+k,RPC[k].replace('https://','')],['GeckoTerminal','gecko','Public DEX pools, prices, volume and liquidity'],...(k==='ely'?[['Montra','montra','api.montramarkets.xyz: platform totals and indexer health']]:[]),...(k==='base'?[['Bankr','lp:bankr','Newest launches: api.bankr.bot/discover'],['Clanker','lp:clanker','Newest launches: Clanker factory events on base-rpc.publicnode.com']]:LP[k]?[[LP[k]+' launchpad','lp:'+k,'Newest launches: '+LPSRC[k]]]:[]),...(k==='rh'||k==='base'||XRO.has(k)?[['DexScreener','dexscreener','Prices and liquidity for new tokens that already trade on a DEX']]:[]),...(GPID[k]?[['GoPlus','goplus','Honeypot screen: token_security scan of every listed token']]:[]),...(k==='base'||k==='bnb'||k==='eth'?[['honeypot.is','honeypotis','Honeypot screen: buy and sell simulated on a fork']]:[]),...(k==='sol'||k==='rh'?[['CoinGecko','coingecko',(k==='sol'?'SOL':'ETH')+'/USD to price bonding-curve tokens in dollars']]:[])];
     return rows.map(([n,id,d])=>{const s=SRC[id];const st=!s?'<span class="lv-pill">…</span>':s.ok?`<span class="lv-pill ok"><i></i>OK</span>`:`<span class="lv-pill bad"><i></i>${esc(s.err||'failing')}</span>`;
       return `<div class="lv-srcrow"><div><b>${n}</b><small>${d}</small></div>${st}<span class="mono muted">${s&&s.at?'read '+ago(s.at).replace('ago','')+' ago':''}${s&&s.ms?' · '+s.ms+' ms':''}</span></div>`}).join('');
   }
@@ -171,7 +180,7 @@ const LIVE=(()=>{
   }
 
   /* ---------- token radar ---------- */
-  const RCH=[['ely','Elysium'],['rh','Robinhood Chain'],['base','Base'],['sol','Solana'],['hyp','HyperEVM']];
+  const RCH=[['ely','Elysium'],['rh','Robinhood Chain'],['base','Base'],['sol','Solana'],['hyp','HyperEVM'],['bnb','BNB Chain'],['eth','Ethereum'],['arb','Arbitrum'],['poly','Polygon'],['avax','Avalanche'],['op','Optimism']];
   const R={chain:'ely',age:'7d',liq:'0',sort:'newest',fnew:false,fgrad:false};
   // heuristic risk from on-chain facts the page already has; not a safety verdict
   function riskOf(r,c){let s=0;const why=[];const v=r.sec&&r.sec.v;
@@ -185,7 +194,7 @@ const LIVE=(()=>{
   const grad=r=>r.curve&&r.prog!=null&&r.prog>=70&&r.prog<100;
   function pageRadar(){
     const sel=(id,label,opts,v)=>`<label class="lv-sel"><span>${label}</span><select data-r="${id}">${opts.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select></label>`;
-    return `<div class="page">${head('Markets','radar','Token Radar','Tokens created in the last 7 days on Elysium, Robinhood Chain, Base, Solana and HyperEVM, straight from each chain’s launchpad (Montra, Pons, Bankr, pump.fun), with their liquidity, volume and traders. Risk scores come from real on-chain checks where the app can run them. Research only: nothing here signs.')}
+    return `<div class="page">${head('Markets','radar','Token Radar','Tokens created in the last 7 days on Elysium, Robinhood Chain, Base, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism, straight from each chain’s launchpad (Montra, Pons, Bankr, pump.fun) or its newest GeckoTerminal pools, with their liquidity, volume and traders. Risk scores come from real on-chain checks where the app can run them. Research only: nothing here signs.')}
      <div class="eyebrow" style="margin-top:18px">Chains</div><div class="filters" id="rChains" style="margin-top:8px">${RCH.map(([k,l])=>`<button data-rc="${k}" class="${R.chain===k?'on':''}" style="display:inline-flex;align-items:center;gap:7px">${ci(k,16)}${l}</button>`).join('')}</div>
      <div class="lv-sels">${sel('age','Age',[['1h','Last hour'],['24h','Last 24 hours'],['7d','Last 7 days']],R.age)}${sel('liq','Min liquidity',[['0','Any'],['1000','$1k+'],['10000','$10k+'],['50000','$50k+']],R.liq)}${sel('sort','Sort',[['newest','Newest'],['liq','Liquidity'],['vol','Volume 24h'],['mcap','Market cap'],['risk','Risk (highest first)']],R.sort)}</div>
      <div class="eyebrow" style="margin-top:12px">Flags</div><div class="filters" id="rFlags" style="margin-top:8px"><button data-rf="fnew" class="${R.fnew?'on':''}">New</button><button data-rf="fgrad" class="${R.fgrad?'on':''}">Graduating</button></div>
@@ -215,7 +224,7 @@ const LIVE=(()=>{
           <div class="meta">${short(r.addr)} · ${ago(r.created)} ${tags(flags(r,c))}</div><div style="margin-top:10px" class="lv-risk">${risk(r)}</div></div>`).join('')}</div>`;
       markLive(null,srcL);fillRadar.n=0;
       const hp=$('#rHp');if(hp){const st=raw.reduce((o,r)=>{const v=r.sec&&r.sec.v||'pend';o[v]=(o[v]||0)+1;return o},{});const hid=HIDS[R.chain]?HIDS[R.chain].size:0;
-        hp.innerHTML=GPID[R.chain]||SIMCH[R.chain]||R.chain==='sol'?`<b>Honeypot screen:</b> ${hid} honeypot${hid===1?'':'s'} hidden · ${st.ok||0} passed · ${st.pend||0} still scanning. ${R.chain==='sol'?'Checked on the Solana mint account.':SIMCH[R.chain]?'Montra template check, then a holder→pool transfer simulated on the chain RPC, with the sell tax measured.':R.chain==='base'?'Checked with GoPlus and honeypot.is simulations.':'Checked with GoPlus.'}`:`<b>Honeypot screen:</b> no scanner covers ${CH[R.chain]?CH[R.chain].n:'HyperEVM'} yet, so these tokens are unscanned (tag HP n/a). Unknown is not safe.`}
+        hp.innerHTML=GPID[R.chain]||SIMCH[R.chain]||R.chain==='sol'?`<b>Honeypot screen:</b> ${hid} honeypot${hid===1?'':'s'} hidden · ${st.ok||0} passed · ${st.pend||0} still scanning. ${R.chain==='sol'?'Checked on the Solana mint account.':SIMCH[R.chain]?'Montra template check, then a holder→pool transfer simulated on the chain RPC, with the sell tax measured.':R.chain==='base'||R.chain==='bnb'||R.chain==='eth'?'Checked with GoPlus and honeypot.is simulations.':'Checked with GoPlus.'}`:`<b>Honeypot screen:</b> no scanner covers ${CH[R.chain]?CH[R.chain].n:'HyperEVM'} yet, so these tokens are unscanned (tag HP n/a). Unknown is not safe.`}
     }catch(e){el.innerHTML=`<div class="panel empty"><span class="ib">${I('alert')}</span><b>Live market data is busy</b><p>${LP[R.chain]||'GeckoTerminal'} did not answer (it allows about 30 requests a minute). Retrying shortly; nothing is shown rather than a guess.</p></div>`;$$('[data-livelbl]').forEach(x=>x.textContent='RETRYING…');
       if((fillRadar.n=(fillRadar.n||0)+1)<4)setTimeout(()=>{if(CUR==='radar')fillRadar()},12000*fillRadar.n)}
   }
@@ -256,7 +265,7 @@ const LIVE=(()=>{
   const chainKey=a=>{a=ALIAS[a]||a;return META[a]?a:null};
   setTimeout(pumpStart,1500);
   return {after,rows,filters,pageChain,pageRadar,ticker,chainKey,avatar,check:runCheck,pageToken,
-    x:{j,rpc,status,pools,newest,stats,health,catRow,flags,symCounts,short,ago,time,SRC,LP,GT,GTA,MON,RPC,secOf,want,screen,markLive,R,fillRadar,loadBoard,LIVEROWS,HIDS}};
+    x:{XRO,META,j,rpc,status,pools,newest,stats,health,catRow,flags,symCounts,short,ago,time,SRC,LP,GT,GTA,MON,RPC,secOf,want,screen,markLive,R,fillRadar,loadBoard,LIVEROWS,HIDS}};
 })();
 ROUTES.chains=a=>LIVE.chainKey(a)?LIVE.pageChain(LIVE.chainKey(a)):pageChains();
 ROUTES.radar=LIVE.pageRadar;

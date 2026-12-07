@@ -17,8 +17,8 @@ Every number is read live in your browser. When a source does not answer, the pa
 
 ## Chains
 
-Elysium, Base, Robinhood Chain, Solana and HyperEVM. Elysium and HyperEVM are read-only in the app.
+Elysium, Base, Robinhood Chain, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism. Every chain except Base, Robinhood Chain and Solana is read-only in the app: market data and the honeypot screen, no wallet.
 
 ## Honeypot screen
 
-Every list runs the same screen: GoPlus and a honeypot.is sell simulation on Base, GoPlus on Robinhood Chain and Solana, and a sell-path simulation on the Elysium and HyperEVM RPCs that also measures the sell tax. A token flagged as a honeypot is marked or left out. It is an automated check, not a guarantee.
+Every list runs the same screen: GoPlus and a honeypot.is sell simulation on Base, BNB Chain and Ethereum, GoPlus on Robinhood Chain, Arbitrum, Polygon, Avalanche, Optimism and Solana, and a sell-path simulation on the Elysium and HyperEVM RPCs that also measures the sell tax. A token flagged as a honeypot is marked or left out. It is an automated check, not a guarantee.

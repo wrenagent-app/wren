@@ -7,6 +7,12 @@ export const CHAINS = {
   rh: { name: 'Robinhood Chain', family: 'evm', gecko: 'robinhood', dexscreener: 'robinhood', goplus: '4663' },
   sol: { name: 'Solana', family: 'sol', gecko: 'solana', dexscreener: 'solana' },
   hyp: { name: 'HyperEVM', family: 'evm', gecko: 'hyperevm', dexscreener: 'hyperevm' },
+  bnb: { name: 'BNB Chain', family: 'evm', gecko: 'bsc', dexscreener: 'bsc', goplus: '56', honeypotIs: 56 },
+  eth: { name: 'Ethereum', family: 'evm', gecko: 'eth', dexscreener: 'ethereum', goplus: '1', honeypotIs: 1 },
+  arb: { name: 'Arbitrum', family: 'evm', gecko: 'arbitrum', dexscreener: 'arbitrum', goplus: '42161' },
+  poly: { name: 'Polygon', family: 'evm', gecko: 'polygon_pos', dexscreener: 'polygon', goplus: '137' },
+  avax: { name: 'Avalanche', family: 'evm', gecko: 'avax', dexscreener: 'avalanche', goplus: '43114' },
+  op: { name: 'Optimism', family: 'evm', gecko: 'optimism', dexscreener: 'optimism', goplus: '10' },
 };
 export const CHAIN_IDS = Object.keys(CHAINS);
 

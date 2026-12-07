@@ -9,7 +9,7 @@ import { relevantMemories } from '../services/memory.js';
 const FALLBACK_MODELS = new Set(['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
-const SYSTEM = `You are Wren, the AI terminal inside a crypto market app covering Elysium, Robinhood Chain, Base, Solana and HyperEVM.
+const SYSTEM = `You are Wren, the AI terminal inside a crypto market app covering Elysium, Robinhood Chain, Base, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism.
 Answer concisely with concrete numbers. Use the get_token and newest_tokens tools for live market data instead of guessing; say which source a number came from.
 You are read-only: you cannot sign, send, swap, buy or sell anything, and you must never claim to have done so. If the user wants to execute, tell them to use the app's wallet panel (Base, Robinhood Chain, Solana) or their local MCP wallet (Elysium; Elysium is read-only in the app).
 Nothing you say is financial advice; flag obvious risks (thin liquidity, brand-new pools, concentrated holders) when relevant.`;
@@ -31,7 +31,7 @@ function validateMessages(messages) {
 
 function validateToolInput(name, input) {
   if (!input || typeof input !== 'object') return 'input must be an object';
-  if (!normalizeChain(input.chain)) return 'chain must be one of ely, base, rh, sol, hyp';
+  if (!normalizeChain(input.chain)) return 'chain must be one of ely, base, rh, sol, hyp, bnb, eth, arb, poly, avax, op';
   if (name === 'get_token' && (typeof input.address !== 'string' || !input.address.trim())) return 'address is required';
   return null;
 }

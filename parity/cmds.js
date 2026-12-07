@@ -5,8 +5,8 @@
      here can trade. */
   const CMD=(()=>{
     const X=LIVE.x;
-    const CHW={base:'base',robinhood:'rh',rh:'rh',hood:'rh',solana:'sol',sol:'sol',elysium:'ely',ely:'ely',hyperevm:'hyp',hyperliquid:'hyp',hyp:'hyp',hype:'hyp'};
-    const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp'};
+    const CHW={base:'base',robinhood:'rh',rh:'rh',hood:'rh',solana:'sol',sol:'sol',elysium:'ely',ely:'ely',hyperevm:'hyp',hyperliquid:'hyp',hyp:'hyp',hype:'hyp',bnb:'bnb',bsc:'bnb',binance:'bnb',ethereum:'eth',mainnet:'eth',arbitrum:'arb',polygon:'poly',matic:'poly',avalanche:'avax',avax:'avax',optimism:'op'};
+    const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp',bsc:'bnb',ethereum:'eth',arbitrum:'arb',polygon:'poly',avalanche:'avax',optimism:'op'};
     const chainIn=q=>{for(const w of q.toLowerCase().split(/[^a-z]+/))if(CHW[w])return CHW[w];return null};
     const EVM=/0x[0-9a-fA-F]{40}/,SOL=/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/;
     const cb=k=>`<span class="badge c-${CH[k].cls}" style="font-size:10px;padding:1px 6px">${ci(k,12)}${CH[k].n}</span>`;
@@ -19,10 +19,10 @@
     function help(intro){
       const ex=[['new base','Newest launches on a chain, screened for honeypots'],['trending solana','What is moving on a chain right now'],['check 0x…','Honeypot check, price and liquidity for any token address'],['price AERO','Find a token by name or symbol across every chain'],['radar','Open Token Radar: new tokens on every chain']];
       return box('Built-in commands',`${intro?`<p>${intro}</p>`:''}<div class="cmd-help">${ex.map(([c,d])=>`<button class="cmd-ex" data-ask="${esc(c)}"><code>${esc(c)}</code><span>${d}</span></button>`).join('')}</div>`,
-        'Chains: base, robinhood, solana, elysium, hyperevm. Every list is screened: tokens flagged as honeypots are left out.');
+        'Chains: base, robinhood, solana, elysium, hyperevm, bnb, ethereum, arbitrum, polygon, avalanche, optimism. Every list is screened: tokens flagged as honeypots are left out.');
     }
     async function newest(k){
-      if(!X.LP[k])return box('New launches',`<p>${CH[k].n} has no launchpad feed in ${N} yet. Try <a href="#/chains/${k}">the ${CH[k].n} page</a> for its pools.</p>`);
+      if(!X.LP[k]){const rows=(await X.pools(k,'new_pools',1)).slice(0,8);return box(`Newest pools on ${CH[k].n} · GeckoTerminal · live`,rows.length?`<div class="cmd-list">${rows.map(r=>row({...r,ch:k})).join('')}</div>`:'<p>No new pools returned. Try again in a few seconds.</p>','Brand-new pools are the riskiest: check before you buy.')}
       const rows=(await X.newest(k)||[]).slice(0,8);
       return box(`Newest on ${CH[k].n} · ${esc(X.LP[k])} · live`,rows.length?`<div class="cmd-list">${rows.map(r=>row({...r,ch:k})).join('')}</div>`:'<p>No new launches have arrived yet. Try again in a few seconds.</p>',
         `Read straight from ${esc(X.LP[k])}. Brand-new tokens are the riskiest: check before you buy.`);

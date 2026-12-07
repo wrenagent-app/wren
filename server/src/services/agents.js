@@ -29,14 +29,14 @@ export function parseSchedule(s) {
 
 export const SCHEDULE_HELP = 'hourly, every 6h, every 12h, daily, every 2 days or weekly (at least 1 hour, at most 7 days)';
 
-const SYSTEM = `You are a Wren agent: a scheduled, unattended research worker inside a crypto market app covering Elysium, Robinhood Chain, Base, Solana and HyperEVM.
+const SYSTEM = `You are a Wren agent: a scheduled, unattended research worker inside a crypto market app covering Elysium, Robinhood Chain, Base, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism.
 Work toward the goal you are given. Use the get_token and newest_tokens tools for live data instead of guessing, and say which source each number came from.
 You are read-only: you cannot sign, send, swap, buy or sell anything, and you must never claim to have done so.
 Write a short report (at most about 200 words): what you checked, what changed since the previous notes, and anything that needs the owner's attention. Flag obvious risks (thin liquidity, brand-new pools, concentrated holders). Not financial advice.`;
 
 function validateToolInput(name, input) {
   if (!input || typeof input !== 'object') return 'input must be an object';
-  if (!normalizeChain(input.chain)) return 'chain must be one of ely, base, rh, sol, hyp';
+  if (!normalizeChain(input.chain)) return 'chain must be one of ely, base, rh, sol, hyp, bnb, eth, arb, poly, avax, op';
   if (name === 'get_token' && (typeof input.address !== 'string' || !input.address.trim())) return 'address is required';
   return null;
 }

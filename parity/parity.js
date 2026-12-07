@@ -91,15 +91,15 @@ const PARITY=(()=>{
   function pageMarkets(){
     return `<div class="page">${head('Markets','bars','Find a token','Search by name or paste a contract address. Then check it for risk and trade it.')}
      <div class="pa-search"><span>${I('search')}</span><input id="mq" placeholder="Token name, symbol or contract address" value="${esc(lastQ)}" autocomplete="off" spellcheck="false"><button class="btn light" id="mqBtn">Search</button></div>
-     <p class="fine">Name search covers Elysium (Montra) and Base, Robinhood Chain, Solana and HyperEVM (DexScreener). Paste an address to open it or check it. Honeypots are left out.</p>
+     <p class="fine">Name search covers Elysium (Montra) and Base, Robinhood Chain, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism (DexScreener). Paste an address to open it or check it. Honeypots are left out.</p>
      <div id="mqOut"></div>
      ${typeof WLIST!=='undefined'?`<a class="card wl-entry" href="#/watchlist"><span class="ib">${I('star')}</span><span><b>Watchlist</b><small>${WLIST.count()?WLIST.count()+' token'+(WLIST.count()>1?'s':'')+' watched · live price and honeypot status':'Star tokens to follow their price and honeypot status, with alerts'}</small></span>${I('chevr','margin-left:auto;width:16px')}</a>`:''}
      <div class="eyebrow" style="margin-top:26px">Tools</div>
      <div class="pa-grid">${TOOLS.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"${t==='Wallet check'?' data-chkwallet':''}><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
      <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the server holds an app wallet key for you; signing is off on the hosted server today. Read-only chains: browse and check, nothing here spends.</p>
-     <div class="pa-grid">${['ely','base','rh','sol'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':'Browse markets and check tokens. Trading from the app wallet is coming.'}</p></a>`).join('')}</div></div>`;
+     <div class="pa-grid">${['ely','base','rh','sol','bnb','eth','arb','poly','avax','op'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':LIVE.x.XRO.has(k)?'Browse markets and check tokens. Read-only.':'Browse markets and check tokens. Trading from the app wallet is coming.'}</p></a>`).join('')}</div></div>`;
   }
-  const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp'};
+  const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp',bsc:'bnb',ethereum:'eth',arbitrum:'arb',polygon:'poly',avalanche:'avax',optimism:'op'};
   const fromDs=p=>({sym:p.baseToken.symbol,name:p.baseToken.name,addr:p.chainId==='solana'?p.baseToken.address:String(p.baseToken.address).toLowerCase(),img:p.info&&p.info.imageUrl||'',price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,vol:p.volume&&p.volume.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,created:p.pairCreatedAt,dex:p.dexId,ch:DSCH[p.chainId]});
   const fromMon=x=>({sym:x.symbol||'?',name:x.name||'',addr:String(x.address).toLowerCase(),img:x.imageUrl||'',price:x.priceUsd,ch24:x.change24hPct,vol:x.volume24hUsd,liq:null,mcap:x.marketCapUsd,created:x.launchedAt,dex:'Montra',holders:x.holders,ch:'ely'});
   function bestPerToken(L){const m={};L.forEach(r=>{if(!r.ch||!r.addr)return;const k=r.ch+':'+r.addr;if(!m[k]||(r.liq||0)>(m[k].liq||0))m[k]=r});return Object.values(m)}
@@ -144,11 +144,11 @@ const PARITY=(()=>{
   }
 
   /* ---------- All chains: KPI strip + per-chain cards ---------- */
-  const ACH=['ely','base','rh','sol','hyp'];const SEEN={},REFR={};
-  const SRCS={ely:['rpc:ely','gecko','montra','lp:ely'],base:['rpc:base','gecko','lp:bankr','lp:clanker','dexscreener'],rh:['rpc:rh','gecko','lp:rh','dexscreener'],sol:['rpc:sol','gecko','lp:sol'],hyp:['rpc:hyp','gecko']};
+  const ACH=['ely','base','rh','sol','hyp','bnb','eth','arb','poly','avax','op'];const SEEN={},REFR={};
+  const SRCS={ely:['rpc:ely','gecko','montra','lp:ely'],base:['rpc:base','gecko','lp:bankr','lp:clanker','dexscreener'],rh:['rpc:rh','gecko','lp:rh','dexscreener'],sol:['rpc:sol','gecko','lp:sol'],hyp:['rpc:hyp','gecko']};['bnb','eth','arb','poly','avax','op'].forEach(k=>SRCS[k]=['rpc:'+k,'gecko','goplus']);
   function allChains(){
     let h=pageChains();
-    h=h.replace(/<p>What the app and the MCP can do on each chain[^<]*<\/p>/,`<p>Custodial on Base, Robinhood Chain and Solana (the server holds an encrypted key). Read-only on Elysium and HyperEVM: market data here, no wallet and no trading. The MCP holds no wallet and is read-only on every chain.</p>`);
+    h=h.replace(/<p>What the app and the MCP can do on each chain[^<]*<\/p>/,`<p>Custodial on Base, Robinhood Chain and Solana (the server holds an encrypted key). Read-only on Elysium, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism: market data and the honeypot screen here, no wallet and no trading. The MCP holds no wallet and is read-only on every chain.</p>`);
     const kpi=`<div class="pa-kpis card">${[['TOKENS SEEN','kTok','live, this session'],['LAST REFRESH','kRef','newest of any chain'],['PROVIDERS FAILING','kFail','kept at last good figures'],['ELYSIUM BLOCK','kBlk','read from the RPC']].map(([l,id,s])=>`<div><span>${l}</span><b id="${id}">—</b><small>${s}</small></div>`).join('')}</div>
      <div class="pa-chs">${ACH.map(k=>`<div class="card pa-ch"><div class="pa-chh">${ci(k,24)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}">${CH[k].k}</span><span class="lv-pill" data-pst="${k}" style="margin-left:auto"><i></i>…</span></div>
        <div class="pa-chk"><div><span>${k==='sol'?'SLOT':'BLOCK'}</span><b data-pblk="${k}">—</b></div><div><span>${k==='sol'?'FEE':'GAS'}</span><b data-pgas="${k}">—</b></div></div>
