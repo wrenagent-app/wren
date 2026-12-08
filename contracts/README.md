@@ -23,6 +23,10 @@ CI runs the same command on a fresh checkout and fails if either file changes.
 
 ## Deploy
 
+Deployed on Robinhood Chain (chain 4663) at `0xC8377DA83a2A3D521048c4C59db78EeB7741c615` ([explorer](https://robinhoodchain.blockscout.com/address/0xC8377DA83a2A3D521048c4C59db78EeB7741c615)), first pool length 30 days. Its runtime code matches `deploy/WrenStaking.json`.
+
+Steps, for reference or a redeploy:
+
 1. Open `https://wrenagent.app/app.html#/stake/deploy` with the owner's wallet on Robinhood Chain. It deploys `deploy/WrenStaking.json` with the official $WREN address, the owner (your wallet unless you enter another) and the first pool length. It costs about 1.4 million gas.
 
    When Robinhood Chain has the standard CREATE2 deployment proxy (`0x4e59b44847b379578588920ca78fbf26c0b4956c`, [Arachnid/deterministic-deployment-proxy](https://github.com/Arachnid/deterministic-deployment-proxy); the app checks its code byte for byte), the deploy goes through it, with a fresh random salt. To the wallet it is then an ordinary contract call, which some wallet apps send when they refuse a contract-creation transaction. The owner is a constructor argument, so the proxy holds no role. The deployed code is the same as a direct deploy.

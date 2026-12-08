@@ -6,7 +6,7 @@ Stake $WREN on Robinhood Chain and share a reward pool funded in $WREN. There is
 
 ## Status
 
-Staking opens once the WrenStaking contract is deployed and its address is announced on the Stake page and on [@wrenagentapp](https://x.com/wrenagentapp). Until then the Stake page says that staking has not started. Wren never sends staking links by DM.
+The WrenStaking contract is deployed on Robinhood Chain at `0xC8377DA83a2A3D521048c4C59db78EeB7741c615` ([explorer](https://robinhoodchain.blockscout.com/address/0xC8377DA83a2A3D521048c4C59db78EeB7741c615)). The Stake page compares its live code with the source in this repo before it enables any button. Rewards are paid only while a pool funded by the Wren team is running; the Stake page shows whether one is. Wren never sends staking links by DM.
 
 ## How rewards work
 
