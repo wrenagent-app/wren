@@ -36,6 +36,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      # the deploy step looks the artifact up by name half a second after upload; give GitHub a moment to list it
+      - run: sleep 15
       - id: deployment
         uses: actions/deploy-pages@v5
         continue-on-error: true
