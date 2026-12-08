@@ -29,6 +29,7 @@ const REAL=(()=>{
   const EPS=[
     ['Public','GET','/health','Server status: version, AI and signing switches.'],
     ['Public','GET','/ipfs/:cid','Token logos stored on IPFS (raster images only).'],
+    ['Public','GET','/ipfs-meta/:cid','The logo link from token metadata stored on IPFS.'],
     ['Public','GET','/plans','Price, $WREN tiers, AI allowance, rate limits and API key limits on this server.'],
     ['Sign-in','GET','/auth/nonce','Nonce for Sign-In with Ethereum.'],
     ['Sign-in','POST','/auth/verify','Verify the signed message, get a session token.'],

@@ -32,14 +32,22 @@ const LIVE=(()=>{
   const XRO=new Set(['bnb','eth','arb','poly','avax','op']);   // read-only EVM chains added later
   const SRC={};            // source health: name -> {ok, at, ms, rows, err}
   const cache={},inflight={};let geckoCool=0;
+  // public chain RPCs rate-limit browsers: after an HTTP 429 a host gets a cooldown, shared by every call to it
+  const RPCCOOL={},wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const hostOf=u=>{try{return new URL(u).host}catch(e){return String(u)}};
+  const coolRpc=h=>{RPCCOOL[h]=Date.now()+8000+Math.random()*4000};
   async function j(url,opt,ttl=30000,src){
     const key=url+(opt&&opt.body||'');const c=cache[key];
     if(c&&Date.now()-c.t<ttl)return c.v;
+    // a chain RPC in a 429 cooldown: keep the last value instead of asking again
+    if(c&&src&&src.startsWith('rpc:')&&(RPCCOOL[hostOf(url)]||0)>Date.now())return c.v;
     if(inflight[key])return inflight[key];
     const t0=performance.now();
     return inflight[key]=(async()=>{
       // after a GeckoTerminal rate limit, later calls wait out the cooldown instead of failing together
       if(src==='gecko'){const w=geckoCool-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
+      const isRpc=!!src&&src.startsWith('rpc:'),host=isRpc?hostOf(url):'';
+      if(isRpc){const w=(RPCCOOL[host]||0)-Date.now();if(w>0)await wait(w)}
       const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),10000);
       try{const r=await fetch(url,{...(opt||{}),signal:ctl.signal,headers:{accept:'application/json',...((opt&&opt.headers)||{})}});
         if(!r.ok)throw new Error('HTTP '+r.status);const v=await r.json();cache[key]={t:Date.now(),v};
@@ -48,6 +56,10 @@ const LIVE=(()=>{
         // GeckoTerminal rate-limits (~30/min) and its 429 replies carry no CORS header: wait and retry once
         const n=(opt&&opt._retry)|0;
         if(src==='gecko'&&n<2&&e.name!=='AbortError'){const d=(n?6000:2500)+Math.random()*1500;geckoCool=Math.max(geckoCool,Date.now()+d);await new Promise(r=>setTimeout(r,d));delete inflight[key];try{return await j(url,{...(opt||{}),_retry:n+1},ttl,src)}catch(e2){e=e2}}
+        // chain RPCs: after a 429 wait out the cooldown (or keep the last value); after a dropped request retry once.
+        // Robinhood Chain's public RPC now and then sends its CORS header twice ("*,*"), which the browser rejects.
+        else if(isRpc&&!n&&(e.message==='HTTP 429'||e instanceof TypeError||/^HTTP 5/.test(e.message))){const lim=e.message==='HTTP 429';if(lim)coolRpc(host);
+          if(!(lim&&c)){await wait(lim?RPCCOOL[host]-Date.now():400+Math.random()*600);delete inflight[key];try{return await j(url,{...(opt||{}),_retry:1},ttl,src)}catch(e2){e=e2}}}
         if(src)SRC[src]={ok:false,at:Date.now(),err:e.name==='AbortError'?'timeout':e.message==='Failed to fetch'?'rate-limited or blocked':e.message};if(c)return c.v;throw e}
       finally{clearTimeout(to);delete inflight[key]}})();
   }
@@ -140,6 +152,7 @@ const LIVE=(()=>{
     const setT=(id,v)=>{const e=$('#'+id);if(e)e.innerHTML=v};
     const tickStatus=async()=>{
       if(CUR.split('/')[0]!=='chains'){clearInterval(chainTimer);return}
+      if(document.hidden)return;
       try{const s=await status(k);const prev=lastBlk[k];
         setT('lvBlock',s.block.toLocaleString('en-US'));setT('lvGas',s.gas==null?'n/a':(k==='sol'?Math.round(s.gas).toLocaleString('en-US'):s.gas<.01?s.gas.toPrecision(2):s.gas.toFixed(3))+` <small>${s.gasU}</small>`);
         if(prev&&s.block>prev.b){const bt=(Date.now()-prev.t)/1e3/(s.block-prev.b);setT('lvBt',bt.toFixed(2)+' <small>s</small>')}
@@ -247,12 +260,16 @@ const LIVE=(()=>{
   /* ---------- top bar block ticker (Elysium RPC + Montra indexer lag) ---------- */
   function ticker(){
     // only real values: the block comes from the Elysium RPC, the lag from the Montra indexer. No guesses in between.
-    let blk=null,fails=0;
-    const paint=()=>{const s=blk==null?'—':blk.toLocaleString('en-US');const b=$('#blockNo');if(b)b.textContent=blk==null?'RPC unreachable':'#'+s;$$('[data-block]').forEach(e=>e.textContent=s)};
-    const pull=async()=>{try{const b=await rpc('ely','eth_blockNumber',[],1500);blk=parseInt(b,16);fails=0;paint();
+    let blk=null,fails=0,tt=0;
+    const later=ms=>{clearTimeout(tt);tt=setTimeout(pull,ms)};
+    const paint=()=>{const s=blk==null?'—':blk.toLocaleString('en-US');const b=$('#blockNo');if(b)b.textContent=blk!=null?'#'+s:fails>2?'RPC unreachable':'—';$$('[data-block]').forEach(e=>e.textContent=s)};
+    const pull=async()=>{if(document.hidden)return later(30000);   // no polling from a background tab
+      try{const b=await rpc('ely','eth_blockNumber',[],1500);blk=parseInt(b,16);fails=0;paint();
         const h=await health().catch(()=>null);const l=$('#lag');if(l)l.textContent=h&&h.lag!=null?h.lag:'—'}
-      catch(e){fails++;if(fails>2){blk=null;paint();const l=$('#lag');if(l)l.textContent='—'}}};
-    paint();pull();setInterval(pull,5000);
+      catch(e){fails++;if(fails>2){blk=null;paint();const l=$('#lag');if(l)l.textContent='—'}}
+      // every 5 s; while the RPC fails or rate-limits, back off to 10, 20, 40 and at most 60 s
+      later(fails?Math.min(60000,5000*2**fails):5000)};
+    paint();pull();document.addEventListener('visibilitychange',()=>{if(!document.hidden)later(300)});
   }
 
   function after(base,arg){

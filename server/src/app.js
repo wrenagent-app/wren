@@ -81,7 +81,7 @@ export function createApp(cfg, deps = {}) {
     ai: { configured: !!cfg.anthropicApiKey, model: cfg.model, perDay: cfg.chatPerDay || null }, agentRuns: agentRunner.enabled(), tiers: tiers.enabled(), signingEnabled: cfg.enableSigning,
   }));
   // token logos: public, no session needed, its own (higher) rate limit since a list page loads dozens
-  api.use(mediaRoutes({ log, limiter: limiters.media, cache: deps.ipfsCache }));
+  api.use(mediaRoutes({ log, limiter: limiters.media, cache: deps.ipfsCache, metaCache: deps.ipfsMetaCache }));
   api.use(authMiddleware({ auth, cfg }));
   api.use(limiters.general);
   // the tier table is public, so the app can show it before sign-in
