@@ -79,6 +79,8 @@ const STAKE=(()=>{
     if(String(id).toLowerCase()!==CHAIN){
       try{await eth.request({method:'wallet_switchEthereumChain',params:[{chainId:CHAIN}]})}
       catch(e){if(e&&(e.code===4902||/unrecognized|not added|unknown chain/i.test(e.message||'')))await eth.request({method:'wallet_addEthereumChain',params:[{chainId:CHAIN,chainName:'Robinhood Chain',nativeCurrency:{name:'Ether',symbol:'ETH',decimals:18},rpcUrls:[RHRPC],blockExplorerUrls:[EXP]}]});else throw e}
+      // some wallets authorize a site per chain: ask again on Robinhood Chain (no prompt where it is already allowed)
+      try{const [a]=await eth.request({method:'eth_requestAccounts'});if(a)from=a}catch(e){if(e&&e.code===4001)throw e}
     }
     return {eth,from};
   }
@@ -90,6 +92,7 @@ const STAKE=(()=>{
     const m=e&&e.message||String(e);
     if(e&&(e.code===4001||/reject|denied|cancel/i.test(m)))return msg(`${I('alert')}<span>Cancelled in your wallet. Nothing was sent.</span>`,'bad');
     if(privyStale(e))return msg(`${I('alert')}<span>Privy did not sign (“${esc(m.replace(/\.$/,''))}”): its sign-in session for your wallet has expired. Sign in to Privy again with the same email, then press the button again.<span style="display:block;margin:10px 0"><button class="btn ghost sm" data-stk="reauth">${I('wallet')}Sign in to Privy again</button></span>If it keeps happening, turn off the browser's tracker or cookie blocking for this site, or open it in Chrome.</span>`,'bad');
+    if(e&&e.fromWallet)return msg(`${I('alert')}<span>Your wallet did not send the transaction (“${esc(m.replace(/\.$/,''))}”). Press the button again. If it keeps failing, open this page in another wallet app, or in Chrome and sign in with email.</span>`,'bad');
     msg(`${I('alert')}<span>${esc(m)}</span>`,'bad');
   }
   async function reauth(){
@@ -253,6 +256,11 @@ const STAKE=(()=>{
       <p class="stk-msg" id="stkMsg"></p>
       <p class="fine">Costs about 1.4 million gas in ETH on Robinhood Chain. After it is deployed: add the address to the app and to the server's <span class="mono">WREN_STAKING_ADDRESS</span>, check the code on the Stake page, then fund the first pool there.</p></div></div>`;
   }
+  // The standard CREATE2 deployment proxy (github.com/Arachnid/deterministic-deployment-proxy), checked byte for
+  // byte. Deploying through it makes the deploy an ordinary contract call, which some wallets send when they refuse a
+  // contract-creation transaction. The owner is a constructor argument, so the proxy never holds any role.
+  const PROXY='0x4e59b44847b379578588920ca78fbf26c0b4956c',PROXY_CODE='7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe03601600081602082378035828234f58015156039578182fd5b8082525050506014600cf3';
+  async function proxyOk(){try{return String(await rh('eth_getCode',[PROXY,'latest'],0)).slice(2).toLowerCase()===PROXY_CODE}catch(e){return false}}
   async function fillDeploy(){try{const A=await art();const e=$('#dpSrc');if(e)e.textContent=A.compiler.version.split('+')[0]+' · sha256 '+A.sourceSha256.slice(0,12)+'…'}catch(e){}}
   async function deploy(){
     try{const A=await art();const w=await wallet();const own=(($('#dpOwner')||{}).value||'').trim()||w.from;if(!isAddr(own))throw new Error('The owner must be an address.');
@@ -260,8 +268,17 @@ const STAKE=(()=>{
       if(BE.on()){const d=await BE.call('/wallet').catch(()=>null),aw=d&&d.addresses?[d.addresses.rh,d.addresses.base].filter(Boolean).map(x=>x.toLowerCase()):[];
         if(aw.includes(own.toLowerCase()))throw new Error(`The owner cannot be your Wren app wallet (${shortA(own)}). The Wren server holds that key, and the owner tools on the Stake page (fund a pool, pool length, unallocated rewards) are signed from your own wallet in the browser, which the app wallet cannot do. Leave Owner empty to use the wallet you are signed in with (${shortA(w.from)}), or enter another wallet you hold yourself. Nothing was sent.`)}
       const days=Number(($('#dpDays')||{}).value);if(!(days>=1&&days<=365))throw new Error('Pool length is 1 to 365 days.');
-      const r=await send(w,{data:A.bytecode+pad(TOKEN)+pad(own)+pad(BigInt(Math.round(days*86400)))},'Deploy WrenStaking');
-      const at=r.contractAddress;
+      const init=A.bytecode+pad(TOKEN)+pad(own)+pad(BigInt(Math.round(days*86400)));let at;
+      if(await proxyOk()){
+        // a fresh salt per deploy; the proxy answers a simulated call with the address it will create
+        const salt=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join(''),data='0x'+salt+init.slice(2);
+        const ret=await rh('eth_call',[{from:w.from,to:PROXY,data},'latest'],0).catch(e=>{throw new Error('Deploy WrenStaking would fail on Robinhood Chain ('+String(e&&e.message||e).replace(/\.$/,'')+'). Nothing was sent.')});
+        if(!isAddr(ret))throw new Error('Could not work out the new contract address before sending. Nothing was sent.');
+        await send(w,{to:PROXY,data},'Deploy WrenStaking');
+        const code=await rh('eth_getCode',[ret,'latest'],0);
+        if(!code||code==='0x')throw new Error('The deploy transaction was included, but there is no contract at '+ret+'. Check your wallet history on the explorer before trying again.');
+        at=ret;
+      }else at=(await send(w,{data:init},'Deploy WrenStaking')).contractAddress;
       msg(`${I('check')}<span>Deployed at <b class="mono">${at}</b>. <a href="${EXP}/address/${at}" target="_blank" rel="noopener">Explorer</a> · <a href="#/stake" data-stkpreview="${at}">Open it on the Stake page</a> (only in this browser until it is announced).</span>`,'ok');
     }catch(e){fail(e)}
   }
