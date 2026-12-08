@@ -31,7 +31,8 @@ let mounted = null;
 const whenReady = () => (S.ready ? Promise.resolve() : new Promise((r) => waiters.push(r)));
 
 window.WrenPrivy = {
-  init({ appId, logo }) {
+  // rpc.rh: the Wren server's Robinhood Chain relay; Privy uses it in place of the public RPC, which some browsers cannot reach
+  init({ appId, logo, rpc }) {
     if (mounted) return whenReady();
     const el = document.createElement('div');
     el.id = 'wren-privy-root';
@@ -46,6 +47,7 @@ window.WrenPrivy = {
           defaultChain: base,
           // Robinhood Chain: $WREN staking is signed by the user's own wallet there
           supportedChains: [base, robinhood],
+          ...(rpc && rpc.rh ? { rpcConfig: { rpcUrls: { [robinhood.id]: rpc.rh } } } : {}),
         }}
       >
         <Bridge />

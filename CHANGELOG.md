@@ -11,6 +11,7 @@ All notable changes to this project are listed here.
 - `contracts/deploy/WrenStaking.json` (bytecode, ABI, compiler settings) and `WrenStaking.input.json` (standard JSON input for explorer verification). CI recompiles and fails if they differ from the source.
 - Server: with `WREN_STAKING_ADDRESS` set, $WREN staked from the sign-in wallet or the app wallet counts toward holder tiers. `/token` reports the staking contract.
 - Docs: $WREN staking page (`docs.html#/app/stake`).
+- Server: `POST /api/rpc/rh`, a Robinhood Chain JSON-RPC relay for browsers that cannot reach the public RPC (a blocker, or a CORS header the browser rejects). It relays a fixed list of read methods plus `eth_sendRawTransaction` for transactions the user's wallet already signed, needs no session, and has its own rate limit (`WREN_RL_RPC_PER_MIN`, default 240 per IP). The Stake page switches to it when the public RPC fails, and the Privy wallet sends its Robinhood Chain requests through it.
 
 ### Changed
 - The Privy wallet knows Robinhood Chain (chain 4663) as well as Base, so Privy users can stake.

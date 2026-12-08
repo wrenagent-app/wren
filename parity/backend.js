@@ -16,7 +16,7 @@ const BE=(()=>{
   // with a server, only a server session counts as signed in; a Privy wallet alone counts only when there is no server
   const linked=()=>on()||(!base()&&!!(ls.get('pv')&&ls.get('addr')));
   let PV=null;
-  async function privy(){if(!PV){await import(new URL('vendor/privy/privy.js',location.href).href);PV=window.WrenPrivy;await Promise.race([PV.init({appId:PRIVY_APP_ID,logo:new URL('brand/wren-logo-512.png',location.href).href}),new Promise((_,no)=>setTimeout(()=>no(new Error('Privy did not start. Check the app id and that this site is in the allowed origins.')),20000))])}return PV}
+  async function privy(){if(!PV){await import(new URL('vendor/privy/privy.js',location.href).href);PV=window.WrenPrivy;await Promise.race([PV.init({appId:PRIVY_APP_ID,logo:new URL('brand/wren-logo-512.png',location.href).href,rpc:{rh:base()?base()+'/rpc/rh':null}}),new Promise((_,no)=>setTimeout(()=>no(new Error('Privy did not start. Check the app id and that this site is in the allowed origins.')),20000))])}return PV}
   async function call(path,opts={}){
     const b=base();if(!b)throw Object.assign(new Error(`No ${N} server set: add its URL in Settings.`),{error:'no_api'});
     const r=await fetch(b+path,{...opts,headers:{'Content-Type':'application/json',...(tok()?{Authorization:'Bearer '+tok()}:{}),...(opts.headers||{})}});
@@ -230,7 +230,7 @@ const BE=(()=>{
   async function wallet(){if(ls.get('pv')&&pvOn())return (await privy()).provider();if(window.ethereum)return window.ethereum;
     if(pvOn()){await privyLogin();if(ls.get('pv'))return (await privy()).provider()}
     throw new Error('No wallet found. Sign in, or open this page in a wallet app such as MetaMask.')}
-  return {after,call,on,signIn,signOut,wallet};
+  return {after,base,call,on,signIn,signOut,wallet};
 })();
 {const _la2=LIVE.after;LIVE.after=(b,a)=>{_la2(b,a);BE.after(b,a)}}
 /* BACKEND:END */

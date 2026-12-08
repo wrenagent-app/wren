@@ -95,6 +95,7 @@ export function loadConfig(env = process.env) {
       walletPerMin: num(env.WREN_RL_WALLET_PER_MIN, 30),
       generalPerMin: num(env.WREN_RL_GENERAL_PER_MIN, 300),
       mediaPerMin: num(env.WREN_RL_MEDIA_PER_MIN, 600),
+      rpcPerMin: num(env.WREN_RL_RPC_PER_MIN, 240),
     },
     maxApiKeys: 8,
     // the highest daily request limit a user can set on one API key (a key without a limit is only rate limited)
