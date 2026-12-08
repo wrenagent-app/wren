@@ -30,7 +30,7 @@ All notable changes to this project are listed here.
 - Developers → API shows the live server status and every endpoint; Developers → MCP tools lists the 15 MCP tools.
 - **Install app** button in Settings (Android and desktop), with Add to Home Screen steps on iPhone.
 - Server: `GET /api/ipfs/:cid` serves token logos stored on IPFS (raster images only, cached in memory, `WREN_RL_MEDIA_PER_MIN`). The app loads IPFS logos through it first, then public gateways, then falls back to a letter avatar.
-- Wallet page: Send and Swap forms for the app wallet, shown only when the server has signing on. The server quotes first, the app shows the confirmation text, the wallet you signed in with signs that text (free, no transaction), and only then does the server sign and broadcast. Swap covers Base and Solana; Robinhood Chain is send only.
+- Wallet page: Send and Swap forms for the app wallet, usable when the server has signing on. The server quotes first, the app shows the confirmation text, the wallet you signed in with signs that text (free, no transaction), and only then does the server sign and broadcast. Swap covers Base and Solana; Robinhood Chain is send only.
 - Wallet page: recent activity from `/wallet/history`, including refused and failed attempts.
 
 ### Changed
