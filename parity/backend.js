@@ -13,7 +13,8 @@ const BE=(()=>{
      listed under "Allowed origins" in the Privy dashboard. */
   const PRIVY_APP_ID='cmxa0p58k01wk0gjmw72uc4c9';
   const pvOn=()=>!!PRIVY_APP_ID&&/^https?:$/.test(location.protocol);
-  const linked=()=>on()||!!(ls.get('pv')&&ls.get('addr'));
+  // with a server, only a server session counts as signed in; a Privy wallet alone counts only when there is no server
+  const linked=()=>on()||(!base()&&!!(ls.get('pv')&&ls.get('addr')));
   let PV=null;
   async function privy(){if(!PV){await import(new URL('vendor/privy/privy.js',location.href).href);PV=window.WrenPrivy;await Promise.race([PV.init({appId:PRIVY_APP_ID,logo:new URL('brand/wren-logo-512.png',location.href).href}),new Promise((_,no)=>setTimeout(()=>no(new Error('Privy did not start. Check the app id and that this site is in the allowed origins.')),20000))])}return PV}
   async function call(path,opts={}){
@@ -32,8 +33,8 @@ const BE=(()=>{
     try{const [addr]=await eth.request({method:'eth_requestAccounts'});await siwe(eth,addr)}catch(e){toast('Sign-in failed: '+(e.message||e))}
   }
   async function privyLogin(){
-    try{toast('Opening sign-in…');const p=await privy();const u=await p.login();ls.set('pv','1');ls.set('addr',u.address);
-      if(base())await siwe(await p.provider(),u.address);else{paintBtn();toast('Connected '+short(u.address));rerender()}
+    try{toast('Opening sign-in…');const p=await privy();const u=await p.login();ls.set('pv','1');
+      if(base())await siwe(await p.provider(),u.address);else{ls.set('addr',u.address);paintBtn();toast('Connected '+short(u.address));rerender()}
     }catch(e){toast('Sign-in failed: '+(e.message||e))}
   }
   // Sign-In with Ethereum against the server, with any EIP-1193 provider (browser wallet or Privy wallet)

@@ -226,7 +226,7 @@ const REAL=(()=>{
     return `<div class="chat">${state.msgs.length?msgs:intro}</div>
     <div class="composer-wrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="Message ${N}, or paste a contract address…"></textarea>
      <div class="comp-row">${signed()?`<button class="tg ${state.toggles.memory?'on':''}" data-tg="memory" title="Let the AI use your saved memories">${I('brain')}Memory</button>`:''}<span style="flex:1"></span><button class="send" id="sendBtn">${I('up')}</button></div>
-     <div class="comp-foot"><span>${ai?'AI on: answers use live market tools.':'Built-in commands: type <b>help</b> to see them.'}</span><span class="hide-m">${I('shield','width:12px;height:12px;vertical-align:-2px')} Read-only: nothing here signs</span></div></div>
+     <div class="comp-foot"><span>${ai?(signed()?'AI on: answers use live market tools.':'AI on: <a href="#" data-signin style="color:inherit;text-decoration:underline">sign in</a> to ask in plain language.'):'Built-in commands: type <b>help</b> to see them.'}</span><span class="hide-m">${I('shield','width:12px;height:12px;vertical-align:-2px')} Read-only: nothing here signs</span></div></div>
      <div class="comp-hint">Enter to send · Shift+Enter for a new line</div></div>`;
   };
   pageTerminal=function(){
