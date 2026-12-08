@@ -11,7 +11,7 @@ Live market data for one token.
 
 | Input | Type | Notes |
 |---|---|---|
-| `chain` | `ely` \| `base` \| `rh` \| `sol` \| `hyp` | |
+| `chain` | chain id | One of the [11 chain ids](#/tools) |
 | `address` | string | `0x…` contract, or a Solana mint |
 
 The result has one entry per source under `sources`: `geckoterminal` (price, FDV, market cap, reserves, volume, top 3 pools), `dexscreener` (top 3 pairs), and `montra` on Elysium.
