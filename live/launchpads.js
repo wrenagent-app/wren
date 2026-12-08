@@ -11,19 +11,26 @@
   const IMGAPI=(()=>{try{const v=localStorage.getItem('wren.api');return (v==null?(/(^|\.)wrenagent\.app$/.test(location.hostname)?'https://api.wrenagent.app/api':''):v).replace(/\/+$/,'')}catch(e){return ''}})();
   const IMGGW=IMGAPI?[IMGAPI+'/ipfs/',...IPFSGW]:IPFSGW;
   const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?IMGGW[0]+c:u};
-  // ipfs metadata: try each public gateway in turn (ipfs.io often times out or drops CORS)
-  async function ipfsJson(u){const c=cidOf(u);if(!c)return j(u,null,864e5);let last;for(const g of IPFSGW){try{return await j(g+c,null,864e5)}catch(e){last=e}}throw last}
+  // ipfs metadata: through the Wren API first (it reads the gateways server-side and returns only the image link),
+  // then each public gateway in turn (ipfs.io often times out or drops CORS)
+  async function ipfsJson(u){const c=cidOf(u);if(!c)return j(u,null,864e5);
+    if(IMGAPI){try{return await j(IMGAPI+'/ipfs-meta/'+c,null,864e5)}catch(e){}}
+    let last;for(const g of IPFSGW){try{return await j(g+c,null,864e5)}catch(e){last=e}}throw last}
   // <img> fallback: move to the next gateway when one fails
   window.__ipfsNext=img=>{const c=cidOf(img.src),i=IMGGW.findIndex(g=>img.src.startsWith(g));if(c&&i>=0&&i<IMGGW.length-1){img.src=IMGGW[i+1]+c;return}
     const p=img.parentNode;img.remove();if(p&&img.dataset.l){p.textContent=img.dataset.l;p.style.background=img.dataset.c||''}};
   const pad=a=>'0x'+'0'.repeat(24)+a.toLowerCase().replace(/^0x/,'');
   const BASE_LOGS='https://base-rpc.publicnode.com';
   // plain JSON-RPC with timeout (batch aware)
-  async function raw(url,body,src,ms=15000){
+  async function raw(url,body,src,ms=15000,again=0){
+    const host=hostOf(url),w=(RPCCOOL[host]||0)-Date.now();if(w>0)await wait(w);   // a 429 cooldown on this RPC
     const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),ms);const t0=performance.now();
     try{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);const v=await r.json();
       if(src)SRC[src]={ok:true,at:Date.now(),ms:Math.round(performance.now()-t0)};return v}
-    catch(e){if(src)SRC[src]={ok:false,at:Date.now(),err:e.name==='AbortError'?'timeout':e.message};throw e}finally{clearTimeout(to)}
+    catch(e){
+      // one retry: after a 429 once the cooldown is over, after a dropped request (network or CORS error) at once
+      const lim=e.message==='HTTP 429';if(!again&&(lim||e instanceof TypeError||/^HTTP 5/.test(e.message))){clearTimeout(to);if(lim)coolRpc(host);await wait(lim?0:400+Math.random()*600);return raw(url,body,src,ms,1)}
+      if(src)SRC[src]={ok:false,at:Date.now(),err:e.name==='AbortError'?'timeout':e.message};throw e}finally{clearTimeout(to)}
   }
   async function call1(url,method,params,src){const r=await raw(url,{jsonrpc:'2.0',id:1,method,params},src);if(r.error)throw new Error(r.error.message);return r.result}
   // many eth_calls in batches of 20 -> results in order (null on failure)

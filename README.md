@@ -445,7 +445,7 @@ All routes are under `/api`. The complete reference, with request and response b
 | Area | Endpoints |
 |---|---|
 | Health and plans | `GET /health` · `GET /token` · `GET /plans` |
-| Media | `GET /ipfs/:cid[/file]` (token logos stored on IPFS, no sign-in) |
+| Media | `GET /ipfs/:cid[/file]` (token logos stored on IPFS), `GET /ipfs-meta/:cid` (the logo link from token metadata), no sign-in |
 | Auth | `GET /auth/nonce` · `POST /auth/verify` · `POST /auth/logout` · `GET /me` · `GET /usage` |
 | Memory | `GET /memory` · `POST /memory` · `GET` / `PATCH` / `DELETE /memory/:id` |
 | Vault | `GET` / `POST /vault` · `GET` / `PUT` / `DELETE /vault/:id` · `GET /vault/:id/versions` · `GET /vault/:id/versions/:v` · `POST /vault/:id/restore` |

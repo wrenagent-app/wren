@@ -36,6 +36,8 @@ All notable changes to this project are listed here.
 - A broadcast error counts as `failed` (outside the daily limit) only for known node rejections; any other error counts as `unknown`.
 
 ### Fixed
+- Chain RPCs: a request that fails on the network (Robinhood Chain's public RPC sometimes sends its CORS header twice, which the browser rejects) or with a 5xx is retried once. After an HTTP 429 the RPC host gets a cooldown of about 10 seconds that every call shares, and the last value is kept in the meantime. The Elysium block ticker skips background tabs and backs off to 10, 20, 40 and at most 60 seconds while the RPC fails, and shows "—" instead of "RPC unreachable" before its first answer.
+- Solana token logos: the app reads pump.fun metadata through the new `GET /api/ipfs-meta/:cid` (the server reads the IPFS gateways and returns only the image link) before trying public gateways from the browser, which mostly failed on CORS.
 - Sign-in text matched the old wallet-only flow ("No email, no password"). The app, README, SECURITY.md and the server README now say you sign in with email or a wallet through Privy, and that the Wren server only receives the wallet address and its signature.
 - Token Radar on Solana no longer opens empty while the pump.fun stream connects: it fills with the newest Solana pools from GeckoTerminal until the stream has enough launches, and the pump.fun stream now starts when the Radar opens.
 - Token Radar's Graduating filter explains an empty result (no launch between 70% and 99% of its curve) instead of suggesting looser filters.
