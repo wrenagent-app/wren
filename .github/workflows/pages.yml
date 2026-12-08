@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - name: Collect the static site
@@ -36,5 +36,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      # the deploy step looks the artifact up by name half a second after upload; give GitHub a moment to list it
+      - run: sleep 15
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # GitHub sometimes cannot yet list the artifact uploaded a moment ago ("Fetching artifact metadata failed").
+      # Wait and try once more in the same run: re-running the job would upload a second artifact and fail on that.
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
