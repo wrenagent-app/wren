@@ -6,15 +6,20 @@
   const LPURL={ely:'https://montramarkets.xyz',base:'https://bankr.bot/discover',rh:'https://ponsfamily.com',sol:'https://pump.fun'};
   const LPSRC={ely:'api.montramarkets.xyz/api/tokens',base:'api.bankr.bot/discover and Clanker factory events on Base',rh:'Pons factory events and bonding curves on the Robinhood Chain RPC',sol:'pumpportal.fun WebSocket: pump.fun creations and trades'};
   const IPFSGW=['https://ipfs.io/ipfs/','https://dweb.link/ipfs/','https://gateway.pinata.cloud/ipfs/'];
-  const cidOf=u=>{u=String(u||'');if(u.startsWith('ipfs://'))return u.slice(7);const m=u.match(/\/ipfs\/([^?#]+)/);return m?m[1]:null};
+  // an IPFS link is only sent to a gateway when it holds a CID; some launchpads write other ids after /ipfs/, which every gateway refuses.
+  // apiCid: the narrower rule the Wren API accepts (CIDv0 Qm…, base32 CIDv1 b…, up to two path parts); other CIDs go to the gateways directly.
+  const CIDRE=/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,100}|B[A-Z2-7]{50,100}|z[1-9A-HJ-NP-Za-km-z]{40,100}|k[0-9a-z]{40,100}|f[0-9a-f]{50,140})(\/[A-Za-z0-9._-]{1,80}){0,4}$/;
+  const apiCid=c=>/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,100})(\/[A-Za-z0-9._-]{1,80}){0,2}$/.test(c);
+  const cidOf=u=>{u=String(u||'');const c=u.startsWith('ipfs://')?u.slice(7):(u.match(/\/ipfs\/([^?#]+)/)||[])[1];return c&&CIDRE.test(c)?c:null};
   // logos go through the Wren API first (it caches them; public gateways rate-limit browsers), then the public gateways
   const IMGAPI=(()=>{try{const v=localStorage.getItem('wren.api');return (v==null?(/(^|\.)wrenagent\.app$/.test(location.hostname)?'https://api.wrenagent.app/api':''):v).replace(/\/+$/,'')}catch(e){return ''}})();
   const IMGGW=IMGAPI?[IMGAPI+'/ipfs/',...IPFSGW]:IPFSGW;
-  const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?IMGGW[0]+c:u};
+  const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?(apiCid(c)?IMGGW[0]:IPFSGW[0])+c:u};
   // ipfs metadata: through the Wren API first (it reads the gateways server-side and returns only the image link),
   // then each public gateway in turn (ipfs.io often times out or drops CORS)
-  async function ipfsJson(u){const c=cidOf(u);if(!c)return j(u,null,864e5);
-    if(IMGAPI){try{return await j(IMGAPI+'/ipfs-meta/'+c,null,864e5)}catch(e){}}
+  async function ipfsJson(u){const c=cidOf(u);if(!c){if(/^ipfs:|\/ipfs\//.test(String(u)))throw new Error('not an IPFS CID');return j(u,null,864e5)}
+    // the Wren API already tried the gateways; it only falls through to them here when the API itself could not be reached
+    if(IMGAPI&&apiCid(c)){try{return await j(IMGAPI+'/ipfs-meta/'+encodeURIComponent(c),null,864e5)}catch(e){if(/^HTTP 4/.test(e.message)&&e.message!=='HTTP 429')throw e}}
     let last;for(const g of IPFSGW){try{return await j(g+c,null,864e5)}catch(e){last=e}}throw last}
   // <img> fallback: move to the next gateway when one fails
   window.__ipfsNext=img=>{const c=cidOf(img.src),i=IMGGW.findIndex(g=>img.src.startsWith(g));if(c&&i>=0&&i<IMGGW.length-1){img.src=IMGGW[i+1]+c;return}

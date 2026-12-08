@@ -31,7 +31,9 @@ sub1("<td class=\"num\">${t[9]||'n/a'}</td><td class=\"num\">n/a</td></tr>", "<t
 # "What you get" panel, reference wording
 old_wyg = re.search(r"\[\['bot','Terminal','One place to ask.*?\]\]\n", s)
 if old_wyg:
-    s = s.replace(old_wyg.group(0), "[['msg','Terminal','Ask, research and trade in plain language.'],['wallet','App wallet',`${N} holds the key for you on Base, Robinhood Chain and Solana.`],['bot','Agents','Named agents with a goal and a notes log. With a schedule, the server runs them while its AI is on.'],['plug','Your AI tools',`Use ${N} from Claude or Cursor through the MCP.`]]\n", 1)
+    s = s.replace(old_wyg.group(0), "[['msg','Terminal','Ask and research tokens in plain language.'],['wallet','App wallet',`${N} holds the key for you on Base, Robinhood Chain and Solana.`],['bot','Agents','Named agents with a goal and a notes log. With a schedule, the server runs them while its AI is on.'],['plug','Your AI tools',`Use ${N} from Claude or Cursor through the MCP.`]]\n", 1)
+# trading from the app wallet is not live yet, so the Terminal card does not promise it
+s = s.replace("['msg','Terminal','Ask, research and trade in plain language.'],", "['msg','Terminal','Ask and research tokens in plain language.'],")
 sub1('<div class="wyg-foot"><span>${I(\'shield\')}Session-gated money paths</span><span>${I(\'zap\')}On-chain deposit confirm</span><span>${I(\'key\')}Wallet sign-in · free to start</span></div>',
      '<div class="wyg-foot"><span>${I(\'key\')}Sign to prove ownership, no gas</span><span>${I(\'lock\')}Email or wallet, no password</span><span>${I(\'zap\')}Free to start</span></div>')
 sub1("<div class=\"w\">MetaMask · WalletConnect · Coinbase · sign to prove ownership (no gas)</div>",

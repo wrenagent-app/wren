@@ -762,7 +762,7 @@ $('#sheetBg').onclick=closeSheet;
 
 /* ---------- shared blocks ---------- */
 const WYG=`<div class="wyg"><div class="eyebrow">What you get</div><div class="wyg-grid">
- ${[['msg','Terminal','Ask, research and trade in plain language.'],['wallet','App wallet',`${N} holds the key for you on Base, Robinhood Chain and Solana.`],['bot','Agents','Named agents with a goal and a notes log. With a schedule, the server runs them while its AI is on.'],['plug','Your AI tools',`Use ${N} from Claude or Cursor through the MCP.`]]
+ ${[['msg','Terminal','Ask and research tokens in plain language.'],['wallet','App wallet',`${N} holds the key for you on Base, Robinhood Chain and Solana.`],['bot','Agents','Named agents with a goal and a notes log. With a schedule, the server runs them while its AI is on.'],['plug','Your AI tools',`Use ${N} from Claude or Cursor through the MCP.`]]
    .map(([ic,b,s])=>`<div class="wyg-item"><span class="ib">${I(ic)}</span><div><b>${b}</b><span>${s}</span></div></div>`).join('')}</div>
  <div class="wyg-foot"><span>${I('key')}Sign to prove ownership, no gas</span><span>${I('lock')}Email or wallet, no password</span><span>${I('zap')}Free to start</span></div></div>`;
 const gate=(ic,title,desc)=>`<div class="gate"><div class="gate-top"><span class="gate-ic">${I(ic)}</span><div><div class="eyebrow">${N.toUpperCase()} · AI TERMINAL</div><h2>${title}</h2><p class="d">${desc}</p>
@@ -1065,16 +1065,20 @@ const LIVE=(()=>{
     ely:{id:'99901',idNote:'',native:'HYPE',exp:'https://elysium.kinetiq.xyz/explorer',expL:'elysium.kinetiq.xyz/explorer',docs:'https://elysium.kinetiq.xyz/docs/what-is-elysium',
       desc:`Kinetiq's Hyperliquid L2 (chain 99901, HYPE gas). Read-only in the app: market data and Terminal read tools. The app holds no Elysium wallet and never signs here. Market data comes from the Elysium RPC and a merged catalog of Boxa, Montra and GeckoTerminal.`,
       cust:['Read-only','The app holds no Elysium wallet'],
-      caps:[['App wallet',0,'None: the app holds no Elysium wallet'],['Trading in the app',0,'Read-only. Trade on Montra.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
+      caps:[['App wallet',0,'None: the app holds no Elysium wallet'],['Trading in the app',0,'Read-only. Trade on Montra.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Live pools, prices and token pages, and the Terminal read tools'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     base:{id:'8453',idNote:'',native:'ETH',exp:'https://basescan.org',expL:'basescan.org',
       desc:'Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Live pools, prices and token pages, and the Terminal read tools'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     rh:{id:'4663',idNote:'',native:'ETH',exp:'https://robinhoodchain.blockscout.com',expL:'robinhoodchain.blockscout.com',
       desc:'Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Live pools, prices and token pages, and the Terminal read tools'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
     sol:{id:'n/a',idNote:'Not an EVM chain',native:'SOL',exp:'https://solscan.io',expL:'solscan.io',
       desc:'Custodial in the app: the server holds an encrypted key for you. Sending and trading from the app wallet are coming; signing is off on the hosted server today.',cust:['Custodial','Who holds the keys in the app'],
-      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
+      caps:[['App wallet',1,'Custodial: the server holds an encrypted key'],['Trading in the app',0,'Coming soon: signing is off on the hosted server'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Live pools, prices and token pages, and the Terminal read tools'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
+    hyp:{id:'999',idNote:'HyperEVM',native:'HYPE',exp:'https://hyperevmscan.io',expL:'hyperevmscan.io',
+      desc:'Read-only in the app: live markets, token pages and the honeypot screen on HyperEVM (chain 999, HYPE gas). The app holds no wallet here and never signs. Market data comes from the HyperEVM RPC and GeckoTerminal; the honeypot screen simulates a holder selling into the pool on the chain RPC.',
+      cust:['Read-only','The app holds no wallet here'],
+      caps:[['App wallet',0,'None: the app holds no wallet on this chain'],['Trading in the app',0,'Read-only. Each token links to its market.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Live pools, prices and token pages, and the Terminal read tools'],['Honeypot screen',1,'A sell into the pool simulated on the HyperEVM RPC, with the sell tax it measures'],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]},
   };
   // six more EVM chains, read-only: market data, token pages and the GoPlus honeypot screen. No wallet, nothing signs.
   [['bnb','56','BNB','https://bscscan.com','bscscan.com','BNB Chain'],['eth','1','ETH','https://etherscan.io','etherscan.io','Ethereum'],['arb','42161','ETH','https://arbiscan.io','arbiscan.io','Arbitrum One'],
@@ -1082,7 +1086,7 @@ const LIVE=(()=>{
    .forEach(([k,id,nat,exp,expL,full])=>{META[k]={id,idNote:full,native:nat,exp,expL,
     desc:`Read-only in the app: live markets, token pages and the honeypot screen on ${full} (chain ${id}, ${nat} gas). The app holds no wallet here and never signs. Market data comes from the chain RPC, GeckoTerminal and DexScreener; the honeypot screen from GoPlus${k==='bnb'||k==='eth'?' and honeypot.is':''}.`,
     cust:['Read-only','The app holds no wallet here'],
-    caps:[['App wallet',0,'None: the app holds no wallet on this chain'],['Trading in the app',0,'Read-only. Each token links to its market.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Yes'],['Honeypot screen',1,'GoPlus token security'+(k==='bnb'||k==='eth'?', plus a honeypot.is sell simulation':'')],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]}});
+    caps:[['App wallet',0,'None: the app holds no wallet on this chain'],['Trading in the app',0,'Read-only. Each token links to its market.'],['Launch in the app',0,'Not available in Wren.'],['Market data and read tools',1,'Live pools, prices and token pages, and the Terminal read tools'],['Honeypot screen',1,'GoPlus token security'+(k==='bnb'||k==='eth'?', plus a honeypot.is sell simulation':'')],['MCP tools',1,'Read-only: market data and honeypot checks. It holds no wallet.']]}});
   const XRO=new Set(['bnb','eth','arb','poly','avax','op']);   // read-only EVM chains added later
   const SRC={};            // source health: name -> {ok, at, ms, rows, err}
   const cache={},inflight={};let geckoCool=0;
@@ -1173,15 +1177,20 @@ const LIVE=(()=>{
   const LPURL={ely:'https://montramarkets.xyz',base:'https://bankr.bot/discover',rh:'https://ponsfamily.com',sol:'https://pump.fun'};
   const LPSRC={ely:'api.montramarkets.xyz/api/tokens',base:'api.bankr.bot/discover and Clanker factory events on Base',rh:'Pons factory events and bonding curves on the Robinhood Chain RPC',sol:'pumpportal.fun WebSocket: pump.fun creations and trades'};
   const IPFSGW=['https://ipfs.io/ipfs/','https://dweb.link/ipfs/','https://gateway.pinata.cloud/ipfs/'];
-  const cidOf=u=>{u=String(u||'');if(u.startsWith('ipfs://'))return u.slice(7);const m=u.match(/\/ipfs\/([^?#]+)/);return m?m[1]:null};
+  // an IPFS link is only sent to a gateway when it holds a CID; some launchpads write other ids after /ipfs/, which every gateway refuses.
+  // apiCid: the narrower rule the Wren API accepts (CIDv0 Qm…, base32 CIDv1 b…, up to two path parts); other CIDs go to the gateways directly.
+  const CIDRE=/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,100}|B[A-Z2-7]{50,100}|z[1-9A-HJ-NP-Za-km-z]{40,100}|k[0-9a-z]{40,100}|f[0-9a-f]{50,140})(\/[A-Za-z0-9._-]{1,80}){0,4}$/;
+  const apiCid=c=>/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,100})(\/[A-Za-z0-9._-]{1,80}){0,2}$/.test(c);
+  const cidOf=u=>{u=String(u||'');const c=u.startsWith('ipfs://')?u.slice(7):(u.match(/\/ipfs\/([^?#]+)/)||[])[1];return c&&CIDRE.test(c)?c:null};
   // logos go through the Wren API first (it caches them; public gateways rate-limit browsers), then the public gateways
   const IMGAPI=(()=>{try{const v=localStorage.getItem('wren.api');return (v==null?(/(^|\.)wrenagent\.app$/.test(location.hostname)?'https://api.wrenagent.app/api':''):v).replace(/\/+$/,'')}catch(e){return ''}})();
   const IMGGW=IMGAPI?[IMGAPI+'/ipfs/',...IPFSGW]:IPFSGW;
-  const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?IMGGW[0]+c:u};
+  const ipfs=u=>{if(!u)return '';const c=cidOf(u);return c?(apiCid(c)?IMGGW[0]:IPFSGW[0])+c:u};
   // ipfs metadata: through the Wren API first (it reads the gateways server-side and returns only the image link),
   // then each public gateway in turn (ipfs.io often times out or drops CORS)
-  async function ipfsJson(u){const c=cidOf(u);if(!c)return j(u,null,864e5);
-    if(IMGAPI){try{return await j(IMGAPI+'/ipfs-meta/'+c,null,864e5)}catch(e){}}
+  async function ipfsJson(u){const c=cidOf(u);if(!c){if(/^ipfs:|\/ipfs\//.test(String(u)))throw new Error('not an IPFS CID');return j(u,null,864e5)}
+    // the Wren API already tried the gateways; it only falls through to them here when the API itself could not be reached
+    if(IMGAPI&&apiCid(c)){try{return await j(IMGAPI+'/ipfs-meta/'+encodeURIComponent(c),null,864e5)}catch(e){if(/^HTTP 4/.test(e.message)&&e.message!=='HTTP 429')throw e}}
     let last;for(const g of IPFSGW){try{return await j(g+c,null,864e5)}catch(e){last=e}}throw last}
   // <img> fallback: move to the next gateway when one fails
   window.__ipfsNext=img=>{const c=cidOf(img.src),i=IMGGW.findIndex(g=>img.src.startsWith(g));if(c&&i>=0&&i<IMGGW.length-1){img.src=IMGGW[i+1]+c;return}
@@ -1596,9 +1605,10 @@ const LIVE=(()=>{
     const st=TK={ch,addr,tf,trades:[],seen:new Set(),candles:[],info:{},src:null,timers:[],alive:true,zoom:9,hover:null,side:'buy'};
     const here=()=>TK===st&&st.alive&&CUR.startsWith('token/');
     want(ch,addr,true);
-    try{st.src=await resolveSrc(st)}catch(e){if(here()){st.src={kind:'none',name:'',url:'#'};st.info={sym:'',name:short(addr)};setTimeout(()=>{if(here())paintHead(st)},4000);$('#tkMsg').innerHTML=`<div class="panel empty"><span class="ib">${I('alert')}</span><b>No live market for this token yet</b><p>${esc(e.message)}</p></div>`;$('#tkRows').innerHTML='<tr><td colspan="7" class="muted">No trades found.</td></tr>';$('#tkLbl').textContent='NO MARKET'}return}
+    try{st.src=await resolveSrc(st)}catch(e){if(here()){st.src={kind:'none',name:'',url:'#'};st.info={sym:'',name:short(addr)};setTimeout(()=>{if(here())paintHead(st)},4000);$('#tkMsg').innerHTML=`<div class="panel empty"><span class="ib">${I('alert')}</span><b>${e.retry?'Market data did not load':'No live market for this token yet'}</b><p>${esc(e.message)}</p></div>`;$('#tkRows').innerHTML=`<tr><td colspan="7" class="muted">${e.retry?'Waiting for GeckoTerminal.':'No trades found.'}</td></tr>`;$('#tkLbl').textContent=e.retry?'RETRYING':'NO MARKET';if(e.retry)st.timers.push(setTimeout(()=>{if(!here())return;$('#tkMsg').innerHTML='<div class="lv-skel" style="width:100%"></div>';$('#tkLbl').textContent='CONNECTING…';fillToken()},20000))}return}
     if(!here())return;
     want(ch,addr,true);
+    if(st.src.row){st.info=Object.assign({quote:NATIVE[ch]},st.src.row);paintHead(st);paintSide(st)}
     await refreshInfo(st).catch(()=>{if(st.src.row){st.info=Object.assign({quote:NATIVE[ch]},st.src.row);paintHead(st);paintSide(st)}});
     await Promise.all([loadCandles(st).catch(e=>{st.cErr=e.message}),loadTrades(st).catch(e=>{st.tErr=e.message})]);
     if(!here())return;
@@ -1619,13 +1629,17 @@ const LIVE=(()=>{
   async function resolveSrc(st){
     const {ch,addr}=st;
     if(ch==='ely'){try{const t=await j(MON+'/api/tokens/'+addr,null,8000,'lp:ely');if(t&&t.address)return {kind:'montra',t,name:'Montra',url:'https://montramarkets.xyz/token/'+addr}}catch(e){}}
+    let gDown=false;
     try{const d=await j(`${GTA}/networks/${GT[ch]}/tokens/${addr}/pools?include=base_token,quote_token,dex`,null,30000,'gecko');
       const inc={};(d.included||[]).forEach(x=>inc[x.id]=x);const p=(d.data||[]).find(x=>{const b=x.relationships&&x.relationships.base_token&&x.relationships.base_token.data;return b&&b.id.toLowerCase().endsWith(addr.toLowerCase())})||(d.data||[])[0];
       if(p){const r=toRow(p,inc);const dx=p.relationships.dex&&p.relationships.dex.data&&p.relationships.dex.data.id;const pt=ch==='sol'&&PUMP.find(x=>x.addr===addr);
-        return {kind:'gecko',pool:p.attributes.address,row:r,curve:ch==='sol'?(pt&&pt.curve||(dx==='pump-fun'?p.attributes.address:'')):'',name:'GeckoTerminal · '+r.dex,url:`https://www.geckoterminal.com/${GT[ch]}/pools/${p.attributes.address}`,inc,flip:!(p.relationships.base_token.data.id.toLowerCase().endsWith(addr.toLowerCase()))}}}catch(e){}
+        return {kind:'gecko',pool:p.attributes.address,row:r,curve:ch==='sol'?(pt&&pt.curve||(dx==='pump-fun'?p.attributes.address:'')):'',name:'GeckoTerminal · '+r.dex,url:`https://www.geckoterminal.com/${GT[ch]}/pools/${p.attributes.address}`,inc,flip:!(p.relationships.base_token.data.id.toLowerCase().endsWith(addr.toLowerCase()))}}}
+    catch(e){gDown=e instanceof TypeError||e.name==='AbortError'||e.message==='HTTP 429'||/^HTTP 5/.test(e.message)}
     if(ch==='rh'){let c=CURVES[addr.toLowerCase()];if(!c){const L=(await ponsLogs([PONS_T,pad(addr)]))[0];if(L)c=CURVES[addr.toLowerCase()]={curve:L.curve,block:L.block}}
       if(c)return {kind:'pons',curve:c.curve,block:c.block,name:'Pons bonding curve',url:'https://ponsfamily.com'}}
     if(ch==='sol'){const t=PUMP.find(x=>x.addr===addr);if(t&&t.curve)return {kind:'pump',curve:t.curve,name:'pump.fun (Solana RPC stream)',url:'https://pump.fun/coin/'+addr}}
+    // GeckoTerminal rate-limits each browser and its 429 carries no CORS header: say so and try again, rather than report no market
+    if(gDown){const e=new Error('GeckoTerminal did not answer. It limits how often one browser can ask, so this page tries again in 20 seconds.');e.retry=true;throw e}
     throw new Error('Neither a launchpad nor GeckoTerminal has a pool for it. Brand-new tokens can take a few minutes to be indexed.');
   }
 
@@ -1857,7 +1871,7 @@ const LIVE=(()=>{
   /* ---------- chain detail page ---------- */
   function pageChain(k){
     const m=META[k],c=CH[k];
-    const btns=`<div class="ph-btns"><a class="btn ghost" href="${m.exp}" target="_blank" rel="noopener">${I('ext')}Explorer</a>${k==='ely'?`<a class="btn ghost" href="${m.docs}" target="_blank" rel="noopener">${I('ext')}Docs</a><a class="btn ghost" href="https://montramarkets.xyz" target="_blank" rel="noopener">${I('ext')}Montra</a>`:`<a class="btn light" href="#/trade/${k}">${I('swap')}${XRO.has(k)?'Markets on':'Trade on'} ${c.n}</a>`}</div>`;
+    const btns=`<div class="ph-btns"><a class="btn ghost" href="${m.exp}" target="_blank" rel="noopener">${I('ext')}Explorer</a>${k==='ely'?`<a class="btn ghost" href="${m.docs}" target="_blank" rel="noopener">${I('ext')}Docs</a><a class="btn ghost" href="https://montramarkets.xyz" target="_blank" rel="noopener">${I('ext')}Montra</a>`:`<a class="btn light" href="#/trade/${k}">${I('swap')}${XRO.has(k)||k==='hyp'?'Markets on':'Trade on'} ${c.n}</a>`}</div>`;
     const info=[['CUSTODY',m.cust[0],m.cust[1]],['CHAIN ID',m.id,m.idNote],['NATIVE TOKEN',m.native,''],['EXPLORER',`<a href="${m.exp}" target="_blank" rel="noopener">${m.expL}</a>`,'']];
     const capRows=m.caps.map(([l,ok,d])=>`<div class="lv-cap"><span class="${ok?'y':'n'}">${ok?I('check'):'—'}</span><b>${l}</b><span class="muted">${ok?'Yes. ':'No. '}${d}</span></div>`).join('');
     const statusCard=`<div class="card lv-status" id="lvStatus"><div class="lv-st-head">${ci(k,30)}<div><b>${c.n}</b><small>${kicon(c.k)}${c.k}</small></div><span class="lv-pill" id="lvOnline"><i></i>Connecting…</span></div>
@@ -1874,7 +1888,7 @@ const LIVE=(()=>{
       <div class="lv-two"><div class="card lv-caps"><div class="eyebrow">Capabilities</div><h3>What the app can do here</h3>${capRows}</div>${statusCard}</div>
       ${montra}
       <div class="lv-two">${cat('lvTop','Top by market cap',`The 8 largest ${c.n} tokens by market cap across the most active pools. Thin pools are listed after the liquid ones.`)}${cat('lvNew','Newest',LP[k]?`The 8 newest tokens launched on <a href="${LPURL[k]}" target="_blank" rel="noopener">${LP[k]}</a>, read live from the launchpad${k==='sol'?' as they are created':''}. New tokens are untested: read the address before the name.`:`The 8 most recently created ${c.n} pools. New tokens are untested: read the liquidity before the price.`)}</div>
-      <div class="lv-board"><div class="eyebrow">${c.n.toUpperCase()} TOKENS · LIVE</div><h2>Market board</h2><p class="muted">Live pools from GeckoTerminal. Read-only market data: token names and symbols are chosen by whoever launched the token and are shown as plain text, the address is the identity.${k==='ely'?` ${N} does not sign Elysium transactions in the app.`:XRO.has(k)?` ${N} holds no wallet on ${c.n} and never signs here.`:''}</p>
+      <div class="lv-board"><div class="eyebrow">${c.n.toUpperCase()} TOKENS · LIVE</div><h2>Market board</h2><p class="muted">Live pools from GeckoTerminal. Read-only market data: token names and symbols are chosen by whoever launched the token and are shown as plain text, the address is the identity.${k==='ely'?` ${N} does not sign Elysium transactions in the app.`:XRO.has(k)||k==='hyp'?` ${N} holds no wallet on ${c.n} and never signs here.`:''}</p>
         <div class="tabs" id="lvSort" style="margin-top:14px">${SORTS.map(([s,l,ic])=>`<button data-k="${s}" class="${state.sort===s?'on':''}">${I(ic)}${l}</button>`).join('')}</div>
         <p class="rank">${(SORTS.find(s=>s[0]===state.sort)||SORTS[0])[3]} <span class="sample" data-livelbl>LOADING…</span></p>
         <div class="eyebrow" style="margin-top:12px">Launchpads</div><div class="filters" id="lvLp" style="margin-top:8px"></div>
