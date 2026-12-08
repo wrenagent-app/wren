@@ -23,7 +23,7 @@ const PARITY=(()=>{
     <div class="sb-scroll"><div class="sb-group"><div class="sb-items">${NAV[0].items.map(i=>navItem(i[0],i[1],i[2],0,cur)).join('')}
       <a class="nav-item" href="${CFG.docs}">${I('book')}<span>Docs</span>${I('ext','margin-left:auto;width:14px')}</a></div></div>
       <a class="pa-blk" href="#/chains/ely">${ci('ely',14)}<span class="mono" data-block>—</span><small>Elysium block</small></a></div>
-    <div class="sb-foot"><button class="nav-item" style="width:100%" data-home>${I('arrow','transform:rotate(180deg)')}Back to home</button><div class="conn">Connected</div></div>`;
+    <div class="sb-foot"><button class="nav-item" style="width:100%" data-home>${I('arrow','transform:rotate(180deg)')}Back to home</button><div class="conn">Connected</div><div class="sb-legal"><a href="privacy.html">Privacy</a><span>·</span><a href="terms.html">Terms</a></div></div>`;
   };
   renderBnav=function(cur){
     const b=cur.split('/')[0],sec=SECT[b]||b;
@@ -97,7 +97,7 @@ const PARITY=(()=>{
      <div class="eyebrow" style="margin-top:26px">Tools</div>
      <div class="pa-grid">${TOOLS.map(([ic,t,d,h])=>`<a class="card pa-tool" href="${h}"${t==='Wallet check'?' data-chkwallet':''}><span class="ib">${I(ic)}</span><b>${t}</b><p>${d}</p></a>`).join('')}</div>
      <div class="eyebrow" style="margin-top:26px">Chains</div><p class="muted" style="font-size:14px;margin-top:4px">Custodial chains: the server holds an app wallet key for you; signing is off on the hosted server today. Read-only chains: browse and check, nothing here spends.</p>
-     <div class="pa-grid">${['ely','base','rh','sol','bnb','eth','arb','poly','avax','op'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':LIVE.x.XRO.has(k)?'Browse markets and check tokens. Read-only.':'Browse markets and check tokens. Trading from the app wallet is coming.'}</p></a>`).join('')}</div></div>`;
+     <div class="pa-grid">${['ely','base','rh','sol','hyp','bnb','eth','arb','poly','avax','op'].map(k=>`<a class="card pa-tool" href="#/chains/${k}"><span style="display:flex;gap:8px;align-items:center">${ci(k,22)}<b>${CH[k].n}</b><span class="badge c-${CH[k].cls}" style="margin-left:auto">${CH[k].k}</span></span><p>${k==='ely'?'Browse markets. Trade on Montra.':(k==='hyp'||LIVE.x.XRO.has(k))?'Browse markets and check tokens. Read-only.':'Browse markets and check tokens. Trading from the app wallet is coming.'}</p></a>`).join('')}</div></div>`;
   }
   const DSCH={base:'base',robinhood:'rh',solana:'sol',hyperevm:'hyp',bsc:'bnb',ethereum:'eth',arbitrum:'arb',polygon:'poly',avalanche:'avax',optimism:'op'};
   const fromDs=p=>({sym:p.baseToken.symbol,name:p.baseToken.name,addr:p.chainId==='solana'?p.baseToken.address:String(p.baseToken.address).toLowerCase(),img:p.info&&p.info.imageUrl||'',price:+p.priceUsd||null,ch24:p.priceChange&&p.priceChange.h24,vol:p.volume&&p.volume.h24,liq:p.liquidity&&p.liquidity.usd,mcap:p.marketCap||p.fdv,created:p.pairCreatedAt,dex:p.dexId,ch:DSCH[p.chainId]});

@@ -5,6 +5,10 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- `@wrenagent/mcp` 0.1.3 (version set in `mcp/`, publishes with the `mcp-v0.1.3` tag): market and honeypot tools accept all 11 chains (`bnb`, `eth`, `arb`, `poly`, `avax` and `op` join `ely`, `base`, `rh`, `sol` and `hyp`), and `create_agent` describes the schedules the server runs. The install commands on the site and in the docs move to 0.1.3 once it is on npm.
+- Privacy and Terms pages (`privacy.html`, `terms.html`), linked from the landing page, the docs and the app sidebar, and listed in `sitemap.xml`.
+- A 404 page for the site, with links back to the landing page, the app and the docs.
+- Markets → Chains lists HyperEVM (read-only), so the grid shows all 11 chains.
 - Official logos for BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism, from the web3icons network set (MIT), in place of the drawn placeholders. The landing page logo strip uses the same marks.
 - Six more chains, read-only: BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism. Each has a chain page with live block and gas from its public RPC, a market board, Trade and Token Radar listings (GeckoTerminal new pools), token pages with swaps read from the pool's logs, search and watchlist prices (DexScreener), and the honeypot screen (GoPlus on all six, plus a honeypot.is sell simulation on BNB Chain and Ethereum). The app holds no wallet on these chains and the server returns `403 read_only_chain` for any signing request. The server's `get_token`/`newest_tokens` and the MCP source accept the new ids (`bnb`, `eth`, `arb`, `poly`, `avax`, `op`); the published MCP package picks them up in its next release.
 - Sell-tax measurement on Elysium and HyperEVM. The sell-path simulation now measures how much of a holder's transfer reaches the pool, using a probe contract placed with an `eth_call` state override (nothing is deployed). The tax shows on the token page and as a `Tax N%` tag in Token Radar, raises the risk score from 5%, and 50% or more is flagged as a honeypot. Base and Robinhood Chain verdicts also keep the sell tax reported by GoPlus or honeypot.is.
@@ -32,6 +36,7 @@ All notable changes to this project are listed here.
 - A broadcast error counts as `failed` (outside the daily limit) only for known node rejections; any other error counts as `unknown`.
 
 ### Fixed
+- Sign-in text matched the old wallet-only flow ("No email, no password"). The app, README, SECURITY.md and the server README now say you sign in with email or a wallet through Privy, and that the Wren server only receives the wallet address and its signature.
 - Token Radar on Solana no longer opens empty while the pump.fun stream connects: it fills with the newest Solana pools from GeckoTerminal until the stream has enough launches, and the pump.fun stream now starts when the Radar opens.
 - Token Radar's Graduating filter explains an empty result (no launch between 70% and 99% of its curve) instead of suggesting looser filters.
 - Token page: a rare error when the honeypot result arrived before the token details.

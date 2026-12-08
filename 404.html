@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Wren</title>
+<meta name="description" content="This page does not exist on wrenagent.app.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/brand/pwa-192.png">
+<meta name="theme-color" content="#130f0b">
+<meta name="twitter:site" content="@wrenagentapp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('wren-docs-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+:root{
+  --background:40 45% 96%; --foreground:30 32% 17%; --card:40 50% 98.5%;
+  --brand:34 48% 44%; --muted:36 30% 90%; --muted-fg:30 14% 40%; --border:34 25% 82%;
+  --code-bg:36 32% 92%; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --background:30 22% 8%; --foreground:38 30% 88%; --card:30 20% 10.5%;
+    --brand:36 56% 64%; --muted:30 16% 14%; --muted-fg:34 14% 64%; --border:30 14% 21%;
+    --code-bg:30 16% 15%; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --background:30 22% 8%; --foreground:38 30% 88%; --card:30 20% 10.5%;
+  --brand:36 56% 64%; --muted:30 16% 14%; --muted-fg:34 14% 64%; --border:30 14% 21%;
+  --code-bg:30 16% 15%; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:hsl(var(--background));color:hsl(var(--foreground));font:16px/1.7 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:hsl(var(--brand));text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+.top{max-width:760px;margin:0 auto;padding:22px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mark{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:hsl(var(--foreground));font:600 22px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em}
+.mark img{width:30px;height:30px;border-radius:50%}
+.top nav{display:flex;gap:18px;font-size:14px}
+.top nav a{color:hsl(var(--muted-fg));text-decoration:none}
+.top nav a:hover,.top nav a[aria-current]{color:hsl(var(--foreground))}
+main{max-width:760px;margin:0 auto;padding:40px 16px 24px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:hsl(var(--brand));margin:0 0 10px}
+h1{font:600 clamp(40px,7vw,56px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0 0 12px;letter-spacing:-.01em}
+.updated{color:hsl(var(--muted-fg));font-size:14px;margin:0 0 28px}
+.lede{font-size:18px;color:hsl(var(--foreground));margin:0 0 28px}
+.box{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:14px;padding:18px 22px;margin:0 0 32px}
+.box h2{margin-top:0;font-size:22px}
+.box ul{margin-bottom:0}
+h2{font:600 28px/1.2 "Cormorant Garamond",Georgia,serif;margin:40px 0 10px}
+h3{font-size:16px;font-weight:600;margin:24px 0 6px}
+p,ul{margin:0 0 14px}
+ul{padding-left:22px}
+li{margin:0 0 6px}
+code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:hsl(var(--code-bg));padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+hr{border:0;border-top:1px solid hsl(var(--border));margin:40px 0 0}
+footer{max-width:760px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:13px;color:hsl(var(--muted-fg))}
+footer a{color:hsl(var(--muted-fg));text-decoration:none}
+footer a:hover{color:hsl(var(--foreground));text-decoration:underline}
+@media (max-width:520px){.top nav{gap:14px;font-size:13px}main{padding-top:28px}.box{padding:16px}}
+@media (pointer:coarse){.top nav a,footer a{padding:6px 0}}
+.nf{min-height:58vh;display:flex;flex-direction:column;justify-content:center}
+.nf-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;min-height:42px;padding:0 20px;border-radius:100px;background:hsl(var(--brand));color:hsl(var(--background));font-weight:600;font-size:15px;text-decoration:none}
+.btn.ghost{background:transparent;color:hsl(var(--foreground));border:1px solid hsl(var(--border))}
+.btn:hover{filter:brightness(1.06)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/index.html"><img src="/brand/wren-icon-192.png" alt="">Wren</a>
+  <nav aria-label="Site"><a href="/app.html#/overview">App</a><a href="/docs.html">Docs</a><a href="https://github.com/wrenagent-app/wren">GitHub</a></nav>
+</header>
+<main class="nf">
+  <p class="eyebrow">404</p>
+  <h1>Page not found</h1>
+  <p class="lede">This address does not lead anywhere on wrenagent.app. It may have moved, or the link may have a typo.</p>
+  <p class="nf-links"><a class="btn" href="/app.html#/overview">Open the app</a><a class="btn ghost" href="/">Home</a><a class="btn ghost" href="/docs.html">Docs</a></p>
+</main>
+<footer>
+  <span>© Wren</span><a href="/index.html">wrenagent.app</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://github.com/wrenagent-app/wren/blob/main/SECURITY.md">Security</a><a href="https://x.com/wrenagentapp">X</a>
+</footer>
+</body>
+</html>

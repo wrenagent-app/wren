@@ -2,7 +2,7 @@
 
 Backend API for the Wren crypto AI terminal (`../app.html`). Node 22, Express 5, SQLite (better-sqlite3).
 
-- Wallet sign-in (EIP-4361 / SIWE). No email, no password.
+- Wallet sign-in (EIP-4361 / SIWE). The server only receives the wallet address and its signature, never an email or a password.
 - Per-user memory facts, a versioned document vault, persistent agents, API keys for the MCP client.
 - AI terminal chat streamed as Server-Sent Events from the Anthropic Messages API, with read-only market tools.
 - A custodial app wallet (Base + Robinhood Chain share one EVM key; Solana has its own key). Signing is **off** by default.

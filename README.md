@@ -247,7 +247,7 @@ sequenceDiagram
     B->>S: Memory · Vault · Agents · Keys · Terminal (Authorization: Bearer …)
 ```
 
-- **Sign-in** uses Sign-In with Ethereum (EIP-4361). There is no email and no password, and signing costs no gas. The session is a bearer token, so it also works from a page opened as a local file.
+- **Sign-in** uses Sign-In with Ethereum (EIP-4361). In the app you sign in with email or a browser wallet through Privy; the Wren server only receives the wallet address and its signature, never an email or a password, and signing costs no gas. The session is a bearer token, so it also works from a page opened as a local file.
 - **Memory** stores facts with tags and a source (`app` or `mcp`), and supports search by words or tag.
 - **Vault** stores documents. Every save is a new version, a save based on an outdated version is rejected (409) instead of silently overwriting, and restoring copies an old version forward.
 - **Agents** have a name, a goal, a status, a schedule and a notes log. `canMoveFunds` is always `false`.
