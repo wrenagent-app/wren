@@ -39,9 +39,10 @@
     const st=TK={ch,addr,tf,trades:[],seen:new Set(),candles:[],info:{},src:null,timers:[],alive:true,zoom:9,hover:null,side:'buy'};
     const here=()=>TK===st&&st.alive&&CUR.startsWith('token/');
     want(ch,addr,true);
-    try{st.src=await resolveSrc(st)}catch(e){if(here()){st.src={kind:'none',name:'',url:'#'};st.info={sym:'',name:short(addr)};setTimeout(()=>{if(here())paintHead(st)},4000);$('#tkMsg').innerHTML=`<div class="panel empty"><span class="ib">${I('alert')}</span><b>No live market for this token yet</b><p>${esc(e.message)}</p></div>`;$('#tkRows').innerHTML='<tr><td colspan="7" class="muted">No trades found.</td></tr>';$('#tkLbl').textContent='NO MARKET'}return}
+    try{st.src=await resolveSrc(st)}catch(e){if(here()){st.src={kind:'none',name:'',url:'#'};st.info={sym:'',name:short(addr)};setTimeout(()=>{if(here())paintHead(st)},4000);$('#tkMsg').innerHTML=`<div class="panel empty"><span class="ib">${I('alert')}</span><b>${e.retry?'Market data did not load':'No live market for this token yet'}</b><p>${esc(e.message)}</p></div>`;$('#tkRows').innerHTML=`<tr><td colspan="7" class="muted">${e.retry?'Waiting for GeckoTerminal.':'No trades found.'}</td></tr>`;$('#tkLbl').textContent=e.retry?'RETRYING':'NO MARKET';if(e.retry)st.timers.push(setTimeout(()=>{if(!here())return;$('#tkMsg').innerHTML='<div class="lv-skel" style="width:100%"></div>';$('#tkLbl').textContent='CONNECTING…';fillToken()},20000))}return}
     if(!here())return;
     want(ch,addr,true);
+    if(st.src.row){st.info=Object.assign({quote:NATIVE[ch]},st.src.row);paintHead(st);paintSide(st)}
     await refreshInfo(st).catch(()=>{if(st.src.row){st.info=Object.assign({quote:NATIVE[ch]},st.src.row);paintHead(st);paintSide(st)}});
     await Promise.all([loadCandles(st).catch(e=>{st.cErr=e.message}),loadTrades(st).catch(e=>{st.tErr=e.message})]);
     if(!here())return;
@@ -62,13 +63,17 @@
   async function resolveSrc(st){
     const {ch,addr}=st;
     if(ch==='ely'){try{const t=await j(MON+'/api/tokens/'+addr,null,8000,'lp:ely');if(t&&t.address)return {kind:'montra',t,name:'Montra',url:'https://montramarkets.xyz/token/'+addr}}catch(e){}}
+    let gDown=false;
     try{const d=await j(`${GTA}/networks/${GT[ch]}/tokens/${addr}/pools?include=base_token,quote_token,dex`,null,30000,'gecko');
       const inc={};(d.included||[]).forEach(x=>inc[x.id]=x);const p=(d.data||[]).find(x=>{const b=x.relationships&&x.relationships.base_token&&x.relationships.base_token.data;return b&&b.id.toLowerCase().endsWith(addr.toLowerCase())})||(d.data||[])[0];
       if(p){const r=toRow(p,inc);const dx=p.relationships.dex&&p.relationships.dex.data&&p.relationships.dex.data.id;const pt=ch==='sol'&&PUMP.find(x=>x.addr===addr);
-        return {kind:'gecko',pool:p.attributes.address,row:r,curve:ch==='sol'?(pt&&pt.curve||(dx==='pump-fun'?p.attributes.address:'')):'',name:'GeckoTerminal · '+r.dex,url:`https://www.geckoterminal.com/${GT[ch]}/pools/${p.attributes.address}`,inc,flip:!(p.relationships.base_token.data.id.toLowerCase().endsWith(addr.toLowerCase()))}}}catch(e){}
+        return {kind:'gecko',pool:p.attributes.address,row:r,curve:ch==='sol'?(pt&&pt.curve||(dx==='pump-fun'?p.attributes.address:'')):'',name:'GeckoTerminal · '+r.dex,url:`https://www.geckoterminal.com/${GT[ch]}/pools/${p.attributes.address}`,inc,flip:!(p.relationships.base_token.data.id.toLowerCase().endsWith(addr.toLowerCase()))}}}
+    catch(e){gDown=e instanceof TypeError||e.name==='AbortError'||e.message==='HTTP 429'||/^HTTP 5/.test(e.message)}
     if(ch==='rh'){let c=CURVES[addr.toLowerCase()];if(!c){const L=(await ponsLogs([PONS_T,pad(addr)]))[0];if(L)c=CURVES[addr.toLowerCase()]={curve:L.curve,block:L.block}}
       if(c)return {kind:'pons',curve:c.curve,block:c.block,name:'Pons bonding curve',url:'https://ponsfamily.com'}}
     if(ch==='sol'){const t=PUMP.find(x=>x.addr===addr);if(t&&t.curve)return {kind:'pump',curve:t.curve,name:'pump.fun (Solana RPC stream)',url:'https://pump.fun/coin/'+addr}}
+    // GeckoTerminal rate-limits each browser and its 429 carries no CORS header: say so and try again, rather than report no market
+    if(gDown){const e=new Error('GeckoTerminal did not answer. It limits how often one browser can ask, so this page tries again in 20 seconds.');e.retry=true;throw e}
     throw new Error('Neither a launchpad nor GeckoTerminal has a pool for it. Brand-new tokens can take a few minutes to be indexed.');
   }
 

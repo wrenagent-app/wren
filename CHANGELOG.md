@@ -9,6 +9,11 @@ All notable changes to this project are listed here.
 - The Terminal says when the AI is on but you are not signed in, and offers a Sign in button in place of a dead end.
 - Terminal lists show a short contract address when two tokens share a symbol, so copycat launches can be told apart.
 - Built-in commands read "hottest", "popular", "pumping" and "gainers" as a request for trending tokens.
+- HyperEVM has its own chain page (`#/chains/hyp`): chain 999, HYPE gas, hyperevmscan.io, live block, top tokens and the market board. The link went to All chains before.
+- Token pages: when GeckoTerminal rate-limits the browser, the page says so and tries again after 20 seconds, instead of reporting that the token has no market. The symbol and price from the pool list show at once, in place of "$?" while the pool details load.
+- IPFS metadata links that hold no CID (some launchpads write other ids after `/ipfs/`) are no longer sent to the Wren API or to three public gateways that all refuse them. Paths after a CID reach the Wren API encoded, so they are not mistaken for another route.
+- The sign-in panel no longer says the Terminal can trade: trading from the app wallet is not live yet.
+- Chain pages describe "Market data and read tools" in place of a doubled "Yes. Yes".
 
 ## [0.3.0] - 2026-12-08
 
