@@ -56,6 +56,7 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_GECKO_API`, `WREN_DEXSCREENER_API`, `WREN_MONTRA_API`, `WREN_KYBER_API`, `WREN_JUPITER_API` | public endpoints | Upstream data and aggregator APIs. None of them needs a key. |
 | `WREN_RL_AUTH_PER_MIN` / `WREN_RL_CHAT_PER_MIN` / `WREN_RL_WALLET_PER_MIN` / `WREN_RL_GENERAL_PER_MIN` | `20` / `20` / `30` / `300` | Rate limits per user, or per IP when not signed in. |
 | `WREN_RL_MEDIA_PER_MIN` | `600` | Rate limit for `/api/ipfs` and `/api/ipfs-meta` (token logos), per IP. |
+| `WREN_RL_RPC_PER_MIN` | `240` | Rate limit for `/api/rpc/rh`, the Robinhood Chain RPC relay the Stake page and the Privy wallet use when a browser cannot reach the public RPC, per IP. |
 | `WREN_AGENT_RUNS` | `true` | Runs scheduled agents while the AI is configured. `false` turns the runner off; agents are then stored only. |
 | `WREN_AGENT_TICK_MS` | `60000` | How often the runner looks for agents that are due. |
 | `WREN_AGENT_RUNS_PER_TICK` | `3` | Maximum agents run per tick. |

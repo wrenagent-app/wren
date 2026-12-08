@@ -15,7 +15,25 @@ const STAKE=(()=>{
   const addr=()=>{try{const a=localStorage.getItem('wren.stakeAddr');if(isAddr(a))return a}catch(e){}return STAKE_ADDR};
   const live=()=>!ZERO.test(addr());
   const pad=v=>(typeof v==='bigint'?v.toString(16):String(v).replace(/^0x/,'')).toLowerCase().padStart(64,'0');
-  const call=(to,data,ttl=0)=>LIVE.x.rpc('rh','eth_call',[{to,data},'latest'],ttl);
+  // Robinhood Chain: the public RPC, or the Wren server's relay once this browser fails to reach the public one
+  // (a blocker, or a CORS header the browser rejects). JSON-RPC errors such as a revert are not network failures.
+  let viaRelay=false;
+  const relay=()=>{try{const b=BE.base();return b?b+'/rpc/rh':null}catch(e){return null}};
+  async function rh(method,params,ttl=0){
+    if(!viaRelay){
+      try{return await LIVE.x.rpc('rh',method,params,ttl)}
+      catch(e){if(!(e instanceof TypeError||(e&&e.name==='AbortError')||/^HTTP \d/.test(e&&e.message||'')))throw e;
+        if(!relay())throw new Error('This browser cannot reach Robinhood Chain ('+(e&&e.message||'network error')+'), and no Wren server is set to relay it.');
+        viaRelay=true}
+    }
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
+    try{const r=await fetch(relay(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:ctl.signal});
+      const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j&&j.message)||'Robinhood Chain relay answered HTTP '+r.status);
+      if(j.error)throw new Error(j.error.message);return j.result}
+    catch(e){if(e&&(e.name==='AbortError'||e instanceof TypeError))throw new Error('Could not reach Robinhood Chain, directly or through the Wren server. Check the connection and try again.');throw e}
+    finally{clearTimeout(to)}
+  }
+  const call=(to,data,ttl=0)=>rh('eth_call',[{to,data},'latest'],ttl);
   const words=h=>{h=String(h||'').replace(/^0x/,'');const o=[];for(let i=0;i+64<=h.length;i+=64)o.push(BigInt('0x'+h.slice(i,i+64)));return o};
   const E18=10n**18n;
   // amounts: wei <-> text, never through floating point
@@ -37,7 +55,7 @@ const STAKE=(()=>{
     const w=words(inf);S.info={total:w[0],rate:w[1],finish:w[2],dur:w[3],staked:w[4],earned:w[5],wallet:w[6],allow:w[7]};S.at=Date.now();
     S.owner='0x'+String(own).slice(-40);
     if(S.who&&S.owner.toLowerCase()===S.who.toLowerCase()){
-      const [u,sc,lu,blk]=await Promise.all([call(a,SEL.unalloc),call(a,SEL.sched),call(a,SEL.lastUpd),LIVE.x.rpc('rh','eth_getBlockByNumber',['latest',false],0)]);
+      const [u,sc,lu,blk]=await Promise.all([call(a,SEL.unalloc),call(a,SEL.sched),call(a,SEL.lastUpd),rh('eth_getBlockByNumber',['latest',false],0)]);
       let un=BigInt(u);const now=BigInt(blk&&blk.timestamp||0),end=now<S.info.finish?now:S.info.finish,from=BigInt(lu);
       if(S.info.total===0n&&end>from)un+=(end-from)*S.info.rate;
       S.unalloc=un;S.sched=BigInt(sc)}
@@ -47,7 +65,7 @@ const STAKE=(()=>{
   let ARTJ=null;
   async function art(){if(!ARTJ){const r=await fetch(ART,{cache:'no-cache'});if(!r.ok)throw new Error('could not load '+ART);ARTJ=await r.json()}return ARTJ}
   async function checkCode(){
-    try{const [A,code]=await Promise.all([art(),LIVE.x.rpc('rh','eth_getCode',[addr(),'latest'],600000)]);
+    try{const [A,code]=await Promise.all([art(),rh('eth_getCode',[addr(),'latest'],600000)]);
       let exp=A.deployedBytecode.slice(2).toLowerCase();for(const [st,len] of A.immutableReferences)exp=exp.slice(0,st*2)+pad(TOKEN).slice(64-len*2)+exp.slice((st+len)*2);
       S.code=String(code).slice(2).toLowerCase()===exp?'ok':'bad'}catch(e){S.code='err'}
   }
@@ -69,7 +87,7 @@ const STAKE=(()=>{
   // so a failure is explained here (and nothing is sent) instead of a bare "transaction failed" in the wallet
   const ethTxt=w=>{const n=Number(w)/1e18;return n===0?'0':n<1e-6?'less than 0.000001':n>=1?n.toLocaleString('en-US',{maximumFractionDigits:4}):n.toPrecision(2).replace(/(\.\d*?)0+$/,'$1')};
   async function preflight(w,q,label){
-    const r=(m,p)=>LIVE.x.rpc('rh',m,p,0);
+    const r=(m,p)=>rh(m,p,0);
     const [bal,gp]=await Promise.all([r('eth_getBalance',[w.from,'latest']),r('eth_gasPrice',[])]);
     let gas;try{gas=BigInt(await r('eth_estimateGas',[q]))}
     catch(e){throw new Error(`${label} would fail on Robinhood Chain (${(e&&e.message||'').replace(/\.$/,'')}). Nothing was sent.`)}
@@ -85,12 +103,12 @@ const STAKE=(()=>{
     msg(`${I('wallet')}<span>${label}: confirm in your wallet…</span>`);
     const hash=await w.eth.request({method:'eth_sendTransaction',params:[q]});
     msg(`${I('activity')}<span>${label}: sent, waiting for Robinhood Chain… <a href="${EXP}/tx/${hash}" target="_blank" rel="noopener">${shortA(hash)}</a></span>`);
-    for(let i=0;i<120;i++){const r=await LIVE.x.rpc('rh','eth_getTransactionReceipt',[hash],0).catch(()=>null);
+    for(let i=0;i<120;i++){const r=await rh('eth_getTransactionReceipt',[hash],0).catch(()=>null);
       if(r&&r.status){if(r.status!=='0x1')throw new Error(label+' failed on-chain. Nothing was moved; see '+shortA(hash)+' on the explorer.');return r}
       await new Promise(x=>setTimeout(x,i<20?500:1500))}
     throw new Error(label+' was sent but is not confirmed yet. Check '+shortA(hash)+' on the explorer before trying again.');
   }
-  async function allowance(owner,spender){return BigInt(await LIVE.x.rpc('rh','eth_call',[{to:TOKEN,data:SEL.allowance+pad(owner)+pad(spender)},'latest'],0))}
+  async function allowance(owner,spender){return BigInt(await rh('eth_call',[{to:TOKEN,data:SEL.allowance+pad(owner)+pad(spender)},'latest'],0))}
   // approve exactly what is needed (never an unlimited allowance), then run the action
   async function withApproval(w,amount,label,data){
     const a=addr();if(await allowance(w.from,a)<amount)await send(w,{to:TOKEN,data:SEL.approve+pad(a)+pad(amount)},'Approve '+fmt(amount)+' $WREN');

@@ -41,6 +41,7 @@ Only the latest commit on `main` is supported.
 - The owner can fund pools, set the next pool's length between pools, and take back only unallocated rewards (due while nothing was staked, plus rounding). Stakes, earned rewards and rewards scheduled in a funded pool cannot be moved by the owner. `recoverERC20` refuses $WREN, `renounceOwnership` is disabled, and ownership moves in two steps.
 - `notifyRewardAmount` fails unless the contract holds every token it owes after the new pool. Stake amounts are credited by the balance change.
 - The app approves exactly the amount staked and compares the live contract code with `contracts/deploy/WrenStaking.json` (built from the source in CI) before it enables any action.
+- `POST /api/rpc/rh` relays a fixed list of Robinhood Chain JSON-RPC methods (reads, gas estimates and already-signed transactions) for browsers that cannot reach the public RPC. It holds no key, signs nothing, refuses every other method without forwarding it, and is rate limited per IP.
 - The staking address is only announced on the Stake page and on @wrenagentapp. Wren never sends staking links by DM.
 - Reports about the staking contract follow the process above. It has not had an external audit.
 
