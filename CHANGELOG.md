@@ -4,8 +4,10 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
 ### Added
-- `@wrenagent/mcp` 0.1.3 (version set in `mcp/`, publishes with the `mcp-v0.1.3` tag): market and honeypot tools accept all 11 chains (`bnb`, `eth`, `arb`, `poly`, `avax` and `op` join `ely`, `base`, `rh`, `sol` and `hyp`), and `create_agent` describes the schedules the server runs. The install commands on the site, in the README and in the docs pin 0.1.3.
+- `@wrenagent/mcp` 0.1.3, on npm and in the official MCP Registry: market and honeypot tools accept all 11 chains (`bnb`, `eth`, `arb`, `poly`, `avax` and `op` join `ely`, `base`, `rh`, `sol` and `hyp`), and `create_agent` describes the schedules the server runs. The install commands on the site, in the README and in the docs pin 0.1.3.
 - Privacy and Terms pages (`privacy.html`, `terms.html`), linked from the landing page, the docs and the app sidebar, and listed in `sitemap.xml`.
 - A 404 page for the site, with links back to the landing page, the app and the docs.
 - Markets → Chains lists HyperEVM (read-only), so the grid shows all 11 chains.
@@ -28,12 +30,19 @@ All notable changes to this project are listed here.
 - Developers → API shows the live server status and every endpoint; Developers → MCP tools lists the 15 MCP tools.
 - **Install app** button in Settings (Android and desktop), with Add to Home Screen steps on iPhone.
 - Server: `GET /api/ipfs/:cid` serves token logos stored on IPFS (raster images only, cached in memory, `WREN_RL_MEDIA_PER_MIN`). The app loads IPFS logos through it first, then public gateways, then falls back to a letter avatar.
+- Wallet page: Send and Swap forms for the app wallet, usable when the server has signing on. The server quotes first, the app shows the confirmation text, the wallet you signed in with signs that text (free, no transaction), and only then does the server sign and broadcast. Swap covers Base and Solana; Robinhood Chain is send only.
+- Wallet page: recent activity from `/wallet/history`, including refused and failed attempts.
 
-### Security
-- Swap quotes are checked against an independent price of the token received: a quote that loses more than `WREN_MAX_PRICE_IMPACT_PCT` (10%) of the value, or an output token with no price, is refused. Before, the aggregator's own quote set the minimum output the later checks used.
-- The swap confirmation text the user signs states the minimum they receive, and token symbols are cleaned of control and line-break characters and cut to 16 characters.
-- Jupiter transactions may only create token accounts for the swap's own mints, once each.
-- A broadcast error counts as `failed` (outside the daily limit) only for known node rejections; any other error counts as `unknown`.
+### Changed
+- No demonstration content left in the app. API Market, Skills, the sample trade board, the leaderboard, the approvals tab and the made-up billing figures are gone; each page shows live data or says plainly what is not available yet (Stake, recurring buys, signing on the hosted server). The ticker shows "RPC unreachable" instead of a guessed block.
+- Agent templates create real agents; the Agents Activity, Graph and Automations tabs show your own data.
+- Agent schedules are validated (400 for a format the runner does not understand).
+- App docs rewritten from `docs-src/app` to describe the app as it is.
+- Landing page: no invented example numbers.
+- Faster pages. The landing page no longer carries copies of the app and the docs (about 842 KB → 45 KB compressed), and "Launch App" opens `app.html` as a normal page. Old `index.html#app` and `#docs` links redirect. The temple artwork and the Elysium logo are served as cacheable files instead of inline data (the app drops from about 433 KB to 93 KB compressed), and phones get a 1100px version of the artwork.
+- Markets search shows results as you type.
+- Touch screens get tap targets of at least about 36px for copy buttons, icon buttons, tabs, chart timeframes, the token page Back link and the footer links.
+- App copy no longer says the custodial app wallet signs swaps, sends, stakes or revokes. Signing is off on the hosted server, so the Chains, Trade, Approvals, Stake and token pages now say trading from the app wallet is coming, and the token page links to the market instead.
 
 ### Fixed
 - Chain RPCs: a request that fails on the network (Robinhood Chain's public RPC sometimes sends its CORS header twice, which the browser rejects) or with a 5xx is retried once. After an HTTP 429 the RPC host gets a cooldown of about 10 seconds that every call shares, and the last value is kept in the meantime. The Elysium block ticker skips background tabs and backs off to 10, 20, 40 and at most 60 seconds while the RPC fails, and shows "—" instead of "RPC unreachable" before its first answer.
@@ -44,33 +53,17 @@ All notable changes to this project are listed here.
 - Token page: a rare error when the honeypot result arrived before the token details.
 - Long addresses in Terminal messages no longer overflow the chat bubble on phones.
 - Watchlist entries saved without a symbol now fill in their name and symbol instead of showing `$?`.
-
-### Changed
-- No demonstration content left in the app. API Market, Skills, the sample trade board, the leaderboard, the approvals tab and the made-up billing figures are gone; each page shows live data or says plainly what is not available yet (Stake, recurring buys, signing on the hosted server). The ticker shows "RPC unreachable" instead of a guessed block.
-- Agent templates create real agents; the Agents Activity, Graph and Automations tabs show your own data.
-- Agent schedules are validated (400 for a format the runner does not understand).
-- App docs rewritten from `docs-src/app` to describe the app as it is.
-- Landing page: no invented example numbers.
-- The contract address shows "Soon" instead of the zero address until the token launches (landing CA pill and the two token cards on Stake), with no copy button. The placeholder stays in the config; setting the real address shows it again.
-
-### Fixed
 - Browser Back (and the phone back gesture) now returns to the previous page in the app, at the same scroll position. Before, every page change replaced the history entry, so Back left the app.
 - Long install commands no longer push the copy button out of view on phones.
 - The search button in the phone top bar no longer shrinks when the page title is long.
 - The honeypot screen no longer sends the zero address (the placeholder contract) to the scanners.
 - GeckoTerminal rate limits: after one, other requests wait for the cooldown instead of failing together, and each request retries up to twice.
 
-### Changed
-- Faster pages. The landing page no longer carries copies of the app and the docs (about 842 KB → 45 KB compressed), and "Launch App" opens `app.html` as a normal page. Old `index.html#app` and `#docs` links redirect. The temple artwork and the Elysium logo are served as cacheable files instead of inline data (the app drops from about 433 KB to 93 KB compressed), and phones get a 1100px version of the artwork.
-- Markets search shows results as you type.
-- Touch screens get tap targets of at least about 36px for copy buttons, icon buttons, tabs, chart timeframes, the token page Back link and the footer links.
-
-### Added
-- Wallet page: Send and Swap forms for the app wallet, shown only when the server has signing on. The server quotes first, the app shows the confirmation text, the wallet you signed in with signs that text (free, no transaction), and only then does the server sign and broadcast. Swap covers Base and Solana; Robinhood Chain is send only.
-- Wallet page: recent activity from `/wallet/history`, including refused and failed attempts.
-
-### Changed
-- App copy no longer says the custodial app wallet signs swaps, sends, stakes or revokes. Signing is off on the hosted server and the app has no send or swap flow yet, so the Chains, Trade, Approvals, Stake and token pages now say trading from the app wallet is coming, and the token page links to the market instead.
+### Security
+- Swap quotes are checked against an independent price of the token received: a quote that loses more than `WREN_MAX_PRICE_IMPACT_PCT` (10%) of the value, or an output token with no price, is refused. Before, the aggregator's own quote set the minimum output the later checks used.
+- The swap confirmation text the user signs states the minimum they receive, and token symbols are cleaned of control and line-break characters and cut to 16 characters.
+- Jupiter transactions may only create token accounts for the swap's own mints, once each.
+- A broadcast error counts as `failed` (outside the daily limit) only for known node rejections; any other error counts as `unknown`.
 
 ## [0.2.0] - 2026-12-05
 
@@ -131,6 +124,7 @@ All notable changes to this project are listed here.
 - Pons Advisor token and wallet checks.
 - Honeypot filtering on every live list.
 
-[Unreleased]: https://github.com/wrenagent-app/wren/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/wrenagent-app/wren/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/wrenagent-app/wren/releases/tag/v0.3.0
 [0.2.0]: https://github.com/wrenagent-app/wren/releases/tag/v0.2.0
 [0.1.0]: https://github.com/wrenagent-app/wren/releases/tag/v0.1.0

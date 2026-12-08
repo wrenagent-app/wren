@@ -17,7 +17,7 @@ import { mediaRoutes } from './routes/media.js';
 import { createAgentRunner } from './services/agents.js';
 import { createTiers } from './services/tiers.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.3.0';
 
 /**
  * Build the Express app. `deps` lets tests inject a db and a mocked Anthropic client factory.
