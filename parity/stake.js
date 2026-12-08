@@ -87,7 +87,7 @@ const STAKE=(()=>{
   const msg=(t,kind='')=>{const m=$('#stkMsg');if(m){m.className='stk-msg '+kind;m.innerHTML=t;if(kind&&m.scrollIntoView)m.scrollIntoView({block:'center',behavior:'smooth'})}};
   // Privy answers "Authorization revoked" (or a similar auth error) when the sign-in session behind its embedded
   // wallet has gone stale; signing in to Privy again fixes it
-  const privyStale=e=>{try{return !!(e&&e.fromWallet&&BE.usesPrivy()&&/authori[sz]|revoked|unauthori|expired|session|\b40[13]\b/i.test(e.message||''))}catch(x){return false}};
+  const privyStale=e=>{try{return !!(e&&e.fromWallet&&BE.privyEmbedded()&&/authori[sz]|revoked|unauthori|expired|session|\b40[13]\b/i.test(e.message||''))}catch(x){return false}};
   function fail(e){
     const m=e&&e.message||String(e);
     if(e&&(e.code===4001||/reject|denied|cancel/i.test(m)))return msg(`${I('alert')}<span>Cancelled in your wallet. Nothing was sent.</span>`,'bad');
