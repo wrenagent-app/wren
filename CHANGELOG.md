@@ -4,6 +4,12 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Fixed
+- When a Privy wallet connected but the server sign-in did not finish, the header showed the wallet address as if signed in, while the Terminal answered only with built-in commands. With a server set, only a server session now counts as signed in: the header shows Sign in until it does.
+- The Terminal says when the AI is on but you are not signed in, and offers a Sign in button in place of a dead end.
+- Terminal lists show a short contract address when two tokens share a symbol, so copycat launches can be told apart.
+- Built-in commands read "hottest", "popular", "pumping" and "gainers" as a request for trending tokens.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
