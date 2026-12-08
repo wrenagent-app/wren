@@ -65,10 +65,25 @@ const STAKE=(()=>{
     return {eth,from};
   }
   const msg=(t,kind='')=>{const m=$('#stkMsg');if(m){m.className='stk-msg '+kind;m.innerHTML=t}};
+  // before the wallet opens: simulate the transaction on Robinhood Chain and check the wallet has the ETH for gas,
+  // so a failure is explained here (and nothing is sent) instead of a bare "transaction failed" in the wallet
+  const ethTxt=w=>{const n=Number(w)/1e18;return n===0?'0':n<1e-6?'less than 0.000001':n>=1?n.toLocaleString('en-US',{maximumFractionDigits:4}):n.toPrecision(2).replace(/(\.\d*?)0+$/,'$1')};
+  async function preflight(w,q,label){
+    const r=(m,p)=>LIVE.x.rpc('rh',m,p,0);
+    const [bal,gp]=await Promise.all([r('eth_getBalance',[w.from,'latest']),r('eth_gasPrice',[])]);
+    let gas;try{gas=BigInt(await r('eth_estimateGas',[q]))}
+    catch(e){throw new Error(`${label} would fail on Robinhood Chain (${(e&&e.message||'').replace(/\.$/,'')}). Nothing was sent.`)}
+    const need=gas*BigInt(gp)*3n/2n;
+    if(BigInt(bal)<need)throw new Error(`${label} needs about ${ethTxt(need)} ETH for gas on Robinhood Chain, and ${shortA(w.from)} has ${ethTxt(BigInt(bal))}. Send a little ETH on Robinhood Chain (chain 4663) to this wallet, then try again. Nothing was sent.`);
+    return '0x'+(gas*5n/4n).toString(16);
+  }
   // send one transaction from the user's wallet and wait for Robinhood Chain to include it
   async function send(w,tx,label){
+    const q={from:w.from,value:'0x0',...tx};
+    msg(`${I('activity')}<span>${label}: checking on Robinhood Chain…</span>`);
+    q.gas=await preflight(w,q,label);
     msg(`${I('wallet')}<span>${label}: confirm in your wallet…</span>`);
-    const hash=await w.eth.request({method:'eth_sendTransaction',params:[{from:w.from,value:'0x0',...tx}]});
+    const hash=await w.eth.request({method:'eth_sendTransaction',params:[q]});
     msg(`${I('activity')}<span>${label}: sent, waiting for Robinhood Chain… <a href="${EXP}/tx/${hash}" target="_blank" rel="noopener">${shortA(hash)}</a></span>`);
     for(let i=0;i<120;i++){const r=await LIVE.x.rpc('rh','eth_getTransactionReceipt',[hash],0).catch(()=>null);
       if(r&&r.status){if(r.status!=='0x1')throw new Error(label+' failed on-chain. Nothing was moved; see '+shortA(hash)+' on the explorer.');return r}
