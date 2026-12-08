@@ -82,7 +82,22 @@ const STAKE=(()=>{
     }
     return {eth,from};
   }
-  const msg=(t,kind='')=>{const m=$('#stkMsg');if(m){m.className='stk-msg '+kind;m.innerHTML=t}};
+  const msg=(t,kind='')=>{const m=$('#stkMsg');if(m){m.className='stk-msg '+kind;m.innerHTML=t;if(kind&&m.scrollIntoView)m.scrollIntoView({block:'center',behavior:'smooth'})}};
+  // Privy answers "Authorization revoked" (or a similar auth error) when the sign-in session behind its embedded
+  // wallet has gone stale; signing in to Privy again fixes it
+  const privyStale=e=>{try{return !!(e&&e.fromWallet&&BE.usesPrivy()&&/authori[sz]|revoked|unauthori|expired|session|\b40[13]\b/i.test(e.message||''))}catch(x){return false}};
+  function fail(e){
+    const m=e&&e.message||String(e);
+    if(e&&(e.code===4001||/reject|denied|cancel/i.test(m)))return msg(`${I('alert')}<span>Cancelled in your wallet. Nothing was sent.</span>`,'bad');
+    if(privyStale(e))return msg(`${I('alert')}<span>Privy did not sign (“${esc(m.replace(/\.$/,''))}”): its sign-in session for your wallet has expired. Sign in to Privy again with the same email, then press the button again.<span style="display:block;margin:10px 0"><button class="btn ghost sm" data-stk="reauth">${I('wallet')}Sign in to Privy again</button></span>If it keeps happening, turn off the browser's tracker or cookie blocking for this site, or open it in Chrome.</span>`,'bad');
+    msg(`${I('alert')}<span>${esc(m)}</span>`,'bad');
+  }
+  async function reauth(){
+    msg(`${I('wallet')}<span>Signing in to Privy again…</span>`);
+    try{const eth=await BE.walletAgain();const [a]=await eth.request({method:'eth_accounts'});
+      msg(`${I('check')}<span>Signed in to Privy again${a?' as '+shortA(a):''}. Press the button again.</span>`,'ok')}
+    catch(e){msg(`${I('alert')}<span>Privy sign-in did not finish (${esc(e&&e.message||String(e))}). Try again, or open this page in Chrome.</span>`,'bad')}
+  }
   // before the wallet opens: simulate the transaction on Robinhood Chain and check the wallet has the ETH for gas,
   // so a failure is explained here (and nothing is sent) instead of a bare "transaction failed" in the wallet
   const ethTxt=w=>{const n=Number(w)/1e18;return n===0?'0':n<1e-6?'less than 0.000001':n>=1?n.toLocaleString('en-US',{maximumFractionDigits:4}):n.toPrecision(2).replace(/(\.\d*?)0+$/,'$1')};
@@ -101,7 +116,8 @@ const STAKE=(()=>{
     msg(`${I('activity')}<span>${label}: checking on Robinhood Chain…</span>`);
     q.gas=await preflight(w,q,label);
     msg(`${I('wallet')}<span>${label}: confirm in your wallet…</span>`);
-    const hash=await w.eth.request({method:'eth_sendTransaction',params:[q]});
+    let hash;try{hash=await w.eth.request({method:'eth_sendTransaction',params:[q]})}
+    catch(e){if(e&&typeof e==='object')try{e.fromWallet=true}catch(x){}throw e}
     msg(`${I('activity')}<span>${label}: sent, waiting for Robinhood Chain… <a href="${EXP}/tx/${hash}" target="_blank" rel="noopener">${shortA(hash)}</a></span>`);
     for(let i=0;i<120;i++){const r=await rh('eth_getTransactionReceipt',[hash],0).catch(()=>null);
       if(r&&r.status){if(r.status!=='0x1')throw new Error(label+' failed on-chain. Nothing was moved; see '+shortA(hash)+' on the explorer.');return r}
@@ -134,7 +150,7 @@ const STAKE=(()=>{
         await send(w,{to:addr(),data:SEL.setDur+pad(BigInt(Math.round(d*86400)))},'Set pool length to '+d+' days');msg(`${I('check')}<span>The next pool runs ${d} days.</span>`,'ok')}
       else if(kind==='unalloc'){await send(w,{to:addr(),data:SEL.wUnalloc+pad(w.from)},'Withdraw unallocated rewards');msg(`${I('check')}<span>Unallocated rewards sent to your wallet.</span>`,'ok')}
       await read().catch(()=>{});
-    }catch(e){const t=e&&(e.code===4001||/reject|denied|cancel/i.test(e.message||''))?'Cancelled in your wallet. Nothing was sent.':(e&&e.message||String(e));msg(`${I('alert')}<span>${esc(t)}</span>`,'bad')}
+    }catch(e){fail(e)}
     finally{S.busy=false;paint()}
   }
 
@@ -244,7 +260,7 @@ const STAKE=(()=>{
       const r=await send(w,{data:A.bytecode+pad(TOKEN)+pad(own)+pad(BigInt(Math.round(days*86400)))},'Deploy WrenStaking');
       const at=r.contractAddress;
       msg(`${I('check')}<span>Deployed at <b class="mono">${at}</b>. <a href="${EXP}/address/${at}" target="_blank" rel="noopener">Explorer</a> · <a href="#/stake" data-stkpreview="${at}">Open it on the Stake page</a> (only in this browser until it is announced).</span>`,'ok');
-    }catch(e){msg(`${I('alert')}<span>${esc(e&&e.message||String(e))}</span>`,'bad')}
+    }catch(e){fail(e)}
   }
 
   /* ---------- wiring ---------- */
@@ -253,7 +269,7 @@ const STAKE=(()=>{
   {const _la=LIVE.after;LIVE.after=(b,a)=>{_la(b,a);if(b==='stake'&&a==='deploy')fillDeploy();else if(b==='stake'&&live())fill()}}
   document.addEventListener('click',e=>{
     let x;
-    if(x=e.target.closest('[data-stk]')){e.preventDefault();if(x.dataset.stk==='connect'){wallet().then(w=>{S.who=w.from;paint();return read().catch(()=>{}).then(paint)}).catch(err=>toast(err.message));return}act(x.dataset.stk);return}
+    if(x=e.target.closest('[data-stk]')){e.preventDefault();if(x.dataset.stk==='reauth'){if(!S.busy)reauth();return}if(x.dataset.stk==='connect'){wallet().then(w=>{S.who=w.from;paint();return read().catch(()=>{}).then(paint)}).catch(err=>toast(err.message));return}act(x.dataset.stk);return}
     if(x=e.target.closest('[data-stkmode]')){S.mode=x.dataset.stkmode;paint();if($('#stkAmt'))$('#stkAmt').value='';return}
     if(x=e.target.closest('[data-stkpct]')){const i=S.info;if(!i)return;const b=S.mode==='stake'?i.wallet:i.staked;const p=BigInt(x.dataset.stkpct);const v=p===100n?b:b*p/100n;const inp=$('#stkAmt');if(inp)inp.value=plain(v);return}
     if(x=e.target.closest('[data-dp="go"]')){e.preventDefault();deploy();return}

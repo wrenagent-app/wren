@@ -230,7 +230,10 @@ const BE=(()=>{
   async function wallet(){if(ls.get('pv')&&pvOn())return (await privy()).provider();if(window.ethereum)return window.ethereum;
     if(pvOn()){await privyLogin();if(ls.get('pv'))return (await privy()).provider()}
     throw new Error('No wallet found. Sign in, or open this page in a wallet app such as MetaMask.')}
-  return {after,base,call,on,signIn,signOut,wallet};
+  const usesPrivy=()=>!!(ls.get('pv')&&pvOn());
+  // Privy refused to sign with its current session: sign in to Privy again and hand back the fresh wallet
+  async function walletAgain(){const p=await privy();const u=await p.relogin();ls.set('pv','1');if(!base()){ls.set('addr',u.address);paintBtn()}return p.provider()}
+  return {after,base,call,on,signIn,signOut,usesPrivy,wallet,walletAgain};
 })();
 {const _la2=LIVE.after;LIVE.after=(b,a)=>{_la2(b,a);BE.after(b,a)}}
 /* BACKEND:END */
