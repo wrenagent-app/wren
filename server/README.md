@@ -29,7 +29,7 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `PORT` / `HOST` | `8787` / `127.0.0.1` | Listen address. Use `HOST=0.0.0.0` in containers. |
 | `WREN_DB` | `./data/wren.db` | SQLite file path. |
 | `WREN_MASTER_KEY` | **required** | 32-byte hex key (AES-256-GCM) that encrypts custodial private keys. Keep it in a secret manager. If you lose it, the custodial keys cannot be recovered. If it leaks, so do the keys. |
-| `ANTHROPIC_API_KEY` | empty | Needed for `/api/terminal/chat`. Without it the chat endpoint returns 503. |
+| `ANTHROPIC_API_KEY` | empty | Needed for `/api/terminal/chat`. Without it the chat endpoint returns 503. Spaces, line breaks, zero-width characters and surrounding quotes are removed. A key with any other character outside printable ASCII (often the "…" of a shortened copy) counts as not set: `/api/health` shows `ai.problem: "key_invalid_characters"`, and chat returns 503 `ai_key_invalid`. |
 | `WREN_MODEL` | `claude-sonnet-5-5` | Model used by the terminal. |
 | `WREN_MAX_TOKENS` | `16000` | `max_tokens` per model turn. |
 | `WREN_REFUSAL_FALLBACK` | `default` | Sends the server-side refusal fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) for models that support it. Set `off` to disable. |
@@ -269,7 +269,7 @@ Request body:
 - `chain` (optional): `ely`, `base`, `rh`, `sol` or `hyp`. Tells the model which chain the user is viewing.
 - `memory` (optional): when `true`, the user's most relevant memories (term overlap with the last message) are added to the system prompt.
 
-If `ANTHROPIC_API_KEY` is not set, the endpoint returns **503** `{ error: "ai_unavailable", message }`. Validation errors return a normal JSON 400. Otherwise the response is `Content-Type: text/event-stream` with these events:
+If `ANTHROPIC_API_KEY` is not set, the endpoint returns **503** `{ error: "ai_unavailable", message }`. If it holds a character that cannot be sent in an HTTP header, it returns **503** `{ error: "ai_key_invalid", message }`. Validation errors return a normal JSON 400. Otherwise the response is `Content-Type: text/event-stream` with these events:
 
 | event | data |
 |---|---|

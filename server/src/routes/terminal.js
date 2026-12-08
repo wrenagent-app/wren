@@ -43,6 +43,7 @@ export function terminalRoutes({ db, cfg, log, tiers, anthropicFactory, limiter 
 
   r.post('/terminal/chat', limiter, async (req, res) => {
     if (!cfg.anthropicApiKey) {
+      if (cfg.anthropicKeyProblem) throw new HttpError(503, 'ai_key_invalid', `The AI terminal is off: ${cfg.anthropicKeyProblem}`);
       throw new HttpError(503, 'ai_unavailable', 'The AI terminal is not configured on this server (ANTHROPIC_API_KEY is not set).');
     }
     const messages = validateMessages(req.body?.messages);
@@ -129,8 +130,11 @@ export function terminalRoutes({ db, cfg, log, tiers, anthropicFactory, limiter 
     } catch (e) {
       if (abort.signal.aborted) return;
       const status = e instanceof Anthropic.APIError ? e.status : undefined;
-      log.warn('chat_error', { userId: req.auth.userId, status, error: e.message });
-      send('error', { message: e instanceof Anthropic.APIError ? `AI provider error${status ? ` (${status})` : ''}` : 'chat failed', status: status ?? null });
+      log.warn('chat_error', { userId: req.auth.userId, status, kind: e?.constructor?.name, error: e.message });
+      // SDK errors that are not API errors happen before or while reading the stream (a request that could not be
+      // built, a stream cut off); their message names the cause and carries no secrets
+      const detail = !(e instanceof Anthropic.APIError) && e instanceof Anthropic.AnthropicError ? `: ${String(e.message).slice(0, 160)}` : '';
+      send('error', { message: e instanceof Anthropic.APIError ? `AI provider error${status ? ` (${status})` : ''}` : `chat failed${detail}`, status: status ?? null });
     } finally {
       res.end();
     }

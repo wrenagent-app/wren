@@ -15,6 +15,25 @@ function list(v, def = []) {
   return v.split(',').map((s) => s.trim()).filter(Boolean);
 }
 
+const KEY_INVISIBLE = /[\s\u200b-\u200d\u2060\ufeff]/g;
+const KEY_CHARS = /^[\x21-\x7e]+$/;
+/**
+ * An API key pasted into a hosting dashboard can pick up spaces, line breaks, zero-width characters or quotes;
+ * those are removed. Any other character outside printable ASCII (often the "…" of a shortened key, or a smart
+ * quote) cannot be sent in an HTTP header, so every AI request would fail before it leaves the server: the key is
+ * then treated as not set, and `problem` says why (never the key itself).
+ */
+export function cleanApiKey(raw) {
+  let key = String(raw ?? '').replace(KEY_INVISIBLE, '');
+  const q = /^(["'`])(.*)\1$/.exec(key);
+  if (q) key = q[2];
+  if (!key) return { key: '', problem: null };
+  if (!KEY_CHARS.test(key)) {
+    return { key: '', problem: 'ANTHROPIC_API_KEY contains a character that is not allowed in an API key (often the "…" of a shortened copy, or a smart quote). Copy the full key again from the Anthropic Console and paste it as the variable\'s value.' };
+  }
+  return { key, problem: null };
+}
+
 export function loadConfig(env = process.env) {
   const production = env.NODE_ENV === 'production';
   if (production && !list(env.WREN_FRONTEND_ORIGIN).length) {
@@ -38,7 +57,8 @@ export function loadConfig(env = process.env) {
     cookieSecure: bool(env.WREN_COOKIE_SECURE, production),
     cookieName: env.WREN_COOKIE_NAME || 'wren_session',
     masterKeyHex: env.WREN_MASTER_KEY || '',
-    anthropicApiKey: env.ANTHROPIC_API_KEY || '',
+    anthropicApiKey: cleanApiKey(env.ANTHROPIC_API_KEY).key,
+    anthropicKeyProblem: cleanApiKey(env.ANTHROPIC_API_KEY).problem,
     model: env.WREN_MODEL || 'claude-sonnet-5-5',
     maxTokens: num(env.WREN_MAX_TOKENS, 16000),
     // Server-side refusal fallback ("default" | "off"). Only sent for models that support it.
