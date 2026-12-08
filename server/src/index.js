@@ -12,6 +12,7 @@ const { app, db, log, agentRunner } = createApp(cfg);
 const server = app.listen(cfg.port, cfg.host, () => {
   log.info('listening', { version: VERSION, host: cfg.host, port: cfg.port, db: cfg.dbPath, origins: cfg.frontendOrigins, signing: cfg.enableSigning, ai: !!cfg.anthropicApiKey });
   agentRunner.start();
+  if (cfg.anthropicKeyProblem) log.warn('ai_key_invalid', { problem: cfg.anthropicKeyProblem });
   if (cfg.enableSigning) log.warn('wallet signing is ENABLED', { maxTxUsd: cfg.maxTxUsd, maxDailyUsd: cfg.maxDailyUsd });
 });
 server.requestTimeout = 0; // SSE chat streams can run long; per-route timeouts apply upstream

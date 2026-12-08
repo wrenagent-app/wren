@@ -80,7 +80,7 @@ export function createApp(cfg, deps = {}) {
   const api = express.Router();
   api.get('/health', (_req, res) => res.json({
     ok: true, version: VERSION, time: new Date().toISOString(),
-    ai: { configured: !!cfg.anthropicApiKey, model: cfg.model, perDay: cfg.chatPerDay || null }, agentRuns: agentRunner.enabled(), tiers: tiers.enabled(), signingEnabled: cfg.enableSigning,
+    ai: { configured: !!cfg.anthropicApiKey, ...(cfg.anthropicKeyProblem ? { problem: 'key_invalid_characters' } : {}), model: cfg.model, perDay: cfg.chatPerDay || null }, agentRuns: agentRunner.enabled(), tiers: tiers.enabled(), signingEnabled: cfg.enableSigning,
   }));
   // token logos: public, no session needed, its own (higher) rate limit since a list page loads dozens
   api.use(mediaRoutes({ log, limiter: limiters.media, cache: deps.ipfsCache, metaCache: deps.ipfsMetaCache }));

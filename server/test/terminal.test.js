@@ -158,3 +158,38 @@ test('terminal chat: daily limit per user returns 429 after WREN_CHAT_PER_DAY re
   const h = await s.api('GET', '/api/health');
   assert.equal(h.body.ai.perDay, 2);
 });
+
+test('API key: invisible characters and quotes are removed; any other non-ASCII character turns the AI off with a clear reason', async (t) => {
+  const { cleanApiKey } = await import('../src/config.js');
+  assert.deepEqual(cleanApiKey(' sk-ant-api03-AbC_d-1\n'), { key: 'sk-ant-api03-AbC_d-1', problem: null });
+  assert.deepEqual(cleanApiKey('"sk-ant-api03-x​"'), { key: 'sk-ant-api03-x', problem: null });
+  assert.deepEqual(cleanApiKey(''), { key: '', problem: null });
+  const bad = cleanApiKey('sk-ant-api03-abc…def');
+  assert.equal(bad.key, '');
+  assert.match(bad.problem, /not allowed in an API key/);
+  assert.doesNotMatch(bad.problem, /abc|def/);
+
+  const s = await startServer({ ANTHROPIC_API_KEY: 'sk-ant-api03-abc…def' });
+  t.after(() => s.close());
+  const h = await s.api('GET', '/api/health');
+  assert.equal(h.body.ai.configured, false);
+  assert.equal(h.body.ai.problem, 'key_invalid_characters');
+  assert.doesNotMatch(JSON.stringify(h.body), /abc/);
+  const { token } = await signIn(s.api);
+  const r = await s.api('POST', '/api/terminal/chat', { token, body: { messages: [{ role: 'user', content: 'hi' }] } });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, 'ai_key_invalid');
+  assert.match(r.body.message, /Copy the full key again/);
+});
+
+test('terminal chat: an SDK error that is not an API error names its cause', async (t) => {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const factory = () => ({ messages: { stream: () => ({ on() { return this; }, async finalMessage() { throw new Anthropic.AnthropicError('request ended without sending any chunks'); } }) },
+    beta: { messages: { stream: () => ({ on() { return this; }, async finalMessage() { throw new Anthropic.AnthropicError('request ended without sending any chunks'); } }) } } });
+  const s = await startServer({ ANTHROPIC_API_KEY: 'sk-test' }, { anthropicFactory: factory });
+  t.after(() => s.close());
+  const { token } = await signIn(s.api);
+  const r = await s.api('POST', '/api/terminal/chat', { token, body: { messages: [{ role: 'user', content: 'hi' }] }, raw: true });
+  const ev = parseSse(await r.text()).find((e) => e.event === 'error');
+  assert.equal(ev.data.message, 'chat failed: request ended without sending any chunks');
+});

@@ -497,7 +497,7 @@ The server runs on any Node 22 host, such as Railway, Render, Fly.io, a VPS or a
 
 ## Testing
 
-**Server:** 63 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, per-key usage and daily limits, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
+**Server:** 67 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, per-key usage and daily limits, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
 
 ```bash
 cd server && npm test
