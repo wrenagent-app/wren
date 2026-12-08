@@ -3316,6 +3316,9 @@ const STAKE=(()=>{
   async function fillDeploy(){try{const A=await art();const e=$('#dpSrc');if(e)e.textContent=A.compiler.version.split('+')[0]+' · sha256 '+A.sourceSha256.slice(0,12)+'…'}catch(e){}}
   async function deploy(){
     try{const A=await art();const w=await wallet();const own=(($('#dpOwner')||{}).value||'').trim()||w.from;if(!isAddr(own))throw new Error('The owner must be an address.');
+      // the owner signs the pool tools from the browser, which the server-held app wallet cannot do
+      if(BE.on()){const d=await BE.call('/wallet').catch(()=>null),aw=d&&d.addresses?[d.addresses.rh,d.addresses.base].filter(Boolean).map(x=>x.toLowerCase()):[];
+        if(aw.includes(own.toLowerCase()))throw new Error(`The owner cannot be your Wren app wallet (${shortA(own)}). The Wren server holds that key, and the owner tools on the Stake page (fund a pool, pool length, unallocated rewards) are signed from your own wallet in the browser, which the app wallet cannot do. Leave Owner empty to use the wallet you are signed in with (${shortA(w.from)}), or enter another wallet you hold yourself. Nothing was sent.`)}
       const days=Number(($('#dpDays')||{}).value);if(!(days>=1&&days<=365))throw new Error('Pool length is 1 to 365 days.');
       const r=await send(w,{data:A.bytecode+pad(TOKEN)+pad(own)+pad(BigInt(Math.round(days*86400)))},'Deploy WrenStaking');
       const at=r.contractAddress;
