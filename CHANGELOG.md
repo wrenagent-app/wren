@@ -5,7 +5,7 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
-- `@wrenagent/mcp` 0.1.3 (version set in `mcp/`, publishes with the `mcp-v0.1.3` tag): market and honeypot tools accept all 11 chains (`bnb`, `eth`, `arb`, `poly`, `avax` and `op` join `ely`, `base`, `rh`, `sol` and `hyp`), and `create_agent` describes the schedules the server runs. The install commands on the site and in the docs move to 0.1.3 once it is on npm.
+- `@wrenagent/mcp` 0.1.3 (version set in `mcp/`, publishes with the `mcp-v0.1.3` tag): market and honeypot tools accept all 11 chains (`bnb`, `eth`, `arb`, `poly`, `avax` and `op` join `ely`, `base`, `rh`, `sol` and `hyp`), and `create_agent` describes the schedules the server runs. The install commands on the site, in the README and in the docs pin 0.1.3.
 - Privacy and Terms pages (`privacy.html`, `terms.html`), linked from the landing page, the docs and the app sidebar, and listed in `sitemap.xml`.
 - A 404 page for the site, with links back to the landing page, the app and the docs.
 - Markets → Chains lists HyperEVM (read-only), so the grid shows all 11 chains.

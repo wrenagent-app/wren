@@ -32,9 +32,9 @@ A honeypot and contract-risk screen. Run it before buying.
 | Chain | Sources |
 |---|---|
 | Base | GoPlus, and a honeypot.is buy-and-sell simulation |
-| BNB Chain, Ethereum | GoPlus, and a honeypot.is buy-and-sell simulation (MCP releases after 0.1.2) |
+| BNB Chain, Ethereum | GoPlus, and a honeypot.is buy-and-sell simulation (`@wrenagent/mcp` 0.1.3 and later) |
 | Robinhood Chain | GoPlus |
-| Arbitrum, Polygon, Avalanche, Optimism | GoPlus (MCP releases after 0.1.2) |
+| Arbitrum, Polygon, Avalanche, Optimism | GoPlus (`@wrenagent/mcp` 0.1.3 and later) |
 | Solana | GoPlus (mint, freeze and balance authorities) |
 | Elysium, HyperEVM | No public source yet. The result points to the app, which runs its own bytecode check and sell simulation and measures the sell tax. |
 
