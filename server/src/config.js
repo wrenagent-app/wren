@@ -53,6 +53,8 @@ export function loadConfig(env = process.env) {
     memoryContextCount: num(env.WREN_MEMORY_CONTEXT_COUNT, 8),
     // $WREN holder tiers (services/tiers.js). Off until WREN_TOKEN_ADDRESS is a real Robinhood Chain contract.
     token: { address: env.WREN_TOKEN_ADDRESS || '0x0000000000000000000000000000000000000000' },
+    // The WrenStaking contract (contracts/src/WrenStaking.sol). $WREN staked there counts toward tiers.
+    staking: { address: env.WREN_STAKING_ADDRESS || '0x0000000000000000000000000000000000000000' },
     tiers: {
       cacheSec: num(env.WREN_TIER_CACHE_SEC, 300),
       freeAgents: num(env.WREN_TIER_FREE_AGENTS, 2),

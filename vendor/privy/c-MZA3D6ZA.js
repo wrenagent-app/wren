@@ -1,1 +1,0 @@
-import{wa as a}from"./c-7TJ4WLVZ.js";var r=({address:s,nonce:e,chain:n})=>a({address:s,nonce:e,domain:window.location.host,uri:window.location.origin,chain:n});var d=Symbol("solana-funding-plugin"),l=Symbol("solana-ledger-plugin");export{r as a,d as b,l as c};

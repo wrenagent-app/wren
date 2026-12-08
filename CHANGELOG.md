@@ -4,6 +4,18 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+### Added
+- $WREN staking: `contracts/src/WrenStaking.sol`, a single-token pool on Robinhood Chain (stake $WREN, earn $WREN) based on Synthetix StakingRewards. No lock and no fee. Rewards come only from pools the owner funds, paid out over 1 to 365 days and split by share of the total staked. The owner can never move stakes, earned rewards or scheduled rewards, and can only take back unallocated rewards. 14 Hardhat tests, including a randomized solvency run.
+- Stake page (`#/stake`) for the deployed contract: reward pool, current rate, your stake and live rewards, Stake/Withdraw with 25/50/75/Max, Claim, and Withdraw all and claim. Transactions are signed by your own wallet (Privy or a browser wallet) with an approval for exactly the amount. The page compares the live contract code with the compiled source before enabling anything. The owner sees a panel to fund pools, set the pool length and handle unallocated rewards.
+- Deploy tool for the team at `#/stake/deploy`, deploying the committed bytecode from the owner's wallet. Until an address is set in the app, the Stake page keeps saying staking has not started.
+- `contracts/deploy/WrenStaking.json` (bytecode, ABI, compiler settings) and `WrenStaking.input.json` (standard JSON input for explorer verification). CI recompiles and fails if they differ from the source.
+- Server: with `WREN_STAKING_ADDRESS` set, $WREN staked from the sign-in wallet or the app wallet counts toward holder tiers. `/token` reports the staking contract.
+- Docs: $WREN staking page (`docs.html#/app/stake`).
+
+### Changed
+- The Privy wallet knows Robinhood Chain (chain 4663) as well as Base, so Privy users can stake.
+- The $WREN page no longer says nothing is staked: holding is still enough for a tier, and staking is separate and optional.
+
 ### Fixed
 - When a Privy wallet connected but the server sign-in did not finish, the header showed the wallet address as if signed in, while the Terminal answered only with built-in commands. With a server set, only a server session now counts as signed in: the header shows Sign in until it does.
 - The Terminal says when the AI is on but you are not signed in, and offers a Sign in button in place of a dead end.

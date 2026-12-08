@@ -1,1 +1,0 @@
-import{L as i}from"./c-NAYSS55W.js";import{b as r,g as s,h as a}from"./c-JGMZWTQG.js";import{b as l}from"./c-3POUIAFT.js";import{e}from"./c-7SW4JVF5.js";var o=e(l(),1);var p=({onClick:t,text:c})=>(0,o.jsxs)(s,{onClick:t,children:[(0,o.jsx)(a,{children:(0,o.jsx)(i,{})}),(0,o.jsx)(r,{children:c})]});export{p as a};

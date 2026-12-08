@@ -121,7 +121,7 @@ const REAL=(()=>{
           <div class="lv-srcrow"><span>AI messages</span><b>${!P.ai.configured?'AI off':t.aiPerDay?n(t.aiPerDay)+' / day':'No limit'}</b></div>
           <div class="lv-srcrow"><span>Agents</span><b>${t.maxAgents==null?'No limit':t.maxAgents}</b></div>
           <div class="lv-srcrow"><span>Fastest schedule</span><b>${t.minIntervalH<=1?'Hourly':'Every '+t.minIntervalH+' hours'}</b></div></div>`).join('')}</div>
-        <p class="fine">Read live from <span class="mono">GET /plans</span>.${P.tiers.enabled?` Nothing is staked or locked: the server reads your balance. <a href="#/wren">How tiers work</a>.`:''}</p>`}
+        <p class="fine">Read live from <span class="mono">GET /plans</span>.${P.tiers.enabled?` Holding is enough: the server reads your balance. <a href="#/wren">How tiers work</a>.`:''}</p>`}
       catch(e){tt.innerHTML=`<div class="eyebrow">Limits by plan</div>${fail(e)}`}}
     const u=$('#usageBox');if(u){try{const g=await BE.call('/usage');const per=g.ai.perDay,used=g.ai.used||0;const bar=(v,m)=>m?`<div class="rl-bar"><i style="width:${Math.min(100,v/m*100)}%"></i></div>`:'';
       const keys=g.keys||[];
@@ -251,14 +251,14 @@ const REAL=(()=>{
       <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn ghost" href="#/token/rh/${a.toLowerCase()}">${I('chart')}Token page</a><a class="btn ghost" href="https://dexscreener.com/robinhood/${a.toLowerCase()}" target="_blank" rel="noopener">${I('ext')}DexScreener</a></div>
       <p class="fine" style="margin-top:10px">This is the only official $${N.toUpperCase()} contract. Check the address before you buy.</p></div>`}
   function pageWren(){
-    return `<div class="page">${head('Account','coins','$'+N.toUpperCase(),`Hold $${N.toUpperCase()} to raise your limits in ${N}. Nothing is staked, locked or sent: the server only reads your balance.`)}${tabs('pTabs',PTABS,'wren','sm')}
+    return `<div class="page">${head('Account','coins','$'+N.toUpperCase(),`Hold $${N.toUpperCase()} to raise your limits in ${N}. Holding is enough: nothing is sent or locked, the server only reads your balance.`)}${tabs('pTabs',PTABS,'wren','sm')}
      ${wrenCa()}
      <div id="wrTiers" style="margin-top:14px">${skel}</div>
      <div id="wrMine" style="margin-top:14px"></div>
      <div class="card stepc" style="margin-top:14px"><div class="eyebrow">How it works</div>
-      <div class="lv-srcrow"><div><b>Where the balance comes from</b><small class="muted" style="display:block">$${N.toUpperCase()} on Robinhood Chain, in the wallet you sign in with plus your ${N} app wallet. Read with balanceOf, refreshed every few minutes.</small></div></div>
+      <div class="lv-srcrow"><div><b>Where the balance comes from</b><small class="muted" style="display:block">$${N.toUpperCase()} on Robinhood Chain, in the wallet you sign in with plus your ${N} app wallet${typeof STAKE!=='undefined'&&STAKE.live()?`, and $${N.toUpperCase()} those wallets have <a href="#/stake">staked</a>`:''}. Read with balanceOf, refreshed every few minutes.</small></div></div>
       <div class="lv-srcrow"><div><b>What a tier changes</b><small class="muted" style="display:block">The daily allowance for the AI terminal and agent runs, how many agents you can keep, and how often an agent may run. Markets, honeypot checks, the Watchlist and the MCP stay free for everyone.</small></div></div>
-      <div class="lv-srcrow"><div><b>What it never does</b><small class="muted" style="display:block">No tokens are moved, locked or staked, and there is no reward or yield. Sell or move your $${N.toUpperCase()} and the tier follows the new balance.</small></div></div>
+      <div class="lv-srcrow"><div><b>What it never does</b><small class="muted" style="display:block">Holding moves nothing and locks nothing, and holding pays no reward or yield. Sell or move your $${N.toUpperCase()} and the tier follows the new balance. <a href="#/stake">Staking</a> is separate and optional.</small></div></div>
       <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn light" href="https://ponsfamily.com" target="_blank" rel="noopener">${I('ext')}Get $${N.toUpperCase()} on Pons</a><a class="btn ghost" href="docs.html#/app/wren">${I('book')}Read the docs</a></div></div></div>`;
   }
   async function fillWren(){

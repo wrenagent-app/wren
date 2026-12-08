@@ -36,6 +36,14 @@ Only the latest commit on `main` is supported.
 - **Read-only chains:** Elysium, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism are read-only on the server.
 - **Who can move funds:** API keys and agent runs can never call the signing endpoints. Scheduled agents never move funds.
 
+### Staking contract
+- `contracts/src/WrenStaking.sol` holds staked $WREN and funded reward pools on Robinhood Chain. Every transaction comes from the user's own wallet; the Wren server never holds a stake or signs for one.
+- The owner can fund pools, set the next pool's length between pools, and take back only unallocated rewards (due while nothing was staked, plus rounding). Stakes, earned rewards and rewards scheduled in a funded pool cannot be moved by the owner. `recoverERC20` refuses $WREN, `renounceOwnership` is disabled, and ownership moves in two steps.
+- `notifyRewardAmount` fails unless the contract holds every token it owes after the new pool. Stake amounts are credited by the balance change.
+- The app approves exactly the amount staked and compares the live contract code with `contracts/deploy/WrenStaking.json` (built from the source in CI) before it enables any action.
+- The staking address is only announced on the Stake page and on @wrenagentapp. Wren never sends staking links by DM.
+- Reports about the staking contract follow the process above. It has not had an external audit.
+
 ## Running a server responsibly
 
 - Generate `WREN_MASTER_KEY` with `openssl rand -hex 32`, store it in your host's secret manager, and back it up. Losing it makes every custodial wallet unrecoverable.
