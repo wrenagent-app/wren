@@ -18,6 +18,7 @@ All notable changes to this project are listed here.
 - The $WREN page no longer says nothing is staked: holding is still enough for a tier, and staking is separate and optional.
 
 ### Fixed
+- Stake page: when Privy refuses to sign with a stale session ("Authorization revoked"), the page says so and offers a "Sign in to Privy again" button instead of only showing the raw error. Errors from the chain itself (a revert, too little ETH) keep their own messages. Result messages scroll into view on phones.
 - When a Privy wallet connected but the server sign-in did not finish, the header showed the wallet address as if signed in, while the Terminal answered only with built-in commands. With a server set, only a server session now counts as signed in: the header shows Sign in until it does.
 - The Terminal says when the AI is on but you are not signed in, and offers a Sign in button in place of a dead end.
 - Terminal lists show a short contract address when two tokens share a symbol, so copycat launches can be told apart.

@@ -67,6 +67,20 @@ window.WrenPrivy = {
     });
   },
   logout() { return S.api ? S.api.logout() : Promise.resolve(); },
+  // Signs out of Privy and opens its sign-in again. Used when Privy refuses to sign with the session it has
+  // ("Authorization revoked"): a fresh sign-in gives the embedded wallet a fresh session.
+  async relogin() {
+    if (S.api && S.authenticated) {
+      await S.api.logout();
+      if (S.authenticated) {
+        await new Promise((r) => {
+          const t = setTimeout(() => { off(); r(); }, 8000);
+          const off = this.onChange((s) => { if (!s.authenticated) { clearTimeout(t); off(); r(); } });
+        });
+      }
+    }
+    return this.login();
+  },
   // EIP-1193 provider of the active wallet: signs the server's sign-in message and the user's own staking transactions.
   async provider() { if (!S.wallet) throw new Error('No wallet connected'); return S.wallet.getEthereumProvider(); },
 };
