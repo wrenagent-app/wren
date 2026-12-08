@@ -24,6 +24,8 @@ CI runs the same command on a fresh checkout and fails if either file changes.
 ## Deploy
 
 1. Open `https://wrenagent.app/app.html#/stake/deploy` with the owner's wallet on Robinhood Chain. It deploys `deploy/WrenStaking.json` with the official $WREN address, the owner (your wallet unless you enter another) and the first pool length. It costs about 1.4 million gas.
+
+   When Robinhood Chain has the standard CREATE2 deployment proxy (`0x4e59b44847b379578588920ca78fbf26c0b4956c`, [Arachnid/deterministic-deployment-proxy](https://github.com/Arachnid/deterministic-deployment-proxy); the app checks its code byte for byte), the deploy goes through it, with a fresh random salt. To the wallet it is then an ordinary contract call, which some wallet apps send when they refuse a contract-creation transaction. The owner is a constructor argument, so the proxy holds no role. The deployed code is the same as a direct deploy.
 2. Open the result from the link it shows. Only that browser sees the address until it is announced. Check that the code check reads **Matches the repo**.
 3. Set the address as `STAKE_ADDR` in `parity/stake.js`, rebuild with `./scripts/build.sh`, and set `WREN_STAKING_ADDRESS` on the server.
 4. Announce the address, then fund the first pool from the owner panel on the Stake page.
