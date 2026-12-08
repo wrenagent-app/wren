@@ -25,7 +25,7 @@ jobs:
       - name: Collect the static site
         run: |
           mkdir -p _site/brand
-          cp index.html app.html docs.html _site/
+          cp index.html app.html docs.html privacy.html terms.html 404.html _site/
           cp brand/*.png brand/*.svg brand/*.jpg _site/brand/
           mkdir -p _site/theme && cp theme/temple.webp theme/temple-t.webp theme/temple-m.webp _site/theme/
           cp robots.txt sitemap.xml manifest.webmanifest sw.js _site/

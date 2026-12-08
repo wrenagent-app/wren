@@ -33,7 +33,7 @@ old_wyg = re.search(r"\[\['bot','Terminal','One place to ask.*?\]\]\n", s)
 if old_wyg:
     s = s.replace(old_wyg.group(0), "[['msg','Terminal','Ask, research and trade in plain language.'],['wallet','App wallet',`${N} holds the key for you on Base, Robinhood Chain and Solana.`],['bot','Agents','Named agents with a goal and a notes log. With a schedule, the server runs them while its AI is on.'],['plug','Your AI tools',`Use ${N} from Claude or Cursor through the MCP.`]]\n", 1)
 sub1('<div class="wyg-foot"><span>${I(\'shield\')}Session-gated money paths</span><span>${I(\'zap\')}On-chain deposit confirm</span><span>${I(\'key\')}Wallet sign-in · free to start</span></div>',
-     '<div class="wyg-foot"><span>${I(\'key\')}Sign to prove ownership, no gas</span><span>${I(\'lock\')}No email, no password</span><span>${I(\'zap\')}Free to start</span></div>')
+     '<div class="wyg-foot"><span>${I(\'key\')}Sign to prove ownership, no gas</span><span>${I(\'lock\')}Email or wallet, no password</span><span>${I(\'zap\')}Free to start</span></div>')
 sub1("<div class=\"w\">MetaMask · WalletConnect · Coinbase · sign to prove ownership (no gas)</div>",
      "<div class=\"w\">MetaMask · WalletConnect · Coinbase. Just looking? <a href=\"#/markets\">Browse markets</a> without signing in.</div>")
 sub1("<div class=\"msg a\"><span class=\"av\">${LOGO}</span><div>${m.t==='…'?'<span class=\"typing\"><span></span><span></span><span></span></span>':esc(m.t)}</div></div>",

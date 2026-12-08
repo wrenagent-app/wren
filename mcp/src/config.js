@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export const VERSION = '0.1.2';
+export const VERSION = '0.1.3';
 export const PKG = '@wrenagent/mcp';
 export const DEFAULT_API = 'https://api.wrenagent.app/api';
 

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms · Wren</title>
+<meta name="description" content="The terms for using the hosted Wren service: the site, the app, the Wren API and the MCP package.">
+<link rel="canonical" href="https://wrenagent.app/terms.html">
+<link rel="icon" type="image/png" href="brand/favicon-32.png">
+<link rel="apple-touch-icon" href="brand/pwa-192.png">
+<meta name="theme-color" content="#130f0b">
+<meta name="twitter:site" content="@wrenagentapp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('wren-docs-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+:root{
+  --background:40 45% 96%; --foreground:30 32% 17%; --card:40 50% 98.5%;
+  --brand:34 48% 44%; --muted:36 30% 90%; --muted-fg:30 14% 40%; --border:34 25% 82%;
+  --code-bg:36 32% 92%; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --background:30 22% 8%; --foreground:38 30% 88%; --card:30 20% 10.5%;
+    --brand:36 56% 64%; --muted:30 16% 14%; --muted-fg:34 14% 64%; --border:30 14% 21%;
+    --code-bg:30 16% 15%; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --background:30 22% 8%; --foreground:38 30% 88%; --card:30 20% 10.5%;
+  --brand:36 56% 64%; --muted:30 16% 14%; --muted-fg:34 14% 64%; --border:30 14% 21%;
+  --code-bg:30 16% 15%; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:hsl(var(--background));color:hsl(var(--foreground));font:16px/1.7 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:hsl(var(--brand));text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+.top{max-width:760px;margin:0 auto;padding:22px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mark{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:hsl(var(--foreground));font:600 22px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em}
+.mark img{width:30px;height:30px;border-radius:50%}
+.top nav{display:flex;gap:18px;font-size:14px}
+.top nav a{color:hsl(var(--muted-fg));text-decoration:none}
+.top nav a:hover,.top nav a[aria-current]{color:hsl(var(--foreground))}
+main{max-width:760px;margin:0 auto;padding:40px 16px 24px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:hsl(var(--brand));margin:0 0 10px}
+h1{font:600 clamp(40px,7vw,56px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0 0 12px;letter-spacing:-.01em}
+.updated{color:hsl(var(--muted-fg));font-size:14px;margin:0 0 28px}
+.lede{font-size:18px;color:hsl(var(--foreground));margin:0 0 28px}
+.box{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:14px;padding:18px 22px;margin:0 0 32px}
+.box h2{margin-top:0;font-size:22px}
+.box ul{margin-bottom:0}
+h2{font:600 28px/1.2 "Cormorant Garamond",Georgia,serif;margin:40px 0 10px}
+h3{font-size:16px;font-weight:600;margin:24px 0 6px}
+p,ul{margin:0 0 14px}
+ul{padding-left:22px}
+li{margin:0 0 6px}
+code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:hsl(var(--code-bg));padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+hr{border:0;border-top:1px solid hsl(var(--border));margin:40px 0 0}
+footer{max-width:760px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:13px;color:hsl(var(--muted-fg))}
+footer a{color:hsl(var(--muted-fg));text-decoration:none}
+footer a:hover{color:hsl(var(--foreground));text-decoration:underline}
+@media (max-width:520px){.top nav{gap:14px;font-size:13px}main{padding-top:28px}.box{padding:16px}}
+@media (pointer:coarse){.top nav a,footer a{padding:6px 0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="index.html"><img src="brand/wren-icon-192.png" alt="">Wren</a>
+  <nav aria-label="Site"><a href="app.html#/overview">App</a><a href="docs.html">Docs</a><a href="https://github.com/wrenagent-app/wren">GitHub</a></nav>
+</header>
+<main>
+  <p class="eyebrow">Legal</p>
+  <h1>Terms</h1>
+  <p class="updated">Last updated 8 December 2026</p>
+  <p class="lede">These terms cover the hosted Wren service: the site at wrenagent.app, the app, the Wren API at <code>api.wrenagent.app</code> and the <code>@wrenagent/mcp</code> package when it talks to that API. By using the service you agree to them.</p>
+
+  <section class="box" aria-labelledby="short">
+    <h2 id="short">The short version</h2>
+    <ul>
+      <li>Wren shows data, risk checks and AI text. None of it is financial advice.</li>
+      <li>A token that passes the checks can still lose you money.</li>
+      <li>Onchain transactions cannot be reversed.</li>
+      <li>The service is in beta and provided as is.</li>
+    </ul>
+  </section>
+
+  <h2 id="what">1. What Wren is</h2>
+  <p>Wren is an onchain trading terminal: live markets, token pages, Token Radar, a honeypot screen, an AI terminal, scheduled agents, memory and a vault. Its source code is public under the MIT licence. These terms apply to the hosted service; your own copy of the code is covered by the licence.</p>
+
+  <h2 id="advice">2. Not financial advice</h2>
+  <p>Prices, charts, risk scores, honeypot verdicts and AI replies are information, not financial, investment, legal or tax advice. You decide what to buy, sell or hold, and you carry the result.</p>
+
+  <h2 id="checks">3. Risk checks have limits</h2>
+  <p>The honeypot screen combines third-party scanners (GoPlus, honeypot.is) with Wren's own sell simulation. These checks can be wrong, incomplete or out of date, and a contract can change after it was checked. A passed check is not a promise that a token is safe.</p>
+
+  <h2 id="ai">4. AI output</h2>
+  <p>Replies from the AI terminal and reports from agents are generated by a language model. They can be inaccurate or incomplete. Check anything important against the source before you act on it.</p>
+
+  <h2 id="wallets">5. Your account, keys and wallets</h2>
+  <ul>
+    <li>You are responsible for your sign-in method, your wallet and your API keys. Anyone holding your API key can act as you within that key's limits.</li>
+    <li>The app wallet is custodial: the Wren server holds its keys, encrypted. Signing from the app wallet is off on the hosted server. When it is on, each send or swap needs your wallet's signature on a confirmation text and stays within the server's limits.</li>
+    <li>Blockchain transactions are final. Wren cannot reverse, cancel or refund them.</li>
+  </ul>
+
+  <h2 id="token">6. $WREN</h2>
+  <p>$WREN is a token on Robinhood Chain (<code>0xE6041D83aceD0923951586959500e006CC4F9c66</code>). Holding it sets your usage tier in the app: the daily AI allowance, the number of agents and the fastest schedule. Holding $WREN does not give ownership of Wren, a share of any revenue or profit, or any other claim. Staking is not deployed. Token prices can fall to zero.</p>
+
+  <h2 id="use">7. Acceptable use</h2>
+  <p>Do not use Wren to break the law, attack or overload the service, get around rate limits or tier limits, access other people's data, or interfere with other users.</p>
+
+  <h2 id="third">8. Third-party services</h2>
+  <p>Wren depends on services it does not control, including Privy for sign-in, Anthropic for AI, market data providers, public RPC endpoints and block explorers. Their terms apply to them, and their outages or errors can affect Wren.</p>
+
+  <h2 id="changes">9. Availability and changes</h2>
+  <p>Wren is in beta. Features, chains, limits and tiers can change or stop. The current limits and tiers are published by the API at <code>/api/plans</code> and <code>/api/token</code>.</p>
+
+  <h2 id="warranty">10. No warranty and limited liability</h2>
+  <p>To the extent the law allows, the service is provided as is and as available, without warranties of any kind. To the same extent, the people who run Wren are not liable for losses from using it, including trading losses, failed or wrong transactions, and errors in third-party data.</p>
+
+  <h2 id="updates">11. Changes to these terms</h2>
+  <p>These terms may be updated. The date at the top shows the last change, and the history is public in the repository. Using the service after a change means you accept the new terms.</p>
+
+  <h2 id="contact">12. Contact</h2>
+  <p>Open an issue on <a href="https://github.com/wrenagent-app/wren/issues">GitHub</a>, message <a href="https://x.com/wrenagentapp">@wrenagentapp on X</a>, or for anything sensitive use <a href="https://github.com/wrenagent-app/wren/security">GitHub private reporting</a>.</p>
+  <hr>
+</main>
+<footer>
+  <span>© Wren</span><a href="index.html">wrenagent.app</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/wrenagent-app/wren/blob/main/SECURITY.md">Security</a><a href="https://x.com/wrenagentapp">X</a>
+</footer>
+</body>
+</html>

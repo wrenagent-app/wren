@@ -26,7 +26,7 @@ Only the latest commit on `main` is supported.
 - The screen lowers risk, it does not remove it. A token that passed can still lose its value.
 
 ### Server
-- **Sign-in:** EIP-4361 (SIWE) messages with single-use nonces, a domain allow-list and expiry checks. No email, no password.
+- **Sign-in:** EIP-4361 (SIWE) messages with single-use nonces, a domain allow-list and expiry checks. Email sign-in is handled by Privy in the browser; the Wren server only receives the wallet address and its signature, never an email or a password.
 - **Sessions and API keys:** stored only as SHA-256 hashes. API keys use the `wren_sk_` prefix, are shown once, and are capped at 8 per user.
 - **Custodial keys:** encrypted at rest with AES-256-GCM under `WREN_MASTER_KEY`. They are never returned by any endpoint.
 - **Signing:** off unless `WREN_ENABLE_SIGNING=true`. When on:
