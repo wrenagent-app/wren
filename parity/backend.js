@@ -231,9 +231,11 @@ const BE=(()=>{
     if(pvOn()){await privyLogin();if(ls.get('pv'))return (await privy()).provider()}
     throw new Error('No wallet found. Sign in, or open this page in a wallet app such as MetaMask.')}
   const usesPrivy=()=>!!(ls.get('pv')&&pvOn());
+  // true only for Privy's own embedded wallet; an external wallet (MetaMask, Bitget…) connected through Privy signs on its own
+  const privyEmbedded=()=>{try{const w=usesPrivy()&&window.WrenPrivy&&window.WrenPrivy.state().wallet;return !!(w&&w.walletClientType==='privy')}catch(e){return false}};
   // Privy refused to sign with its current session: sign in to Privy again and hand back the fresh wallet
   async function walletAgain(){const p=await privy();const u=await p.relogin();ls.set('pv','1');if(!base()){ls.set('addr',u.address);paintBtn()}return p.provider()}
-  return {after,base,call,on,signIn,signOut,usesPrivy,wallet,walletAgain};
+  return {after,base,call,on,privyEmbedded,signIn,signOut,usesPrivy,wallet,walletAgain};
 })();
 {const _la2=LIVE.after;LIVE.after=(b,a)=>{_la2(b,a);BE.after(b,a)}}
 /* BACKEND:END */
