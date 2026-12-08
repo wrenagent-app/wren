@@ -2,7 +2,7 @@
 route: app/wren
 title: $WREN holder tiers
 ---
-Holding $WREN raises your limits in Wren. Nothing is staked, locked or sent: the Wren server only reads your balance with `balanceOf` on Robinhood Chain.
+Holding $WREN raises your limits in Wren. Holding is enough: nothing is sent or locked, and the Wren server only reads your balance with `balanceOf` on Robinhood Chain.
 
 ## Contract
 
@@ -27,6 +27,7 @@ AI messages are the AI terminal and agent runs together. Markets, honeypot check
 ## How your balance is read
 
 - The wallet you sign in with and your Wren app wallet both count.
+- $WREN those wallets have [staked](#/app/stake) counts too, once the server knows the staking contract (`WREN_STAKING_ADDRESS`).
 - The balance is refreshed every few minutes. Buy, sell or move $WREN and your tier follows.
 - If the chain cannot be read, you count as Free until it can, and the $WREN page says so.
 
@@ -40,4 +41,4 @@ The tiers switch on once the $WREN contract is set on the server (`WREN_TOKEN_AD
 - A schedule faster than your tier allows returns `tier_schedule`. An existing agent with a faster schedule runs at your tier's pace instead.
 - When the daily AI allowance is used up, the terminal answers `daily_limit` and scheduled runs are skipped with a note, until 00:00 UTC.
 
-There is no reward, yield or APR attached to holding $WREN.
+Holding $WREN for a tier pays no reward, yield or APR. [Staking](#/app/stake) is separate and optional: it shares pools the Wren team funds, with no fixed rate.

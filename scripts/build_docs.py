@@ -5,7 +5,7 @@ import markdown
 root = pathlib.Path(__file__).resolve().parent.parent
 SRC = root / 'docs-src'
 GUIDE = ['index', 'getting-started', 'install', 'clients', 'cli', 'configuration', 'security', 'troubleshooting']
-APP = ['app/index', 'app/overview', 'app/terminal', 'app/watchlist', 'app/agents', 'app/trading-wallet', 'app/wren', 'app/install', 'app/api-market', 'app/skills']
+APP = ['app/index', 'app/overview', 'app/terminal', 'app/watchlist', 'app/agents', 'app/trading-wallet', 'app/wren', 'app/stake', 'app/install', 'app/api-market', 'app/skills']
 TOOLS = ['tools/index', 'tools/market', 'tools/memory-vault', 'tools/agents']
 
 

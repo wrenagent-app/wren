@@ -1,0 +1,29 @@
+# Wren contracts
+
+`src/WrenStaking.sol` is the $WREN staking pool on Robinhood Chain (chain 4663): stake $WREN, earn $WREN from pools the owner funds. No lock and no fee. See the [staking docs](https://wrenagent.app/docs.html#/app/stake) for how rewards work and what the owner can and cannot do.
+
+## Test
+
+```bash
+npm ci
+npm test
+```
+
+## Compiled output
+
+`deploy/WrenStaking.json` holds what the app deploys and checks the live contract against: ABI, creation and runtime bytecode, compiler settings, the SHA-256 of the source, and where the token address sits in the runtime code. `deploy/WrenStaking.input.json` is the solc standard JSON input, for verifying the source on Blockscout.
+
+After changing the source, regenerate both and commit them:
+
+```bash
+npm run export
+```
+
+CI runs the same command on a fresh checkout and fails if either file changes.
+
+## Deploy
+
+1. Open `https://wrenagent.app/app.html#/stake/deploy` with the owner's wallet on Robinhood Chain. It deploys `deploy/WrenStaking.json` with the official $WREN address, the owner (your wallet unless you enter another) and the first pool length. It costs about 1.4 million gas.
+2. Open the result from the link it shows. Only that browser sees the address until it is announced. Check that the code check reads **Matches the repo**.
+3. Set the address as `STAKE_ADDR` in `parity/stake.js`, rebuild with `./scripts/build.sh`, and set `WREN_STAKING_ADDRESS` on the server.
+4. Announce the address, then fund the first pool from the owner panel on the Stake page.

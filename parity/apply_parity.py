@@ -4,7 +4,7 @@ import re, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 p = root / 'app.html'
 s = p.read_text()
-JS = (root / 'parity' / 'parity.js').read_text() + (root / 'parity' / 'cmds.js').read_text() + (root / 'parity' / 'watch.js').read_text() + (root / 'parity' / 'backend.js').read_text() + (root / 'parity' / 'real.js').read_text()
+JS = (root / 'parity' / 'parity.js').read_text() + (root / 'parity' / 'cmds.js').read_text() + (root / 'parity' / 'watch.js').read_text() + (root / 'parity' / 'backend.js').read_text() + (root / 'parity' / 'real.js').read_text() + (root / 'parity' / 'stake.js').read_text()
 CSS = (root / 'parity' / 'parity.css').read_text()
 def sub1(old, new):
     global s
@@ -18,6 +18,7 @@ s = re.sub(r'/\* BACKEND:START \*/.*?/\* BACKEND:END \*/\n?', '', s, flags=re.S)
 s = re.sub(r'/\* CMDS:START \*/.*?/\* CMDS:END \*/\n?', '', s, flags=re.S)
 s = re.sub(r'/\* WATCH:START \*/.*?/\* WATCH:END \*/\n?', '', s, flags=re.S)
 s = re.sub(r'/\* REAL:START \*/.*?/\* REAL:END \*/\n?', '', s, flags=re.S)
+s = re.sub(r'/\* STAKE:START \*/.*?/\* STAKE:END \*/\n?', '', s, flags=re.S)
 i = s.index('\nlet CUR='); s = s[:i + 1] + JS + s[i + 1:]
 sub1("let CUR=(location.hash||'').replace(/^#\\/?/,'')||'terminal';", "let CUR=(location.hash||'').replace(/^#\\/?/,'')||'overview';")
 sub1("if(!ROUTES[base]){go('terminal');return}", "if(!ROUTES[base]){go('overview',false,true);return}")

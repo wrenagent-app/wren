@@ -60,6 +60,7 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_AGENT_TICK_MS` | `60000` | How often the runner looks for agents that are due. |
 | `WREN_AGENT_RUNS_PER_TICK` | `3` | Maximum agents run per tick. |
 | `WREN_TOKEN_ADDRESS` | zero address | The $WREN contract on Robinhood Chain. Holder tiers stay off until this is a real address. |
+| `WREN_STAKING_ADDRESS` | zero address | The WrenStaking contract on Robinhood Chain. When set, $WREN a user has staked there counts toward their tier. |
 | `WREN_TIER_HOLDER_MIN` / `WREN_TIER_CORE_MIN` | `100000` / `1000000` | Whole $WREN needed for the Holder and Core tiers. |
 | `WREN_TIER_HOLDER_AI_PER_DAY` / `WREN_TIER_CORE_AI_PER_DAY` | `200` / `0` | Daily AI allowance per tier (`0` = no limit). Free uses `WREN_CHAT_PER_DAY`. |
 | `WREN_TIER_FREE_AGENTS` / `WREN_TIER_HOLDER_AGENTS` / `WREN_TIER_CORE_AGENTS` | `2` / `10` / `25` | Agents per account (archived agents do not count). |

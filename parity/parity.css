@@ -115,4 +115,24 @@
 .sb-legal a{color:inherit;text-decoration:none}
 .sb-legal a:hover{color:hsl(var(--foreground));text-decoration:underline}
 @media (pointer:coarse){.sb-legal a{padding:6px 4px}}
+/* $WREN staking (parity/stake.js) */
+.stk-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:20px;align-items:start}
+.stk-card{padding:20px 22px!important;margin-top:16px}.stk-grid .stk-card{margin-top:0}
+.stk-card h3{margin:4px 0 0}
+.stk-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.stk-kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stk-kpis>div{border:1px solid hsl(var(--border));border-radius:12px;padding:12px 14px;min-width:0}
+.stk-kpis span{display:block;font:600 10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;color:hsl(var(--muted-foreground))}
+.stk-kpis b{display:block;font-size:20px;margin-top:6px;font-variant-numeric:tabular-nums;font-weight:600;overflow-wrap:anywhere}
+.stk-kpis small{display:block;font-size:11.5px;color:hsl(var(--muted-foreground));margin-top:2px}
+.stk-bs button.on.buy{background:hsl(var(--gold));color:#2a1f12}.stk-bs button.on.sell{background:hsl(var(--foreground));color:hsl(var(--background))}
+.tk-go.buy[data-stk]{background:hsl(var(--gold))!important;border-color:hsl(var(--gold))!important;color:#2a1f12!important}
+.tk-go.sell[data-stk]{background:hsl(var(--foreground))!important;border-color:hsl(var(--foreground))!important;color:hsl(var(--background))!important}
+.stk-msg{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:12px 0 0;min-height:0}.stk-msg:empty{display:none}
+.stk-msg svg{flex:none;width:16px;height:16px;margin-top:1px}.stk-msg.ok{color:#3fb68b}.stk-msg.bad{color:#e0664a}
+.stk-own{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:14px}.stk-own>div{min-width:0}.stk-own p{font-size:13px;margin:4px 0 0}
+.stk-prev{margin-top:16px}.stk-card button:disabled,.stk-card input:disabled{opacity:.45;cursor:not-allowed}.stk-bad{border-color:#e0664a!important;color:#e0664a}.stk-bad b{color:inherit}
+.stk-card .lv-srcrow small{overflow-wrap:anywhere}
+@media (max-width:900px){.stk-grid,.stk-own{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.stk-kpis.three{grid-template-columns:repeat(2,minmax(0,1fr))}.stk-kpis b{font-size:17px}.stk-card{padding:16px!important}}
 /* PARITYCSS:END */

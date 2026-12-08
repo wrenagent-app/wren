@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PrivyProvider, usePrivy, useWallets } from '@privy-io/react-auth';
-import { base } from 'viem/chains';
+import { base, robinhood } from 'viem/chains';
 
 const subs = new Set();
 const S = { ready: false, authenticated: false, address: null, email: null, wallet: null, api: null };
@@ -44,7 +44,8 @@ window.WrenPrivy = {
           appearance: { theme: 'dark', accentColor: '#d9b878', logo, landingHeader: 'Sign in to Wren', walletChainType: 'ethereum-only' },
           embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' } },
           defaultChain: base,
-          supportedChains: [base],
+          // Robinhood Chain: $WREN staking is signed by the user's own wallet there
+          supportedChains: [base, robinhood],
         }}
       >
         <Bridge />
@@ -64,6 +65,6 @@ window.WrenPrivy = {
     });
   },
   logout() { return S.api ? S.api.logout() : Promise.resolve(); },
-  // EIP-1193 provider of the active wallet, used to sign the server's sign-in message.
+  // EIP-1193 provider of the active wallet: signs the server's sign-in message and the user's own staking transactions.
   async provider() { if (!S.wallet) throw new Error('No wallet connected'); return S.wallet.getEthereumProvider(); },
 };

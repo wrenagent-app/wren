@@ -225,7 +225,12 @@ const BE=(()=>{
     })();
   };
   paintBtn();
-  return {after,call,on,signIn,signOut};
+  // the user's own wallet for transactions they sign themselves ($WREN staking): the Privy wallet when signed in
+  // with Privy, otherwise a browser wallet
+  async function wallet(){if(ls.get('pv')&&pvOn())return (await privy()).provider();if(window.ethereum)return window.ethereum;
+    if(pvOn()){await privyLogin();if(ls.get('pv'))return (await privy()).provider()}
+    throw new Error('No wallet found. Sign in, or open this page in a wallet app such as MetaMask.')}
+  return {after,call,on,signIn,signOut,wallet};
 })();
 {const _la2=LIVE.after;LIVE.after=(b,a)=>{_la2(b,a);BE.after(b,a)}}
 /* BACKEND:END */

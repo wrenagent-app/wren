@@ -49,6 +49,26 @@ jobs:
       - run: npm pack --dry-run
         working-directory: mcp
 
+  contracts:
+    name: Staking contract
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Committed bytecode matches a fresh compile of the source
+        run: |
+          npm run export
+          git diff --exit-code -- deploy/
+
   build:
     name: Frontend build is up to date
     runs-on: ubuntu-latest

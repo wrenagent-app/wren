@@ -1,7 +1,9 @@
 // $WREN holder tiers. A user's tier comes from the $WREN balance of the wallet they signed in with plus their
-// app wallet, read with balanceOf on Robinhood Chain. Tiers raise the daily AI allowance (Terminal chat and agent
-// runs), the number of agents and how often an agent may run. Nothing is staked, locked or moved: the server only
-// reads balances. Until WREN_TOKEN_ADDRESS is set, tiers are off and the plain limits apply to everyone.
+// app wallet, read with balanceOf on Robinhood Chain. $WREN those wallets have staked in the WrenStaking contract
+// (WREN_STAKING_ADDRESS) counts too, read with the contract's own balanceOf. Tiers raise the daily AI allowance
+// (Terminal chat and agent runs), the number of agents and how often an agent may run. The server only reads
+// balances: it never stakes, locks or moves anything. Until WREN_TOKEN_ADDRESS is set, tiers are off and the plain
+// limits apply to everyone.
 
 const H = 3600_000;
 const ZERO = /^0x0{40}$/i;
@@ -30,6 +32,8 @@ export function formatUnits(raw, decimals) {
 export function createTiers({ db, cfg, log, addressesOf, fetchImpl = (...a) => fetch(...a), now = () => Date.now() }) {
   const token = String(cfg.token.address || '');
   const enabled = () => ADDR.test(token) && !ZERO.test(token);
+  const staking = String((cfg.staking && cfg.staking.address) || '');
+  const stakingOn = () => ADDR.test(staking) && !ZERO.test(staking);
   const table = () => tierTable(cfg);
   // what everyone gets while tiers are off: the plain server limits, no agent cap, hourly schedules allowed
   const plain = () => ({ id: 'standard', name: 'Standard', min: 0, aiPerDay: cfg.chatPerDay, maxAgents: null, minIntervalH: 1 });
@@ -48,13 +52,17 @@ export function createTiers({ db, cfg, log, addressesOf, fetchImpl = (...a) => f
     if (j.error) throw new Error(j.error.message || 'rpc error');
     return j.result;
   }
-  const call = (data) => rpc('eth_call', [{ to: token, data }, 'latest']);
+  const call = (data, to = token) => rpc('eth_call', [{ to, data }, 'latest']);
 
+  // wallet balances plus stakes: WrenStaking's balanceOf(address) has the same selector as the token's
   async function readBalance(addresses) {
     if (decimals == null) decimals = Number(BigInt(await call('0x313ce567')));
-    let sum = 0n;
-    for (const a of addresses) sum += BigInt(await call('0x70a08231' + pad(a)) || '0x0');
-    return sum;
+    let held = 0n, staked = 0n;
+    for (const a of addresses) {
+      held += BigInt(await call('0x70a08231' + pad(a)) || '0x0');
+      if (stakingOn()) staked += BigInt(await call('0x70a08231' + pad(a), staking) || '0x0');
+    }
+    return { raw: held + staked, staked };
   }
 
   /** The user's tier and the facts behind it. Balances are cached for cfg.tiers.cacheSec. */
@@ -64,11 +72,11 @@ export function createTiers({ db, cfg, log, addressesOf, fetchImpl = (...a) => f
     const addresses = [...new Set((addressesOf(userId) || []).filter((a) => ADDR.test(a || '')).map((a) => a.toLowerCase()))];
     let c = cache.get(userId);
     if (!c || now() - c.at > cfg.tiers.cacheSec * 1000) {
-      try { c = { at: now(), raw: await readBalance(addresses), error: null }; }
+      try { c = { at: now(), ...(await readBalance(addresses)), error: null }; }
       catch (e) {
         log?.warn?.('tier_balance_error', { userId, error: e.message });
         // keep the last good balance if there is one; otherwise count as zero until the RPC answers
-        c = c && c.raw != null ? { ...c, error: e.message } : { at: now() - cfg.tiers.cacheSec * 1000 + 60_000, raw: 0n, error: e.message };
+        c = c && c.raw != null ? { ...c, error: e.message } : { at: now() - cfg.tiers.cacheSec * 1000 + 60_000, raw: 0n, staked: 0n, error: e.message };
       }
       cache.set(userId, c);
     }
@@ -78,7 +86,7 @@ export function createTiers({ db, cfg, log, addressesOf, fetchImpl = (...a) => f
     const next = tiers.find((t) => BigInt(t.min) > whole) || null;
     return {
       enabled: true, tier, tiers, next,
-      balance: { amount: formatUnits(c.raw, decimals || 0), checkedAt: new Date(c.at).toISOString(), addresses, error: c.error ? 'balance_unavailable' : null },
+      balance: { amount: formatUnits(c.raw, decimals || 0), staked: stakingOn() ? formatUnits(c.staked || 0n, decimals || 0) : null, checkedAt: new Date(c.at).toISOString(), addresses, error: c.error ? 'balance_unavailable' : null },
     };
   }
 
@@ -87,7 +95,11 @@ export function createTiers({ db, cfg, log, addressesOf, fetchImpl = (...a) => f
 
   return {
     enabled, forUser, limits, forget, table,
-    publicInfo: () => ({ enabled: enabled(), token: enabled() ? { address: token, chain: 'rh' } : null, tiers: table(), standard: plain() }),
+    publicInfo: () => ({
+      enabled: enabled(), token: enabled() ? { address: token, chain: 'rh' } : null,
+      staking: enabled() && stakingOn() ? { address: staking, chain: 'rh' } : null,
+      tiers: table(), standard: plain(),
+    }),
   };
 }
 

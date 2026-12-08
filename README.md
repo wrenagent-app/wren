@@ -42,6 +42,7 @@ The whole frontend is **plain HTML with no build tooling and no framework**. `in
 - [Token Radar risk score](#token-radar-risk-score)
 - [Accounts, agents and the AI Terminal](#accounts-agents-and-the-ai-terminal)
 - [Custody model](#custody-model)
+- [$WREN staking](#wren-staking)
 - [MCP server](#mcp-server)
 - [Architecture](#architecture)
 - [Project structure](#project-structure)
@@ -70,6 +71,7 @@ The whole frontend is **plain HTML with no build tooling and no framework**. `in
 | **Search anything** | Find a token by name, symbol or contract address across eleven chains from one search box. |
 | **Agents, Memory and Vault** | Persistent agents with goals and notes, a searchable memory your AI tools share, and documents with full version history. |
 | **AI Terminal** | Ask questions in plain language. The model can call read-only market tools for any supported chain and recall your saved memories. |
+| **$WREN staking** | Stake $WREN on Robinhood Chain from your own wallet and share reward pools the team funds. No lock, no fee, and the page checks the live contract code against this repo. Opens once the contract address is announced. |
 | **Safe by default** | The custodial wallet cannot sign until the operator turns it on, and even then every send needs a fresh quote, a confirm token and per-transaction and daily USD limits. |
 | **Plain files** | Three HTML pages and a few images. No bundler and no framework; the pages work from disk too. |
 
@@ -251,7 +253,7 @@ sequenceDiagram
 - **Memory** stores facts with tags and a source (`app` or `mcp`), and supports search by words or tag.
 - **Vault** stores documents. Every save is a new version, a save based on an outdated version is rejected (409) instead of silently overwriting, and restoring copies an old version forward.
 - **Agents** have a name, a goal, a status, a schedule and a notes log. `canMoveFunds` is always `false`.
-- **$WREN holder tiers** raise the daily AI allowance, the number of agents and how often they run, based on the $WREN balance of the sign-in wallet and the app wallet on Robinhood Chain. The server only reads balances; nothing is staked or moved. Off until `WREN_TOKEN_ADDRESS` is set to the $WREN contract, `0xE6041D83aceD0923951586959500e006CC4F9c66` on Robinhood Chain.
+- **$WREN holder tiers** raise the daily AI allowance, the number of agents and how often they run, based on the $WREN balance of the sign-in wallet and the app wallet on Robinhood Chain. The server only reads balances and never moves tokens. With `WREN_STAKING_ADDRESS` set, $WREN those wallets have staked counts too. Off until `WREN_TOKEN_ADDRESS` is set to the $WREN contract, `0xE6041D83aceD0923951586959500e006CC4F9c66` on Robinhood Chain.
 - **API keys** use the format `wren_sk_` plus 32 characters. Each key is shown once, stored as a SHA-256 hash, capped at 8 per account, and revocable at any time. A key lets the Wren MCP act as your account for memory, vault and agents. Keys can never sign transactions.
 - **The AI Terminal** streams answers over Server-Sent Events. The model (default `claude-sonnet-5-5`) can call two read-only tools:
   - `get_token(chain, address)`: GeckoTerminal, DexScreener and Montra data for a token.
@@ -279,6 +281,21 @@ Server signing is **off** unless `WREN_ENABLE_SIGNING=true`. When it is on:
 7. Every attempt, including refused ones, is written to `wallet_log`.
 
 Sends cover native ETH, ERC-20 tokens, native SOL and SPL tokens (including Token-2022). Swaps use KyberSwap on Base and Robinhood Chain and Jupiter on Solana, all without API keys, and every built transaction is checked against the quote before it is signed.
+
+## $WREN staking
+
+`contracts/src/WrenStaking.sol` is a single-token staking pool on Robinhood Chain: stake $WREN, earn $WREN. It follows Synthetix StakingRewards (MIT) with OpenZeppelin 5.1.
+
+- **No lock, no fee.** Withdraw the stake and claim rewards at any time, or both at once with `exit()`.
+- **Funded pools, no fixed rate.** The owner funds a pool with `notifyRewardAmount`; it pays out evenly over its length (30 days by default, 1 to 365 days, changed only between pools), split each second by share of the total staked.
+- **What the owner cannot do.** Stakes, earned rewards and rewards scheduled in a funded pool can only go to stakers. The owner can only take back `unallocated` rewards (those that fell due while nothing was staked, plus rounding), cannot recover $WREN through `recoverERC20`, and cannot renounce ownership; it moves in two steps (`Ownable2Step`). Funding fails unless the contract already holds everything it owes.
+- **Your own wallet.** The app's Stake page (`parity/stake.js`) sends every transaction from the user's wallet (Privy or a browser wallet) and approves exactly the amount staked, never an unlimited allowance. The Wren server never holds a stake.
+- **Checked against the repo.** `contracts/deploy/WrenStaking.json` holds the compiled bytecode. CI recompiles the source and fails if it differs, and the Stake page compares the live contract code with it byte for byte before it enables any button.
+- **Deploying.** `#/stake/deploy` in the app deploys that bytecode from the owner's wallet. The app uses an address only once it is set in `parity/stake.js` (and as `WREN_STAKING_ADDRESS` on the server); until then the Stake page says staking has not started.
+
+```bash
+cd contracts && npm ci && npm test
+```
 
 ## MCP server
 
@@ -350,9 +367,11 @@ wren/
 ├── parity/
 │   ├── parity.js           Home, Markets, Developers, All chains, navigation
 │   ├── backend.js          Sign-in and the server-backed pages
+│   ├── stake.js            $WREN staking page and the deploy tool
 │   ├── parity.css
 │   └── apply_parity.py
 ├── embed_app.py            Links the landing page to app.html and docs.html
+├── contracts/              WrenStaking.sol, its tests and the compiled bytecode the app checks
 ├── mcp/                    @wrenagent/mcp, the MCP server published to npm
 ├── server/                 Optional backend (see server/README.md)
 │   ├── src/                Express app, routes, services, chain helpers
@@ -478,10 +497,16 @@ The server runs on any Node 22 host, such as Railway, Render, Fly.io, a VPS or a
 
 ## Testing
 
-**Server:** 58 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, per-key usage and daily limits, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
+**Server:** 63 tests with `node:test`. They cover sign-in edge cases (reused nonce, wrong domain, expired message, forged signature), Memory and Vault versioning, the API-key cap, per-key usage and daily limits, agents and scheduled agent runs, $WREN holder tiers, the IPFS logo proxy, key encryption round-trips, the signing kill-switch, spend limits and confirm tokens, and the Terminal stream. Every outbound request is mocked, so nothing is ever broadcast and the Anthropic API is never called.
 
 ```bash
 cd server && npm test
+```
+
+**Staking contract:** 14 Hardhat tests: exact stake and withdraw with no lock, pool payout split by share, late stakers, unallocated rewards (withdrawn or recycled), a new pool during a running one, owner limits, two-step ownership, transfer-fee tokens, and a randomized run of 120 actions that checks after every step that the contract holds enough $WREN for stakes, unclaimed rewards, unallocated rewards and the rest of the pool.
+
+```bash
+cd contracts && npm test
 ```
 
 **Frontend:** checked in headless Chromium:
@@ -490,7 +515,7 @@ cd server && npm test
 - Every route renders at 1440px and at phone size, opened from disk and over HTTP.
 - Live trades on token pages arrive within a few seconds of the chain.
 
-**CI** (`.github/workflows/ci.yml`) runs the server tests and checks that the committed HTML matches the build.
+**CI** (`.github/workflows/ci.yml`) runs the server, MCP and contract tests, checks that the committed staking bytecode matches a fresh compile, and checks that the committed HTML matches the build.
 
 ## Data sources
 
@@ -515,7 +540,8 @@ cd server && npm test
 - **Trader column.** On swaps read from the RPC, the trader column can show a router address instead of the end wallet.
 - **Signing is off on wrenagent.app.** The wallet page shows addresses, balances and history; Send and Swap work only on a server with `WREN_ENABLE_SIGNING=true`.
 - **AI is off until the server has a key.** Without `ANTHROPIC_API_KEY` the Terminal answers with its built-in commands and scheduled agents do not run.
-- **Staking has not started.** The Stake page says so; no positions or rewards exist yet.
+- **Staking opens after the deploy.** Until the WrenStaking address is announced and set in the app, the Stake page says staking has not started and no positions exist.
+- **The staking contract has not had an external audit.** It is small, follows Synthetix StakingRewards and is covered by the tests above.
 
 ## Roadmap
 

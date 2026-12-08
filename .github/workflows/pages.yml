@@ -30,6 +30,7 @@ jobs:
           mkdir -p _site/theme && cp theme/temple.webp theme/temple-t.webp theme/temple-m.webp _site/theme/
           cp robots.txt sitemap.xml manifest.webmanifest sw.js _site/
           mkdir -p _site/vendor && cp -r vendor/privy _site/vendor/
+          mkdir -p _site/contracts/deploy && cp contracts/deploy/WrenStaking.json _site/contracts/deploy/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
