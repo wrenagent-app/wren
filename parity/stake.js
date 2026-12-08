@@ -6,7 +6,7 @@
    deploy tool. */
 const STAKE=(()=>{
   // the staking contract, set here once it is deployed and announced (and as WREN_STAKING_ADDRESS on the server)
-  const STAKE_ADDR='0x0000000000000000000000000000000000000000';
+  const STAKE_ADDR='0xC8377DA83a2A3D521048c4C59db78EeB7741c615';
   const TOKEN=CFG.officialToken,CHAIN='0x1237',EXP='https://robinhoodchain.blockscout.com',ART='contracts/deploy/WrenStaking.json';
   const RHRPC='https://rpc.mainnet.chain.robinhood.com';
   const SEL={info:'0x0aae7a6b',owner:'0x8da5cb5b',stake:'0xa694fc3a',withdraw:'0x2e1a7d4d',getReward:'0x3d18b912',exit:'0xe9fad8ee',notify:'0x3c6b16ab',
@@ -252,6 +252,7 @@ const STAKE=(()=>{
       <div class="lv-srcrow"><div><b>Token</b><small class="mono">${TOKEN}</small></div><span></span><span></span></div>
       <div class="be-row"><label class="muted" style="min-width:120px">Owner</label><input id="dpOwner" class="mono" placeholder="0x… (defaults to your wallet)"></div>
       <div class="be-row"><label class="muted" style="min-width:120px">First pool length</label><input id="dpDays" inputmode="numeric" value="30"><span class="muted">days</span></div>
+      ${ZERO.test(STAKE_ADDR)?'':`<p class="note" style="margin-top:14px">${I('alert')}<span>WrenStaking is already deployed at <b class="mono" style="overflow-wrap:anywhere">${STAKE_ADDR}</b> and the app uses it. Deploying again creates a separate contract that the app does not use.</span></p>`}
       <button class="btn light" style="margin-top:14px" data-dp="go">${I('wallet')}Deploy from my wallet</button>
       <p class="stk-msg" id="stkMsg"></p>
       <p class="fine">Costs about 1.4 million gas in ETH on Robinhood Chain. After it is deployed: add the address to the app and to the server's <span class="mono">WREN_STAKING_ADDRESS</span>, check the code on the Stake page, then fund the first pool there.</p></div></div>`;

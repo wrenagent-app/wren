@@ -42,7 +42,7 @@ Only the latest commit on `main` is supported.
 - `notifyRewardAmount` fails unless the contract holds every token it owes after the new pool. Stake amounts are credited by the balance change.
 - The app approves exactly the amount staked and compares the live contract code with `contracts/deploy/WrenStaking.json` (built from the source in CI) before it enables any action.
 - `POST /api/rpc/rh` relays a fixed list of Robinhood Chain JSON-RPC methods (reads, gas estimates and already-signed transactions) for browsers that cannot reach the public RPC. It holds no key, signs nothing, refuses every other method without forwarding it, and is rate limited per IP.
-- The staking address is only announced on the Stake page and on @wrenagentapp. Wren never sends staking links by DM.
+- The staking contract is `0xC8377DA83a2A3D521048c4C59db78EeB7741c615` on Robinhood Chain. It is only announced on the Stake page, in this repo and on @wrenagentapp. Wren never sends staking links by DM.
 - Reports about the staking contract follow the process above. It has not had an external audit.
 
 ## Running a server responsibly

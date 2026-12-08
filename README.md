@@ -71,7 +71,7 @@ The whole frontend is **plain HTML with no build tooling and no framework**. `in
 | **Search anything** | Find a token by name, symbol or contract address across eleven chains from one search box. |
 | **Agents, Memory and Vault** | Persistent agents with goals and notes, a searchable memory your AI tools share, and documents with full version history. |
 | **AI Terminal** | Ask questions in plain language. The model can call read-only market tools for any supported chain and recall your saved memories. |
-| **$WREN staking** | Stake $WREN on Robinhood Chain from your own wallet and share reward pools the team funds. No lock, no fee, and the page checks the live contract code against this repo. Opens once the contract address is announced. |
+| **$WREN staking** | Stake $WREN on Robinhood Chain from your own wallet and share reward pools the team funds. No lock, no fee, and the page checks the live contract code against this repo. Contract: `0xC8377DA83a2A3D521048c4C59db78EeB7741c615`. |
 | **Safe by default** | The custodial wallet cannot sign until the operator turns it on, and even then every send needs a fresh quote, a confirm token and per-transaction and daily USD limits. |
 | **Plain files** | Three HTML pages and a few images. No bundler and no framework; the pages work from disk too. |
 
@@ -291,7 +291,7 @@ Sends cover native ETH, ERC-20 tokens, native SOL and SPL tokens (including Toke
 - **What the owner cannot do.** Stakes, earned rewards and rewards scheduled in a funded pool can only go to stakers. The owner can only take back `unallocated` rewards (those that fell due while nothing was staked, plus rounding), cannot recover $WREN through `recoverERC20`, and cannot renounce ownership; it moves in two steps (`Ownable2Step`). Funding fails unless the contract already holds everything it owes.
 - **Your own wallet.** The app's Stake page (`parity/stake.js`) sends every transaction from the user's wallet (Privy or a browser wallet) and approves exactly the amount staked, never an unlimited allowance. The Wren server never holds a stake.
 - **Checked against the repo.** `contracts/deploy/WrenStaking.json` holds the compiled bytecode. CI recompiles the source and fails if it differs, and the Stake page compares the live contract code with it byte for byte before it enables any button.
-- **Deploying.** `#/stake/deploy` in the app deploys that bytecode from the owner's wallet. The app uses an address only once it is set in `parity/stake.js` (and as `WREN_STAKING_ADDRESS` on the server); until then the Stake page says staking has not started.
+- **Deployed.** WrenStaking is at `0xC8377DA83a2A3D521048c4C59db78EeB7741c615` on Robinhood Chain ([explorer](https://robinhoodchain.blockscout.com/address/0xC8377DA83a2A3D521048c4C59db78EeB7741c615)), set in `parity/stake.js` and, on the server, as `WREN_STAKING_ADDRESS`. It was deployed from the owner's wallet with `#/stake/deploy` in the app.
 
 ```bash
 cd contracts && npm ci && npm test
@@ -540,7 +540,7 @@ cd contracts && npm test
 - **Trader column.** On swaps read from the RPC, the trader column can show a router address instead of the end wallet.
 - **Signing is off on wrenagent.app.** The wallet page shows addresses, balances and history; Send and Swap work only on a server with `WREN_ENABLE_SIGNING=true`.
 - **AI is off until the server has a key.** Without `ANTHROPIC_API_KEY` the Terminal answers with its built-in commands and scheduled agents do not run.
-- **Staking opens after the deploy.** Until the WrenStaking address is announced and set in the app, the Stake page says staking has not started and no positions exist.
+- **Staking rewards need a funded pool.** Staking is open at `0xC8377DA83a2A3D521048c4C59db78EeB7741c615`, but rewards accrue only while the Wren team has a pool running. The Stake page shows the pool and its end date.
 - **The staking contract has not had an external audit.** It is small, follows Synthetix StakingRewards and is covered by the tests above.
 
 ## Roadmap
