@@ -354,6 +354,38 @@ footer{border-top:1px solid hsl(var(--border));padding:64px 0 32px}
   .term .cmd{font-size:12px}
 }
 
+
+/* $WREN staking section: live pool numbers from Robinhood Chain */
+.hero-news{display:inline-flex;align-items:center;gap:8px;margin:0 0 22px;padding:6px 14px 6px 10px;border-radius:100px;font-size:13px;font-weight:500;
+  border:1px solid hsl(var(--gold)/.55);background:hsl(var(--card)/.8);backdrop-filter:blur(8px);color:hsl(var(--foreground));transition:border-color .15s}
+.hero-news:hover{border-color:hsl(var(--gold))}
+.hero-news b{font-family:var(--caps);font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:2px 8px;border-radius:100px;background:hsl(var(--gold)/.22)}
+.stk-grid{display:grid;grid-template-columns:1fr 460px;gap:64px;align-items:center}
+.stk-grid .lead b{color:hsl(var(--foreground));font-weight:500}
+.stk-btns{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stk-win .window-bar{justify-content:center;position:relative}
+.stk-win .window-bar .dots{position:absolute;left:16px}
+.stk-win .window-bar span{font-family:var(--mono);font-size:11px;color:hsl(var(--muted-foreground))}
+.stk-body{padding:20px}
+.stk-state{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;margin-bottom:14px}
+.stk-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:hsl(var(--muted-foreground)/.6)}
+.stk-win.on .stk-dot{background:hsl(var(--green));animation:stkPulse 2s infinite}
+@keyframes stkPulse{0%{box-shadow:0 0 0 0 hsl(var(--green)/.45)}70%{box-shadow:0 0 0 8px hsl(var(--green)/0)}100%{box-shadow:0 0 0 0 hsl(var(--green)/0)}}
+@media (prefers-reduced-motion:reduce){.stk-win.on .stk-dot{animation:none}}
+.stk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stk-t{border:1px solid hsl(var(--border));border-radius:12px;padding:12px 14px;background:hsl(var(--muted)/.35);min-width:0}
+.stk-t.wide{grid-column:1/-1}
+.stk-t .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:hsl(var(--muted-foreground))}
+.stk-t .v{font-family:var(--serif);font-weight:700;font-size:26px;line-height:1.2;margin-top:6px;font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
+.stk-t .u{font-size:12px;color:hsl(var(--muted-foreground));margin-top:2px}
+.stk-addr{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid hsl(var(--border));font-size:12px;flex-wrap:wrap}
+.stk-addr .k{color:hsl(var(--muted-foreground))}
+.stk-addr .v{font-size:11px;overflow-wrap:anywhere;min-width:0;flex:1 1 180px}
+.stk-exp{font-size:12px;color:hsl(var(--muted-foreground));text-decoration:underline;text-underline-offset:3px}
+.stk-exp:hover{color:hsl(var(--foreground))}
+.stk-err{font-size:12px;color:hsl(var(--muted-foreground));margin-top:12px;line-height:1.5}
+@media (max-width:960px){.stk-grid{grid-template-columns:1fr;gap:48px}}
+@media (max-width:420px){.stk-body{padding:16px}.stk-t .v{font-size:22px}}
 /* THEME:AEGEAN-START */
 :root{--background:42 60% 96%;--foreground:30 32% 17%;--card:45 70% 98%;--primary:38 60% 68%;--primary-foreground:30 40% 15%;
   --secondary:40 45% 91%;--muted:40 42% 91%;--muted-foreground:32 14% 36%;--accent:40 45% 91%;--border:38 36% 83%;--brand:34 48% 44%;
@@ -450,6 +482,7 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;bac
     <a href="#tools">Capabilities</a>
     <a href="#in-action">In action</a>
     <a href="#vault">Memory</a>
+    <a href="#staking">Staking</a>
     <a href="#" data-link="docs">Docs</a>
   </div>
   <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">
@@ -468,6 +501,7 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;bac
       <div class="glow"></div>
       <div class="app-icon animate-float"><div class="inner" data-logo-lg></div></div>
     </div>
+    <a class="hero-news reveal" href="#staking"><b>New</b>$WREN staking is live →</a>
     <h1 class="reveal">Spot the trap<br>before you <span class="text-gradient-brand">trade.</span></h1>
     <p class="sub reveal">Wren is an onchain AI trading terminal for Elysium, Base, Robinhood Chain, Solana, HyperEVM, BNB Chain, Ethereum, Arbitrum, Polygon, Avalanche and Optimism. Live launches and honeypot screening in the browser, and the same tools in Claude or Cursor through MCP.</p>
     <div class="ctas reveal">
@@ -504,6 +538,42 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;bac
     </div>
   </div>
 </section>
+
+<!-- ============ $WREN STAKING ============ -->
+<section class="band sec" id="staking">
+  <div class="container stk-grid">
+    <div class="reveal">
+      <span class="section-label">$WREN staking · live</span>
+      <h2 class="text-heading">Stake $WREN.<br>Share the pool.</h2>
+      <p class="lead">Stake on Robinhood Chain from your own wallet and share a reward pool funded in $WREN. Each second of a pool is split by your share of everything staked. <b>No lock and no fee</b>: withdraw your stake and claim your rewards any time.</p>
+      <div class="feats">
+        <div><h4>Your wallet signs</h4><p>Every stake, withdrawal and claim is a transaction from your own wallet. Wren never holds your $WREN.</p></div>
+        <div><h4>Checked against the repo</h4><p>The Stake page compares the live contract code byte for byte with the source on GitHub. The source is also verified on Blockscout.</p></div>
+        <div><h4>Stakes stay with stakers</h4><p>The owner can fund pools, but can never move stakes, earned rewards or rewards already scheduled.</p></div>
+        <div><h4>No fixed APR</h4><p>The rate is the pool's payout divided by everything staked, so it moves whenever someone stakes or withdraws.</p></div>
+      </div>
+      <div class="stk-btns">
+        <a class="btn-primary" href="#" data-link="stake">Open the Stake page →</a>
+        <a class="btn-secondary" href="#" data-link="stakeDocs">How staking works</a>
+      </div>
+    </div>
+    <div class="window stk-win reveal" id="stkWin">
+      <div class="window-bar"><span class="dots"><i></i><i></i><i></i></span><span>WrenStaking · Robinhood Chain</span></div>
+      <div class="stk-body">
+        <div class="stk-state"><i class="stk-dot"></i><span id="stkState">Reading Robinhood Chain…</span></div>
+        <div class="stk-tiles">
+          <div class="stk-t"><div class="k">Total staked</div><div class="v" id="stkTotal">—</div><div class="u">$WREN</div></div>
+          <div class="stk-t"><div class="k">Still to pay out</div><div class="v" id="stkLeft">—</div><div class="u">$WREN</div></div>
+          <div class="stk-t wide"><div class="k">Pool ends</div><div class="v" id="stkEnds">—</div><div class="u" id="stkEndsSub">&nbsp;</div></div>
+        </div>
+        <div class="stk-addr"><span class="k">Contract</span><span class="v mono" id="stkAddr">0xC8377DA83a2A3D521048c4C59db78EeB7741c615</span><button class="copy-btn" data-copy-from="stkAddr" aria-label="Copy staking contract address"></button><a class="stk-exp" id="stkExp" href="https://robinhoodchain.blockscout.com/address/0xC8377DA83a2A3D521048c4C59db78EeB7741c615" target="_blank" rel="noopener">Explorer ↗</a></div>
+        <p class="stk-err" id="stkErr" hidden>Robinhood Chain did not answer just now. The Stake page shows the live numbers.</p>
+      </div>
+      <div class="vfoot">read live from Robinhood Chain · we never DM staking links</div>
+    </div>
+  </div>
+</section>
+
 
 <!-- ============ HOW IT WORKS ============ -->
 <section class="band sec" id="how-it-works">
@@ -705,8 +775,10 @@ const CONFIG = {
   bin: 'wren',
   // $WREN on Robinhood Chain (chain 4663)
   contractAddress: '0xE6041D83aceD0923951586959500e006CC4F9c66',
+  // WrenStaking on Robinhood Chain; the Wren server relays reads for browsers that cannot reach the public RPC
+  staking: { address: '0xC8377DA83a2A3D521048c4C59db78EeB7741c615', rpc: ['https://rpc.mainnet.chain.robinhood.com', 'https://api.wrenagent.app/api/rpc/rh'] },
   links: {
-    app: 'app.html', docs: 'docs.html', toolsRef: 'docs.html#/tools', install: 'docs.html#/install', memoryDocs: 'docs.html#/tools/memory-vault', npm: 'https://www.npmjs.com/package/@wrenagent/mcp',
+    app: 'app.html', docs: 'docs.html', toolsRef: 'docs.html#/tools', install: 'docs.html#/install', memoryDocs: 'docs.html#/tools/memory-vault', stake: 'app.html#/stake', stakeDocs: 'docs.html#/app/stake', npm: 'https://www.npmjs.com/package/@wrenagent/mcp',
     github: 'https://github.com/wrenagent-app/wren', x: 'https://x.com/wrenagentapp'
   }
 };
@@ -853,6 +925,61 @@ $$('.reveal').forEach((el, i) => {
   if (el.closest('.hero')) el.style.transitionDelay = (Math.min(i, 7) * 0.06) + 's';
   io ? io.observe(el) : el.classList.add('in');
 });
+
+/* ---------- $WREN staking: live pool numbers, read straight from Robinhood Chain ---------- */
+(() => {
+  const S = CONFIG.staking, box = $('#stkWin'); if (!box || !S) return;
+  const fmt = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
+  const wren = w => Number(w / 10n ** 12n) / 1e6;
+  let st = null;
+  async function call(url, data) {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: S.address, data }, 'latest'] }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); if (j.error || typeof j.result !== 'string' || j.result.length < 2 + 64 * 4) throw new Error('bad answer');
+      return j.result;
+    } finally { clearTimeout(to); }
+  }
+  async function read() {
+    // info(address(0)): totalStaked, rewardRate, periodFinish, rewardsDuration, ...
+    const data = '0x0aae7a6b' + '0'.repeat(64);
+    let res = null, err = null;
+    for (const u of S.rpc) { try { res = await call(u, data); break; } catch (e) { err = e; } }
+    if (!res) throw err;
+    const w = i => BigInt('0x' + res.slice(2 + i * 64, 2 + (i + 1) * 64));
+    return { total: w(0), rate: w(1), finish: Number(w(2)) };
+  }
+  function paint() {
+    if (!st) return;
+    const now = Date.now() / 1000, live = st.finish > now;
+    const left = live ? st.rate * BigInt(Math.floor(st.finish - now)) : 0n;
+    $('#stkState').textContent = live ? 'Paying out now' : st.finish ? 'Between pools: no rewards are being paid' : 'Waiting for the first pool';
+    box.classList.toggle('on', live);
+    $('#stkTotal').textContent = fmt(wren(st.total));
+    $('#stkLeft').textContent = fmt(wren(left));
+    if (st.finish) {
+      const days = Math.max(0, Math.ceil((st.finish - now) / 86400));
+      $('#stkEnds').textContent = new Date(st.finish * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      $('#stkEndsSub').textContent = live ? days + (days === 1 ? ' day left' : ' days left') : 'ended';
+    } else { $('#stkEnds').textContent = '—'; $('#stkEndsSub').textContent = 'no pool yet'; }
+  }
+  async function load() {
+    try { st = await read(); $('#stkErr').hidden = true; paint(); }
+    catch (e) { if (!st) { $('#stkErr').hidden = false; $('#stkState').textContent = 'Live numbers unavailable'; } }
+  }
+  let on = false;
+  const go = () => {
+    if (on) return; on = true; load();
+    setInterval(() => { if (!document.hidden) paint(); }, 1000);
+    setInterval(() => { if (!document.hidden) load(); }, 60000);
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '600px' });
+    io.observe(box);
+  } else go();
+})();
 })();
 </script>
 <!--APP-EMBED-START-->
