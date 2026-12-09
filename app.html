@@ -3714,7 +3714,10 @@ const LAUNCH=(()=>{
   // user's address and returns {tx, rows, token}; tokenFrom(receipt) reads the new token's address from the logs.
   const PONS_F='0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e',PONS_R='0xe33E9E479dF8802cb0866d5d05258bEc4cF62948';
   const PONS_TP='(string,string,string,string,(string,string,string,string,string),address,uint16,bool,bytes32,bytes32)';
-  const PONS_ERR={NotWhitelisted:'Pons launches are closed to the public right now.',LaunchFeeNotPaid:'The launch fee changed. Check again.',InvalidTokenParams:'Pons needs a name and a symbol.',
+  // trade tax choices (percent of every buy and sell); some launchpads have a 1% minimum
+  const TAXCH=min=>[...(min?[]:[[0,'None']]),...[1,2,3,4,5,6,7,8,9].map(n=>[n,n+'%'])];
+  const taxOf=f=>Math.max(0,Math.min(9,parseInt(f.opt,10)||0));
+  const PONS_ERR={CreatorTaxTooHigh:'Pons does not allow that much trade tax right now. Pick a lower one.',NotWhitelisted:'Pons launches are closed to the public right now.',LaunchFeeNotPaid:'The launch fee changed. Check again.',InvalidTokenParams:'Pons needs a name and a symbol.',
     LaunchEconomicsMismatch:'Pons changed its launch terms a moment ago. Check again.',LaunchConfigDisabled:'This Pons launch setup is switched off right now.',NotApprovedLauncher:'Pons launches are closed to the public right now.',
     NativeValueMismatch:'The amount sent did not match the fee plus the first buy. Check again.',ZeroAmount:'Enter a first buy above zero, or leave it empty.',CreatorTaxTooHigh:'The creator tax is above what Pons allows.'};
   const errSel=m=>Object.fromEntries(Object.keys(m).map(n=>[selector(n+(n==='LaunchEconomicsMismatch'?'(bytes32,bytes32)':n==='NativeValueMismatch'?'(uint256,uint256)':'()')),n]));
@@ -3726,6 +3729,8 @@ const LAUNCH=(()=>{
   let CLK_S=null;const CLK_SEL=()=>CLK_S||(CLK_S=Object.fromEntries([['LaunchCreationDisabled','()'],['StaleConfig','(uint64,uint64)'],['LaunchExpired','(uint64)'],['LaunchSaltUsed','(bytes32)'],['InvalidTokenAddressSuffix','(address)'],['InvalidLaunchBuyPayment','(uint256,uint256)'],['InvalidLaunchBuyParams','()'],['InvalidConfig','()']].map(([n,a])=>[selector(n+a),n])));
   const FLAP_P='0xe2cE6ab80874Fa9Fa2aAE65D277Dd6B8e65C9De0',FLAP_IMPL='0x88881b6f03090462a969eC7f48385744Eeb63333';
   const FLAP_TP='(string,string,string,uint8,bytes32,uint8,address,uint256,bytes,bytes32,bytes,uint8,uint16,uint16,uint64,uint64,address,uint8,(uint8,uint16,address,address,uint256)[4])';
+  const FLAP_TP6='(string,string,string,uint8,bytes32,uint8,address,uint256,address,bytes,bytes32,bytes,uint8,uint8,uint16,uint16,uint64,uint64,uint16,uint16,uint16,uint16,uint256,address,address,uint8)';
+  const FLAP_IMPL_TAX='0x024f18294970B5c76c0691b87f138A0317156422';
   const FLAP_ERR={VanityAddressRequirementNotMet:'The token address did not end in 8888. Check again.',InsufficientEth:'The amount sent did not match the first buy. Check again.',TokenAlreadyStaged:'Someone took this token address first. Check again for a new one; only gas was lost if it was sent.',
     FlapSaltLockedByAnotherUser:'That token address is reserved by someone else. Check again for a new one.',RateLimitExceeded:'flap.sh is limiting launches from this wallet right now. Try again later.',SpammerBlocked:'flap.sh refuses launches from this wallet.',FeatureDisabled:'flap.sh has switched these launches off right now.'};
   const FLAP_SEL={'0xca4c5b2d':'VanityAddressRequirementNotMet','0x3ebbc337':'InsufficientEth','0x524b4af7':'TokenAlreadyStaged','0xe28f4b71':'FlapSaltLockedByAnotherUser','0xa7382e9b':'RateLimitExceeded','0x148e6157':'SpammerBlocked','0xac5f6092':'FeatureDisabled'};
@@ -3737,11 +3742,14 @@ const LAUNCH=(()=>{
     {k:'pons',chain:'rh',pad:'Pons',site:'https://ponsfamily.com',siteL:'ponsfamily.com',kind:'evm',img:'url',ready:true,beta:false,
      what:'Bonding curve on Robinhood Chain. The token moves to a Uniswap v4 pool when the curve fills.',
      page:a=>'https://ponsfamily.com/launchpad/'+a.toLowerCase(),
+     opts:{id:'lchTier',label:'Trade tax',help:'Your own tax on every buy and sell, on top of Pons\'s trading fee. All of it is paid to you.',choices:TAXCH(false)},
      async prepare(f,from,salt){
-       const [feeH,econ,cfg]=await Promise.all([ethCall('rh',PONS_F,selector('launchFee()')),ethCall('rh',PONS_F,selector('previewLaunchEconomics(uint256,address)')+word(0)+word(0)),ethCall('rh',PONS_F,selector('getLaunchConfig(uint256)')+word(0))]);
+       const tax=taxOf(f);
+       const [feeH,econ,cfg,maxH]=await Promise.all([ethCall('rh',PONS_F,selector('launchFee()')),ethCall('rh',PONS_F,selector('previewLaunchEconomics(uint256,address)')+word(0)+word(0)),ethCall('rh',PONS_F,selector('getLaunchConfig(uint256)')+word(0)),ethCall('rh',PONS_F,selector('maxCreatorTaxBps()'))]);
        const fee=BigInt(feeH),c=wordsOf(cfg),supply=BigInt(c[0]),grad=BigInt(c[3]);
+       if(BigInt(tax*100)>BigInt(maxH))throw new Error(`Pons allows a trade tax of at most ${Number(BigInt(maxH))/100}% right now. Pick a lower one.`);
        if(BigInt(c[6])===0n)throw new Error(PONS_ERR.LaunchConfigDisabled);
-       const params=[f.name,f.symbol,f.image,f.desc,[f.x,f.tg,'',f.web,''],from,0,false,'0x'+String(econ).slice(2,66),salt];
+       const params=[f.name,f.symbol,f.image,f.desc,[f.x,f.tg,'',f.web,''],from,tax*100,false,'0x'+String(econ).slice(2,66),salt];
        const build=min=>f.buy>0n
          ?{from,to:PONS_R,value:fee+f.buy,data:calldata('launchAndBuy('+PONS_TP+',uint256,address,uint256,uint256,address,address[])',[params,0,ZERO,f.buy,min,from,[]])}
          :{from,to:PONS_F,value:fee,data:calldata('launchToken('+PONS_TP+',uint256,address)',[params,0,ZERO])};
@@ -3753,22 +3761,25 @@ const LAUNCH=(()=>{
        if(f.buy>0n)tx=build(got*99n/100n);
        return {tx,token,rows:[['Launch fee',fmtAmt(fee)+' ETH, to Pons'],
          ...(f.buy>0n?[['First buy',fmtAmt(f.buy)+' ETH'],['You receive',`${fmtAmt(got,18,0)} ${esc(f.symbol)} (${(Number(got*10000n/supply)/100).toFixed(2)}% of ${fmtAmt(supply,18,0)})`]]:[]),
+         ['Trade tax',tax?`${tax}% on every buy and sell, on top of Pons's fee, paid to ${shortA(from)}`:'None'],
          ['Creator fees','Paid to '+shortA(from)],['Graduation',`At ${fmtAmt(grad,18,3)} ETH in the curve`]]};
      },
      tokenFrom(r){const t=k256('TokenLaunched(address,address,address,address,uint256,uint256)');const l=(r.logs||[]).find(l=>l.address.toLowerCase()===PONS_F&&l.topics[0]===t);return l?asAddr(l.topics[1]):null},
      errors(d){PONS_SEL=PONS_SEL||errSel(PONS_ERR);const n=PONS_SEL[String(d).slice(0,10)];return n?PONS_ERR[n]:null}},
     {k:'pump',chain:'sol',pad:'pump.fun',site:'https://pump.fun',siteL:'pump.fun',kind:'sol',img:'file',maxImg:4*1024*1024,ready:false,beta:false,what:'Bonding curve on Solana.',why:'pump.fun launches need image uploads to IPFS, and they are not switched on for this Wren server yet.',page:m=>'https://pump.fun/coin/'+m},
     {k:'clanker',chain:'base',pad:'Clanker',site:'https://clanker.world',siteL:'clanker.world',kind:'evm',img:'url',ready:true,beta:true,
-     what:'Clanker v5 on Base: a Uniswap v4 pool from the first block, with a 1% trade tax in ETH.',
+     what:'Clanker v5 on Base: a Uniswap v4 pool from the first block, with a 1% to 9% trade tax in ETH.',
      page:a=>'https://clanker.world/clanker/'+a,
+     opts:{id:'lchTier',label:'Trade tax',help:'Charged on every buy and sell, in ETH. Clanker keeps 0.5% of each trade (0.6% to 0.9% when the tax is 6% to 9%); the rest is yours.',choices:TAXCH(true)},
      async prepare(f,from){
+       const tax=Math.max(1,taxOf(f)),cut=Math.min(1,Math.max(0.5,tax/10)),pc=n=>String(+n.toFixed(2));
        const F=CLK_F,g=sel=>ethCall('base',F,selector(sel));
        const [ver,fee,on,dep,hook,blk]=await Promise.all([g('configVersion()'),g('nativeLaunchFee()'),g('launchCreationEnabled()'),g('tokenDeployer()'),g('hook()'),rpc('base','eth_getBlockByNumber',['latest',false])]);
        if(BigInt(on)===0n)throw new Error('Clanker launches are switched off right now.');
        const links=[[f.x,'x'],[f.tg,'telegram'],[f.web,'website']].filter(l=>l[0]).map(([url,platform])=>({platform,url}));
        const meta=JSON.stringify({description:f.desc,socialMediaUrls:links,auditUrls:[]}),ctx=JSON.stringify({interface:N,platform:'',messageId:'',id:''});
        const st={from,fee:BigInt(fee),ver:BigInt(ver),dep:asAddr(dep),hook:asAddr(hook),salt:'0x'+'0'.repeat(64),buy:f.buy,min:1n,token:null,now:BigInt(blk.timestamp)};
-       const params=()=>[ZERO,[],f.name,f.symbol,'',st.salt,ZERO,st.ver,st.now+(st.buy>0n?300n:1200n),true,['image','metadata','context'],[f.image,meta,ctx],[1000000,1000000,100000000,0,0,0,0],from,ZERO,true];
+       const params=()=>[ZERO,[],f.name,f.symbol,'',st.salt,ZERO,st.ver,st.now+(st.buy>0n?300n:1200n),true,['image','metadata','context'],[f.image,meta,ctx],[tax*1000000,tax*1000000,100000000,0,0,0,0],from,ZERO,true];
        // Clanker v5 only accepts a token address ending in cccc: find a salt for this account and these exact
        // token texts (the address depends on both) before anything else
        const ich=hexBytes(await ethCall('base',F,selector('launchTokenInitCodeHash('+CLK_TP+')')+encList([parseType(CLK_TP)],[params()])));
@@ -3786,8 +3797,8 @@ const LAUNCH=(()=>{
        // the deadline is set again from the latest block right before signing (finalize), so a slow review does not expire it
        this.st=st;this.build=build;this.params=params;
        return {tx:build(),token:st.token,rows:[['Launch fee',st.fee>0n?fmtAmt(st.fee)+' ETH, to Clanker':'None (Clanker charges 0 today)'],
-         ...(st.buy>0n?[['First buy',fmtAmt(st.buy)+' ETH, 1% tax included'],['You receive',`${fmtAmt(got,18,0)} ${esc(f.symbol)} (${(Number(got*10000n/10n**27n)/100).toFixed(2)}% of 1,000,000,000)`]]:[]),
-         ['Trade tax','1% of every buy and sell, in ETH. Clanker keeps half; the rest is yours to claim at '+shortA(from)],['Anti-snipe','For 20 seconds, other buyers pay a fee that falls from 99%']]};
+         ...(st.buy>0n?[['First buy',fmtAmt(st.buy)+` ETH, ${tax}% tax included`],['You receive',`${fmtAmt(got,18,0)} ${esc(f.symbol)} (${(Number(got*10000n/10n**27n)/100).toFixed(2)}% of 1,000,000,000)`]]:[]),
+         ['Trade tax',`${tax}% of every buy and sell, in ETH. Clanker keeps ${pc(cut)}% of each trade; ${pc(tax-cut)}% is yours to claim at ${shortA(from)}`],['Anti-snipe','For 20 seconds, other buyers pay a fee that falls from 99%']]};
      },
      async finalize(q){const st=this.st;if(!st)return q.tx;const b=await rpc('base','eth_getBlockByNumber',['latest',false]);st.now=BigInt(b.timestamp);return this.build()},
      tokenFrom(r){const t='0x207384e895174175cc774fe7f7457b37c382f27ebf53d37d5257b862f80eaf9c';const l=(r.logs||[]).find(l=>l.address.toLowerCase()===CLK_F.toLowerCase()&&l.topics[0]===t);return l?asAddr(l.topics[1]):null},
@@ -3795,23 +3806,28 @@ const LAUNCH=(()=>{
     {k:'bnb',chain:'bnb',pad:'flap.sh',site:'https://flap.sh',siteL:'flap.sh',kind:'evm',img:'file',maxImg:3*1024*1024,ready:true,beta:true,
      what:'Bonding curve on BNB Chain. The token moves to PancakeSwap when 80% is sold.',
      page:a=>'https://flap.sh/bnb/'+a.toLowerCase(),
+     opts:{id:'lchTier',label:'Trade tax',help:'None makes a standard flap.sh token. With a tax, every buy and sell pays it; after flap.sh\'s protocol share, the rest goes to you. A tax token\'s address ends in 7777.',choices:TAXCH(false)},
      async prepare(f,from){
+       const tax=taxOf(f),sfx=tax?0x77:0x88,hx=tax?'7777':'8888';
        const [ver]=await Promise.all([ethCall('bnb',FLAP_P,selector('version()')).catch(()=>'')]);
-       // flap.sh only accepts a token address ending in 8888; the address depends on the salt alone
-       const ich=hexBytes(keccak(hexBytes('3d602d80600a3d3981f3363d3d373d3d3d363d73'+FLAP_IMPL.slice(2)+'5af43d82803e903d91602b57fd5bf3')));
+       // flap.sh only accepts a token address ending in 8888 (7777 for a tax token); the address depends on the salt alone
+       const ich=hexBytes(keccak(hexBytes('3d602d80600a3d3981f3363d3d373d3d3d363d73'+(tax?FLAP_IMPL_TAX:FLAP_IMPL).slice(2)+'5af43d82803e903d91602b57fd5bf3')));
        const pre=new Uint8Array(85),h=new Uint8Array(32),salt=crypto.getRandomValues(new Uint8Array(32));
        pre[0]=0xff;pre.set(hexBytes(FLAP_P.slice(2)),1);pre.set(salt,21);pre.set(ich,53);
-       await mine(()=>{keccak(pre,h);if(h[30]===0x88&&h[31]===0x88)return true;for(let i=52;i>=21&&++pre[i]===256;i--)pre[i]=0;return false},'Finding a token address ending in 8888, as flap.sh requires');
+       await mine(()=>{keccak(pre,h);if(h[30]===sfx&&h[31]===sfx)return true;for(let i=52;i>=21&&++pre[i]===256;i--)pre[i]=0;return false},`Finding a token address ending in ${hx}, as flap.sh requires`);
        const st={from,salt:bytesHex(pre.subarray(21,53)),token:asAddr(bytesHex(h)),meta:'',buy:f.buy};
        const [code,lock]=await Promise.all([rpc('bnb','eth_getCode',[st.token,'latest']),ethCall('bnb',FLAP_P,selector('getSaltLock(bytes32)')+st.salt.slice(2))]);
        if(code&&code!=='0x'||BigInt(wordsOf(lock)[0]||0)!==0n)throw new Error('That token address is taken. Press Check again for a new one.');
-       const build=()=>({from,to:FLAP_P,value:st.buy,data:calldata('newTokenV7('+FLAP_TP+')',[[f.name,f.symbol,st.meta,1,st.salt,3,ZERO,st.buy,'0x','0x'+'0'.repeat(64),'0x',0,0,0,0,2592000,ZERO,7,[[2,10000,ZERO,ZERO,10n**22n],[0,0,ZERO,ZERO,0],[0,0,ZERO,ZERO,0],[0,0,ZERO,ZERO,0]]]])});
+       const build=()=>tax
+         ?{from,to:FLAP_P,value:st.buy,data:calldata('newTokenV6('+FLAP_TP6+')',[[f.name,f.symbol,st.meta,1,st.salt,1,ZERO,st.buy,from,'0x','0x'+'0'.repeat(64),'0x',0,0,tax*100,tax*100,3153600000,86400,10000,0,0,0,10n**22n,ZERO,ZERO,6]])}
+         :({from,to:FLAP_P,value:st.buy,data:calldata('newTokenV7('+FLAP_TP+')',[[f.name,f.symbol,st.meta,1,st.salt,3,ZERO,st.buy,'0x','0x'+'0'.repeat(64),'0x',0,0,0,0,2592000,ZERO,7,[[2,10000,ZERO,ZERO,10n**22n],[0,0,ZERO,ZERO,0],[0,0,ZERO,ZERO,0],[0,0,ZERO,ZERO,0]]]])});
        let out;try{out=wordsOf(await simulate('bnb',build()))}catch(e){throw explain(e,'flap.sh')}
        if(asAddr(out[0]).toLowerCase()!==st.token.toLowerCase())throw new Error('flap.sh would create the token at another address than the one found. Nothing was sent.');
        this.st=st;this.build=build;this.f=f;
        return {tx:build(),token:st.token,rows:[['Launch fee','None (flap.sh charges 0 today)'],
-         ...(st.buy>0n?[['First buy',fmtAmt(st.buy)+' BNB, no fee on your own first buy']]:[]),
-         ['Trading','1% fee on the curve. After PancakeSwap, LP fees go to holders of 10,000+ tokens'],['Image','Uploaded to flap.sh when you press Launch']]};
+         ...(st.buy>0n?[['First buy',fmtAmt(st.buy)+(tax?' BNB':' BNB, no fee on your own first buy')]]:[]),
+         ...(tax?[['Trade tax',`${tax}% on every buy and sell. After flap.sh's protocol share, the rest goes to ${shortA(from)}`],['Trading','1% fee on the curve, then PancakeSwap']]
+           :[['Trading','1% fee on the curve. After PancakeSwap, LP fees go to holders of 10,000+ tokens']]),['Image','Uploaded to flap.sh when you press Launch']]};
      },
      // the image and text go to flap.sh's own upload only once you press Launch; the CID it returns is the token's metadata
      async finalize(q,f,from){
