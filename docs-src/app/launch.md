@@ -26,10 +26,11 @@ On BNB Chain the page uses flap.sh. four.meme was considered first, but its API 
 
 1. Open **Launch** in the app and pick a launchpad.
 2. Fill in the name (up to 32 characters; 32 bytes on pump.fun, where an emoji counts as 4), the symbol (1 to 10 letters or digits), an optional description, the image, and optional X, Telegram and website links. Pons, Clanker and Montra store a link to the image: paste one, or press **Upload an image** to send a file from your device to public IPFS and have its link filled in. The upload uses the same one-time Pinata link as pump.fun, so it is offered only when the Wren server has uploads switched on.
-3. Optionally enter a **first buy**. It is bought in the same transaction that creates the token, so nobody can trade before it.
-4. Press **Check the launch**. Your wallet shares its address, and the page simulates the launch on the chain from that address.
-5. Read the review: launch fee, first buy and the tokens it gets you, gas, the total that leaves your wallet, your balance, and the new token's address.
-6. Tick the box and press **Launch**. Your wallet asks you to confirm. When the chain includes the transaction, the page shows the token with links to its Wren token page, the launchpad and the explorer.
+3. On Pons, Clanker and flap.sh, pick a **trade tax**: a percentage of every buy and sell, from 1% to 9% (or None on Pons and flap.sh). Montra offers its own trading fees instead.
+4. Optionally enter a **first buy**. It is bought in the same transaction that creates the token, so nobody can trade before it.
+5. Press **Check the launch**. Your wallet shares its address, and the page simulates the launch on the chain from that address.
+6. Read the review: launch fee, trade tax, first buy and the tokens it gets you, gas, the total that leaves your wallet, your balance, and the new token's address.
+7. Tick the box and press **Launch**. Your wallet asks you to confirm. When the chain includes the transaction, the page shows the token with links to its Wren token page, the launchpad and the explorer.
 
 Changing anything in the form after the check clears the review, so what you sign is always what was simulated. Launches made in a browser are listed under **Your launches**, in that browser only.
 
@@ -38,7 +39,8 @@ Changing anything in the form after the check clears the review, so what you sig
 - **Contracts:** the Pons launch factory [`0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e`](https://robinhoodchain.blockscout.com/address/0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e) and its launch-and-buy router [`0xe33E9E479dF8802cb0866d5d05258bEc4cF62948`](https://robinhoodchain.blockscout.com/address/0xe33E9E479dF8802cb0866d5d05258bEc4cF62948), both with verified source.
 - **Call:** `launchToken(params, 0, 0x0)` on the factory without a first buy, or `launchAndBuy(params, 0, 0x0, buy, minTokensOut, you, [])` on the router with one. The value sent is the factory's `launchFee()` (0.0005 ETH when this was written), plus the first buy.
 - **Terms:** the page reads `previewLaunchEconomics` and passes it as `expectedEconomics`, so the launch reverts instead of landing on terms Pons changed in the meantime. `minTokensOut` is 99% of the simulated amount.
-- **Fees:** the creator fee recipient is your address. No extra creator tax is set and buyback is off.
+- **Fees:** the creator fee recipient is your address, and buyback is off.
+- **Trade tax:** None, or 1% to 9%, sent as `creatorTaxBps`. It is charged on every buy and sell on top of Pons's own trading fee, and all of it goes to your address. The page reads the factory's `maxCreatorTaxBps()` (10% when this was written) and stops before the wallet opens if your choice is above it.
 - **Image:** Pons stores a link to the image (`https://` or `ipfs://`), not the file. Use one that stays online, or upload a file (see *Using it*).
 - **Address:** the token address comes from a random salt and your address, so the simulation shows it before you sign. The page reads it again from the `TokenLaunched` event once the launch is included.
 
@@ -55,16 +57,17 @@ Changing anything in the form after the check clears the review, so what you sig
 
 - **Contract:** the Clanker v5 factory [`0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0`](https://basescan.org/address/0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0) (verified source). The page reads `configVersion()`, `nativeLaunchFee()` (0 when this was written), `launchCreationEnabled()`, the token deployer and the hook from it each time.
 - **Call:** `createLaunch(params)` without a first buy, or `createLaunchAndBuy(params, buy)` with one. The value sent is the launch fee plus the first buy. The quote is native ETH.
-- **Trade tax:** 1% on every buy and sell, paid in ETH. Clanker's protocol share takes half of it at this rate; the rest is credited to your address as creator, where you claim it on Clanker. The 20-second anti-snipe window is on: other buyers pay a fee that starts at 99% and falls to normal. Your own first buy pays the 1% tax but not the anti-snipe fee.
+- **Trade tax:** 1% to 9% on every buy and sell, paid in ETH (Clanker's minimum is 1%; the page sends the same rate for buys and sells). Clanker's protocol share is a tenth of the tax, but at least 0.5% and at most 1% of the trade: 0.5% for a tax of 1% to 5%, 0.6% to 0.9% for 6% to 9%. The rest is credited to your address as creator, where you claim it on Clanker. The 20-second anti-snipe window is on: other buyers pay a fee that starts at 99% and falls to normal. Your own first buy pays the tax but not the anti-snipe fee.
 - **Address:** Clanker only accepts a token address ending in `cccc`. The page searches for a salt that gives one (in your browser, usually a few seconds), and the simulation confirms the address before you sign.
 - **Metadata:** the image link, description and links are stored on-chain as token metadata, with `Wren` as the interface name.
 - **Deadline:** set from the latest Base block right before signing (5 minutes with a first buy, 20 without), so a slow review does not make the launch expire. The first buy's minimum is 99% of the simulated amount.
 
 ## BNB Chain: flap.sh
 
-- **Contract:** the flap.sh Portal [`0xe2cE6ab80874Fa9Fa2aAE65D277Dd6B8e65C9De0`](https://bscscan.com/address/0xe2cE6ab80874Fa9Fa2aAE65D277Dd6B8e65C9De0). The page calls `newTokenV7` for a standard token without tax.
-- **Fees:** no launch fee. The value sent is only the first buy, and flap.sh charged no fee on the creator's own first buy in every launch checked. Trades on the bonding curve pay 1%. The token moves to PancakeSwap when the curve is sold; after that, the pool's fee income goes to holders of at least 10,000 tokens.
-- **Address:** flap.sh only accepts a token address ending in `8888`. The page searches for a salt in your browser, then checks that the address is unused and the salt is not reserved before you sign.
+- **Contract:** the flap.sh Portal [`0xe2cE6ab80874Fa9Fa2aAE65D277Dd6B8e65C9De0`](https://bscscan.com/address/0xe2cE6ab80874Fa9Fa2aAE65D277Dd6B8e65C9De0). The page calls `newTokenV7` for a standard token without tax, or `newTokenV6` for a tax token.
+- **Fees:** no launch fee. The value sent is only the first buy, and flap.sh charged no fee on the creator's own first buy in every launch checked. Trades on the bonding curve pay 1%. The token moves to PancakeSwap when the curve is sold; after that, the pool's fee income goes to holders of at least 10,000 tokens (standard tokens only).
+- **Trade tax:** None, or 1% to 9% on every buy and sell. With a tax, the page makes a flap.sh tax token (`newTokenV6`, token version 6): the same rate for buys and sells, for 100 years, with all of the tax after flap.sh's protocol share (up to 0.3% of the trade) going to your address. A tax token costs more gas to create (about 5.5 to 6 million, against about 2 million).
+- **Address:** flap.sh only accepts a token address ending in `8888`, or `7777` for a tax token. The page searches for a salt in your browser, then checks that the address is unused and the salt is not reserved before you sign.
 - **Image:** sent to flap.sh's own upload only when you press **Launch**, together with the description and links. flap.sh returns the IPFS address of that metadata, and the launch carries it. Images are at most 3 MB.
 
 ## Solana: pump.fun
