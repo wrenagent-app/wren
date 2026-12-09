@@ -25,7 +25,7 @@ On BNB Chain the page uses flap.sh. four.meme was considered first, but its API 
 ## Using it
 
 1. Open **Launch** in the app and pick a launchpad.
-2. Fill in the name (up to 32 characters; 32 bytes on pump.fun, where an emoji counts as 4), the symbol (1 to 10 letters or digits), an optional description, the image, and optional X, Telegram and website links.
+2. Fill in the name (up to 32 characters; 32 bytes on pump.fun, where an emoji counts as 4), the symbol (1 to 10 letters or digits), an optional description, the image, and optional X, Telegram and website links. Pons, Clanker and Montra store a link to the image: paste one, or press **Upload an image** to send a file from your device to public IPFS and have its link filled in. The upload uses the same one-time Pinata link as pump.fun, so it is offered only when the Wren server has uploads switched on.
 3. Optionally enter a **first buy**. It is bought in the same transaction that creates the token, so nobody can trade before it.
 4. Press **Check the launch**. Your wallet shares its address, and the page simulates the launch on the chain from that address.
 5. Read the review: launch fee, first buy and the tokens it gets you, gas, the total that leaves your wallet, your balance, and the new token's address.
@@ -39,7 +39,7 @@ Changing anything in the form after the check clears the review, so what you sig
 - **Call:** `launchToken(params, 0, 0x0)` on the factory without a first buy, or `launchAndBuy(params, 0, 0x0, buy, minTokensOut, you, [])` on the router with one. The value sent is the factory's `launchFee()` (0.0005 ETH when this was written), plus the first buy.
 - **Terms:** the page reads `previewLaunchEconomics` and passes it as `expectedEconomics`, so the launch reverts instead of landing on terms Pons changed in the meantime. `minTokensOut` is 99% of the simulated amount.
 - **Fees:** the creator fee recipient is your address. No extra creator tax is set and buyback is off.
-- **Image:** Pons stores a link to the image (`https://` or `ipfs://`), not the file. Use one that stays online.
+- **Image:** Pons stores a link to the image (`https://` or `ipfs://`), not the file. Use one that stays online, or upload a file (see *Using it*).
 - **Address:** the token address comes from a random salt and your address, so the simulation shows it before you sign. The page reads it again from the `TokenLaunched` event once the launch is included.
 
 ## Elysium: Montra

@@ -267,7 +267,7 @@ const LAUNCH=(()=>{
     if(!api)throw new Error('pump.fun launches need the Wren server for the image upload, and this page has none.');
     const r=await fetch(api+'/launch/pin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error==='pin_off'?'Image uploads for pump.fun are not switched on for this Wren server. Nothing was sent.':(j.message?j.message+'.':`The upload link failed (HTTP ${r.status}).`)+' Nothing was sent.');
+    if(!r.ok)throw new Error(j.error==='pin_off'?'Image uploads to IPFS are not switched on for this Wren server. Nothing was sent.':(j.message?j.message+'.':`The upload link failed (HTTP ${r.status}).`)+' Nothing was sent.');
     const fd=new FormData();fd.append('network','public');fd.append('file',blob,fname);
     const up=await fetch(j.url,{method:'POST',body:fd}).catch(()=>null);const uj=up&&await up.json().catch(()=>null);
     const cid=uj&&uj.data&&uj.data.cid;
@@ -475,7 +475,7 @@ const LAUNCH=(()=>{
   }
 
   /* ---------- form ---------- */
-  const S={pad:ls.get('launchPad')||'pons',busy:false,q:null,qKey:'',salt:null,res:null,file:null,fileUrl:'',mint:null,up:null};
+  const S={pad:ls.get('launchPad')||'pons',busy:false,q:null,qKey:'',salt:null,res:null,file:null,fileUrl:'',mint:null,up:null,pin:false};
   const LIM={name:32,symbol:10,desc:500};
   const nat=p=>p.kind==='sol'?'SOL':EVM[p.chain].native;
   const DEC=p=>p.kind==='sol'?9:18;
@@ -614,10 +614,25 @@ const LAUNCH=(()=>{
       <span class="lch-ch">${ci(p.chain,18)}<span>${chainName(p.chain)}</span></span><b>${p.pad}</b><small>${p.what}</small>
       <span class="lv-pill ${p.ready&&!p.beta?'ok':''}">${p.ready?(p.beta?'<i></i>Beta':'<i></i>Ready'):'Coming soon'}</span></button>`).join('')}</div>`;
   }
+  // link-only launchpads: when the Wren server can pin to IPFS, a file can be uploaded and its link filled in
+  function upHTML(p){
+    return `<p class="lch-h">${p.pad} saves the link, not the file. Paste a link to a square PNG, JPG, GIF or WebP that stays online${S.pin?', or upload one (up to 4 MB): it goes to public IPFS and the link is filled in':''}.</p>`+
+      (S.pin?`<button type="button" class="btn ghost sm lch-up" data-lch="up"${p.ready?'':' disabled'}>${I('plus')}Upload an image</button><input id="lchUp" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>`:'');
+  }
+  async function upImg(f){
+    S.busy=true;paint();
+    try{
+      msg(`${I('activity')}<span>Uploading the image to IPFS…</span>`);
+      const cid=await pinFile('image',f,f.name||'image');
+      const i=$('#lchImg');if(i)i.value='https://ipfs.io/ipfs/'+cid;
+      S.q=null;preview();msg(`${I('check')}<span>Image uploaded to IPFS. Its link is filled in.</span>`);
+    }catch(e){fail(e)}
+    finally{S.busy=false;paint()}
+  }
   function formHTML(){
     const p=padOf(S.pad),n=nat(p),dis=p.ready?'':' disabled';
     const img=p.img==='url'
-      ?`<label class="lch-l">Image link<input id="lchImg" placeholder="https://… or ipfs://…" autocomplete="off"${dis}></label><p class="lch-h">${p.pad} saves the link, not the file. Use a square PNG, JPG, GIF or WebP that stays online.</p>`
+      ?`<label class="lch-l">Image link<input id="lchImg" placeholder="https://… or ipfs://…" autocomplete="off"${dis}></label><div id="lchUpSlot">${upHTML(p)}</div>`
       :`<label class="lch-l">Image<input id="lchFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp"${dis}></label><p class="lch-h">Square PNG, JPG, GIF or WebP, up to ${Math.round((p.maxImg||4194304)/1048576)} MB. ${p.kind==='sol'?'It goes to IPFS with the token details when you press Launch.':p.pad+' stores it with the token.'}</p>`;
     return `<div class="eyebrow">Token</div><h3>What you are launching</h3>
       <div class="lch-f" id="lchForm">
@@ -683,8 +698,8 @@ const LAUNCH=(()=>{
     const el=$('#lchPrev');if(!el)return;const u=(($('#lchImg')||{}).value||'').trim();
     // an ipfs:// link is shown through the Wren API when there is one, then the public gateways (as token logos are)
     let api='';try{api=BE.base()||''}catch(e){}
-    const cid=/^ipfs:\/\/(ipfs\/)?([A-Za-z0-9]{40,120}(\/[A-Za-z0-9._-]{1,80})?)$/.exec(u);
-    const src=S.fileUrl||(/^https:\/\/\S+$/i.test(u)?u:cid?(api?api+'/ipfs/':'https://ipfs.io/ipfs/')+cid[2]:'');
+    const cid=/^(?:ipfs:\/\/(?:ipfs\/)?|https:\/\/ipfs\.io\/ipfs\/)([A-Za-z0-9]{40,120}(\/[A-Za-z0-9._-]{1,80})?)$/.exec(u);
+    const src=S.fileUrl||(cid?(api?api+'/ipfs/':'https://ipfs.io/ipfs/')+cid[1]:/^https:\/\/\S+$/i.test(u)?u:'');
     el.innerHTML=src?`<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="${cid?'window.__ipfsNext?__ipfsNext(this):this.remove()':'this.remove()'}">`:'';
   }
   function setPad(k){
@@ -696,9 +711,11 @@ const LAUNCH=(()=>{
   // pump.fun is offered only when this Wren server can hand out IPFS upload links
   let pinAsk=null;
   function pinState(){
-    const p=padOf('pump');if(pinAsk||p.ready)return;let api='';try{api=BE.base()||''}catch(e){}if(!api)return;
-    pinAsk=fetch(api+'/launch/pin').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.enabled&&!p.ready){p.ready=true;
-      const pk=$('.lch-pick');if(pk)pk.outerHTML=pickHTML();if(S.pad==='pump'){const fc=$('#lchFormCard');if(fc){fc.innerHTML=formHTML();preview()}}paint()}}).catch(()=>{}).finally(()=>{pinAsk=null});
+    const p=padOf('pump');if(pinAsk||S.pin)return;let api='';try{api=BE.base()||''}catch(e){}if(!api)return;
+    pinAsk=fetch(api+'/launch/pin').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.enabled&&!S.pin){S.pin=true;p.ready=true;
+      const pk=$('.lch-pick');if(pk)pk.outerHTML=pickHTML();
+      if(S.pad==='pump'){const fc=$('#lchFormCard');if(fc){fc.innerHTML=formHTML();preview()}}
+      else{const sl=$('#lchUpSlot');if(sl)sl.innerHTML=upHTML(padOf(S.pad))}paint()}}).catch(()=>{}).finally(()=>{pinAsk=null});
   }
 
   /* ---------- wiring ---------- */
@@ -712,7 +729,7 @@ const LAUNCH=(()=>{
     let x;
     if(x=e.target.closest('[data-lchpad]')){e.preventDefault();setPad(x.dataset.lchpad);return}
     if(x=e.target.closest('[data-lch]')){e.preventDefault();const a=x.dataset.lch;
-      if(a==='check')check();else if(a==='launch')launch();else if(a==='new'){S.res=null;['lchName','lchSym','lchDesc','lchImg','lchBuy'].forEach(id=>{const e=$('#'+id);if(e)e.value=''});preview();paint()}}
+      if(a==='check')check();else if(a==='launch')launch();else if(a==='up'){const u=$('#lchUp');if(u&&!S.busy)u.click()}else if(a==='new'){S.res=null;['lchName','lchSym','lchDesc','lchImg','lchBuy'].forEach(id=>{const e=$('#'+id);if(e)e.value=''});preview();paint()}}
   });
   // any edit to the form voids the last check, so what is signed is always what was simulated
   document.addEventListener('input',e=>{
@@ -723,6 +740,10 @@ const LAUNCH=(()=>{
   });
   document.addEventListener('change',e=>{
     if(e.target&&e.target.id==='lchTier'){if(S.q){S.q=null;paint()}return}
+    if(e.target&&e.target.id==='lchUp'){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||S.busy)return;
+      if(!/^image\/(png|jpeg|gif|webp)$/.test(f.type))return toast('Choose a PNG, JPG, GIF or WebP image.');
+      if(f.size>4*1024*1024)return toast('The image is over 4 MB. Choose a smaller one.');
+      upImg(f);return}
     if(!e.target||e.target.id!=='lchFile')return;const f=e.target.files&&e.target.files[0];
     if(S.fileUrl){URL.revokeObjectURL(S.fileUrl);S.fileUrl=''}S.file=null;
     if(f){if(!/^image\/(png|jpeg|gif|webp)$/.test(f.type)){toast('Choose a PNG, JPG, GIF or WebP image.');e.target.value=''}else if(f.size>(padOf(S.pad).maxImg||4*1024*1024)){toast(`The image is over ${Math.round((padOf(S.pad).maxImg||4*1024*1024)/1048576)} MB. Choose a smaller one.`);e.target.value=''}else{S.file=f;S.fileUrl=URL.createObjectURL(f)}}
