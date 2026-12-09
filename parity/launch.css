@@ -16,6 +16,7 @@
 .lch-l .tk-in{margin-top:6px}.lch-l .tk-in input{font-size:18px;font-weight:400}
 .lch-l input:disabled,.lch-l textarea:disabled{opacity:.45;cursor:not-allowed}
 .lch-h{font-size:12px;color:hsl(var(--muted-foreground));margin:-6px 0 0;line-height:1.5}
+.lch-up{margin:0 0 4px}
 .lch-prev img{width:72px;height:72px;border-radius:14px;object-fit:cover;border:1px solid hsl(var(--border));display:block}
 .lch-rows{margin-top:12px;border-top:1px solid hsl(var(--border))}
 .lch-rows>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid hsl(var(--border));font-size:13px}
