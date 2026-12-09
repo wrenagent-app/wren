@@ -15,6 +15,7 @@ import { terminalRoutes } from './routes/terminal.js';
 import { walletRoutes } from './routes/wallet.js';
 import { mediaRoutes } from './routes/media.js';
 import { rpcRoutes } from './routes/rpc.js';
+import { launchRoutes } from './routes/launch.js';
 import { createAgentRunner } from './services/agents.js';
 import { createTiers } from './services/tiers.js';
 
@@ -75,6 +76,7 @@ export function createApp(cfg, deps = {}) {
     wallet: mkLimiter(cfg.rateLimit.walletPerMin, 'wallet'),
     media: mkLimiter(cfg.rateLimit.mediaPerMin, 'image'),
     rpc: mkLimiter(cfg.rateLimit.rpcPerMin, 'RPC'),
+    pin: mkLimiter(cfg.rateLimit.pinPerMin, 'upload'),
   };
 
   const api = express.Router();
@@ -86,6 +88,8 @@ export function createApp(cfg, deps = {}) {
   api.use(mediaRoutes({ log, limiter: limiters.media, cache: deps.ipfsCache, metaCache: deps.ipfsMetaCache }));
   // Robinhood Chain RPC relay for browsers that cannot reach the public RPC: public, fixed methods, its own limit
   api.use(rpcRoutes({ cfg, log, limiter: limiters.rpc }));
+  // one-time IPFS upload links for pump.fun launches: public (a Solana wallet cannot sign in), per-IP and daily limits
+  api.use(launchRoutes({ cfg, log, limiter: limiters.pin }));
   api.use(authMiddleware({ auth, cfg }));
   api.use(limiters.general);
   // the tier table is public, so the app can show it before sign-in

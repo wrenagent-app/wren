@@ -31,6 +31,7 @@ s = re.sub(r'/\* CMDS:START \*/.*?/\* CMDS:END \*/\n?', '', s, flags=re.S)
 s = re.sub(r'/\* WATCH:START \*/.*?/\* WATCH:END \*/\n?', '', s, flags=re.S)
 s = re.sub(r'/\* REAL:START \*/.*?/\* REAL:END \*/\n?', '', s, flags=re.S)
 s = re.sub(r'/\* STAKE:START \*/.*?/\* STAKE:END \*/\n?', '', s, flags=re.S)
+s = re.sub(r'/\* LAUNCH:START \*/.*?/\* LAUNCH:END \*/\n?', '', s, flags=re.S)
 m = re.search(r'\n};\nlet CUR=', s)
 s = s[:m.start() + 4] + JS + s[m.start() + 4:]
 
