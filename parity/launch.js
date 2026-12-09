@@ -337,7 +337,7 @@ const LAUNCH=(()=>{
     IncorrectValue:'The launch fee changed. Check again.',FirstBuySlippage:'The first buy would get less than quoted. Check again.',EmptyString:'Montra needs a name and a symbol.',FailedDeployment:'This launch was already sent once. Check again for a new one.'};
   const MON_SEL={'0x07b3e48e':'LaunchesPaused','0x33eeccd9':'ConfigDisabled','0x0de68793':'InvalidConfigId','0xd2ade556':'IncorrectValue','0xccaf07eb':'FirstBuySlippage','0xecd7b0d1':'EmptyString','0xb06ebf3d':'FailedDeployment'};
   const PADS=[
-    {k:'pons',chain:'rh',pad:'Pons',site:'https://ponsfamily.com',siteL:'ponsfamily.com',kind:'evm',img:'url',ready:true,beta:true,
+    {k:'pons',chain:'rh',pad:'Pons',site:'https://ponsfamily.com',siteL:'ponsfamily.com',kind:'evm',img:'url',ready:true,beta:false,
      what:'Bonding curve on Robinhood Chain. The token moves to a Uniswap v4 pool when the curve fills.',
      page:a=>'https://ponsfamily.com/launchpad/'+a.toLowerCase(),
      async prepare(f,from,salt){

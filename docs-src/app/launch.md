@@ -10,7 +10,7 @@ Launching a token is your decision and your risk. Wren does not review, list or 
 
 | Chain | Launchpad | Status | Wallet |
 |---|---|---|---|
-| Robinhood Chain | [Pons](https://ponsfamily.com) | Beta | Browser wallet, or the wallet you signed in with |
+| Robinhood Chain | [Pons](https://ponsfamily.com) | Ready | Browser wallet, or the wallet you signed in with |
 | Solana | [pump.fun](https://pump.fun) | Ready, when the Wren server has uploads switched on | Solana wallet: Phantom, Solflare or Backpack |
 | Base | [Clanker](https://clanker.world) | Beta | Browser wallet, or the wallet you signed in with |
 | BNB Chain | [flap.sh](https://flap.sh) | Beta | Browser wallet |
