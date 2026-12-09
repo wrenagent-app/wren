@@ -360,7 +360,7 @@ const LAUNCH=(()=>{
      },
      tokenFrom(r){const t=k256('TokenLaunched(address,address,address,address,uint256,uint256)');const l=(r.logs||[]).find(l=>l.address.toLowerCase()===PONS_F&&l.topics[0]===t);return l?asAddr(l.topics[1]):null},
      errors(d){PONS_SEL=PONS_SEL||errSel(PONS_ERR);const n=PONS_SEL[String(d).slice(0,10)];return n?PONS_ERR[n]:null}},
-    {k:'pump',chain:'sol',pad:'pump.fun',site:'https://pump.fun',siteL:'pump.fun',kind:'sol',img:'file',maxImg:4*1024*1024,ready:false,beta:true,what:'Bonding curve on Solana.',why:'pump.fun launches need image uploads to IPFS, and they are not switched on for this Wren server yet.',page:m=>'https://pump.fun/coin/'+m},
+    {k:'pump',chain:'sol',pad:'pump.fun',site:'https://pump.fun',siteL:'pump.fun',kind:'sol',img:'file',maxImg:4*1024*1024,ready:false,beta:false,what:'Bonding curve on Solana.',why:'pump.fun launches need image uploads to IPFS, and they are not switched on for this Wren server yet.',page:m=>'https://pump.fun/coin/'+m},
     {k:'clanker',chain:'base',pad:'Clanker',site:'https://clanker.world',siteL:'clanker.world',kind:'evm',img:'url',ready:true,beta:true,
      what:'Clanker v5 on Base: a Uniswap v4 pool from the first block, with a 1% trade tax in ETH.',
      page:a=>'https://clanker.world/clanker/'+a,
