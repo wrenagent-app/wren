@@ -5,6 +5,7 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- Landing page: an "API reference" link in the footer, pointing to the hosted API's reference in `server/README.md`.
 - Landing page: a live $WREN staking section (`#staking`) with total staked, rewards still to pay out and the pool's end date, read straight from Robinhood Chain (falling back to the Wren server's relay), plus a "$WREN staking is live" link in the hero and a Staking link in the nav.
 - $WREN staking is live: WrenStaking is deployed on Robinhood Chain at `0xC8377DA83a2A3D521048c4C59db78EeB7741c615` and set in the app. Its runtime code matches `contracts/deploy/WrenStaking.json`. The deploy tool now says when the app already has a contract.
 - $WREN staking: `contracts/src/WrenStaking.sol`, a single-token pool on Robinhood Chain (stake $WREN, earn $WREN) based on Synthetix StakingRewards. No lock and no fee. Rewards come only from pools the owner funds, paid out over 1 to 365 days and split by share of the total staked. The owner can never move stakes, earned rewards or scheduled rewards, and can only take back unallocated rewards. 14 Hardhat tests, including a randomized solvency run.
