@@ -57,6 +57,8 @@ The server refuses to start without `WREN_MASTER_KEY`. The SQLite file and its f
 | `WREN_RL_AUTH_PER_MIN` / `WREN_RL_CHAT_PER_MIN` / `WREN_RL_WALLET_PER_MIN` / `WREN_RL_GENERAL_PER_MIN` | `20` / `20` / `30` / `300` | Rate limits per user, or per IP when not signed in. |
 | `WREN_RL_MEDIA_PER_MIN` | `600` | Rate limit for `/api/ipfs` and `/api/ipfs-meta` (token logos), per IP. |
 | `WREN_RL_RPC_PER_MIN` | `240` | Rate limit for `/api/rpc/rh`, the Robinhood Chain RPC relay the Stake page and the Privy wallet use when a browser cannot reach the public RPC, per IP. |
+| `PINATA_JWT` | empty | A [Pinata](https://pinata.cloud) API key (JWT) with the `org:files:write` scope. It switches on pump.fun launches on the Launch page: the server hands out one-time links that upload the token image and metadata straight from the browser to public IPFS. Unset, `/api/launch/pin` returns 503 and the app shows pump.fun as Coming soon. |
+| `WREN_RL_PIN_PER_MIN` / `WREN_PIN_PER_DAY` | `6` / `500` | Upload links per IP per minute, and for the whole server per UTC day (`0` turns the daily cap off). A launch uses two. |
 | `WREN_AGENT_RUNS` | `true` | Runs scheduled agents while the AI is configured. `false` turns the runner off; agents are then stored only. |
 | `WREN_AGENT_TICK_MS` | `60000` | How often the runner looks for agents that are due. |
 | `WREN_AGENT_RUNS_PER_TICK` | `3` | Maximum agents run per tick. |
@@ -91,6 +93,7 @@ The repository ships a `Dockerfile` and `railway.json` in this folder.
 | `WREN_ALLOW_NULL_ORIGIN` | `false` |
 | `WREN_CHAT_PER_DAY` | `50` (AI terminal messages per user per UTC day; `0` turns the limit off) |
 | `WREN_ENABLE_SIGNING` | `true` only once you accept the custodial-wallet risk; the per-transaction and daily USD limits still apply. |
+| `PINATA_JWT` | Optional. A Pinata key with `org:files:write`, for pump.fun launches on the Launch page. Leave it unset to keep pump.fun off. |
 
 `NODE_ENV=production`, `HOST=0.0.0.0` and `WREN_DB=/data/wren.db` are set in the image. Railway injects its own `PORT` unless you set one, so set it to the port the domain targets.
 
@@ -179,6 +182,15 @@ A `file://` page has no host of its own, so the `domain` line must be one of `WR
 | GET | `/ipfs-meta/:cid` | none | `{ "image": "…" }`: the image link from token metadata JSON stored on IPFS (an `ipfs://` or `https://` URL), read through the same gateways. Nothing else from the JSON is returned. `{ "image": null }` when there is no usable link or no gateway answered, `400` for something that is not a CID. Same rate limit as `/ipfs`. |
 
 Token logos from launchpads are often stored on IPFS, and the public gateways rate-limit browsers. The app asks this endpoint instead: the server fetches each file once from Pinata, ipfs.io or dweb.link (in that order, no redirects, 3 MB cap), keeps up to 64 MB in memory and remembers misses for 10 minutes.
+
+### Launch uploads
+
+| Method | Path | Auth | Response |
+|---|---|---|---|
+| GET | `/launch/pin` | none | `{ "enabled": bool, "kinds": { "image": { maxBytes, types }, "metadata": { maxBytes, types } } }`. `enabled` is true when `PINATA_JWT` is set. |
+| POST | `/launch/pin` | none | Body `{ "kind": "image" \| "metadata" }`. Returns `{ url, kind, maxBytes, types, expiresInSec }`: a Pinata upload link that expires in 60 seconds and takes one public file of that kind (images: PNG, JPEG, GIF or WebP up to 4 MB; metadata: JSON up to 16 KB). The browser posts the file to `url` as `multipart/form-data` with `file` and `network=public`. `503 pin_off` without a key, `429` over the per-IP or daily limit, `502 pin_unavailable` when Pinata does not answer. |
+
+pump.fun no longer accepts metadata uploads from other sites, so the Launch page needs its own IPFS pinning for Solana launches. The key never reaches the browser and the file never passes through this server. No session is needed, because a Solana wallet cannot sign in to Wren; the per-IP and daily limits keep an open endpoint from running up the Pinata account. Uploaded files are public and unmoderated, as on any IPFS pinning service.
 
 ### Auth
 

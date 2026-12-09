@@ -71,6 +71,7 @@ The whole frontend is **plain HTML with no build tooling and no framework**. `in
 | **Search anything** | Find a token by name, symbol or contract address across eleven chains from one search box. |
 | **Agents, Memory and Vault** | Persistent agents with goals and notes, a searchable memory your AI tools share, and documents with full version history. |
 | **AI Terminal** | Ask questions in plain language. The model can call read-only market tools for any supported chain and recall your saved memories. |
+| **Launch a token** | Create a token from your own wallet on Pons (Robinhood Chain), Clanker (Base), flap.sh (BNB Chain), Montra (Elysium) or pump.fun (Solana). The page builds the launchpad's own transaction, simulates it from your address and shows every fee before your wallet opens. Wren adds no fee. Each launchpad is in beta until a real launch has gone through it. |
 | **$WREN staking** | Stake $WREN on Robinhood Chain from your own wallet and share reward pools the team funds. No lock, no fee, and the page checks the live contract code against this repo. Contract: `0xC8377DA83a2A3D521048c4C59db78EeB7741c615`. |
 | **Safe by default** | The custodial wallet cannot sign until the operator turns it on, and even then every send needs a fresh quote, a confirm token and per-transaction and daily USD limits. |
 | **Plain files** | Three HTML pages and a few images. No bundler and no framework; the pages work from disk too. |

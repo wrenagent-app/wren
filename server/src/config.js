@@ -116,7 +116,12 @@ export function loadConfig(env = process.env) {
       generalPerMin: num(env.WREN_RL_GENERAL_PER_MIN, 300),
       mediaPerMin: num(env.WREN_RL_MEDIA_PER_MIN, 600),
       rpcPerMin: num(env.WREN_RL_RPC_PER_MIN, 240),
+      pinPerMin: num(env.WREN_RL_PIN_PER_MIN, 6),
     },
+    // IPFS uploads for pump.fun launches on the Launch page (Pinata). Unset turns them off.
+    pinataJwt: (env.PINATA_JWT || '').trim(),
+    // upload links handed out per UTC day across all users. 0 turns the cap off.
+    pinPerDay: num(env.WREN_PIN_PER_DAY, 500),
     maxApiKeys: 8,
     // the highest daily request limit a user can set on one API key (a key without a limit is only rate limited)
     keyDailyLimitMax: 1_000_000,
