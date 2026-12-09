@@ -11,7 +11,7 @@ Launching a token is your decision and your risk. Wren does not review, list or 
 | Chain | Launchpad | Status | Wallet |
 |---|---|---|---|
 | Robinhood Chain | [Pons](https://ponsfamily.com) | Beta | Browser wallet, or the wallet you signed in with |
-| Solana | [pump.fun](https://pump.fun) | Beta, when the Wren server has uploads switched on | Solana wallet: Phantom, Solflare or Backpack |
+| Solana | [pump.fun](https://pump.fun) | Ready, when the Wren server has uploads switched on | Solana wallet: Phantom, Solflare or Backpack |
 | Base | [Clanker](https://clanker.world) | Beta | Browser wallet, or the wallet you signed in with |
 | BNB Chain | [flap.sh](https://flap.sh) | Beta | Browser wallet |
 | Elysium | [Montra](https://montramarkets.xyz) | Beta | Browser wallet |
@@ -74,6 +74,7 @@ Changing anything in the form after the check clears the review, so what you sig
 - **Fees:** creating the coin is free on pump.fun. The total includes rent for the new accounts (about 0.006 SOL) and the network fee. A first buy goes into the bonding curve plus about 1.75%: 0.95% to pump.fun, 0.30% creator fee to your own creator vault on pump.fun, and 0.5% to PumpPortal.
 - **Token key:** the new token's address is a key made in your browser tab (WebCrypto Ed25519). It signs the launch after your wallet does and never leaves the tab. If a launch expires before it lands, pressing **Launch** again uses the same key, so a token can never be created twice.
 - **Image and metadata:** pump.fun no longer accepts uploads from other sites, so when you press **Launch** the page uploads the image and then the metadata (name, symbol, description, image and links, in pump.fun's format) to public IPFS through Pinata. The Wren server holds the Pinata key and hands out a one-time upload link that expires in a minute and accepts one file of the right type and size (images up to 4 MB); the file goes straight from your browser to Pinata. Uploads are rate limited per address and per day. If the server has no Pinata key, the pump.fun card says **Coming soon**.
+- **Your wallet's own checks:** a wallet may add its own safety instructions before signing (Phantom adds Lighthouse checks). The page then makes sure you and the token key are still the signers, and the token key signs the transaction exactly as the wallet returned it.
 - **Sending:** the page sends the signed transaction to Solana itself and waits for it to be confirmed. The token page link is `pump.fun/coin/<address>`.
 
 ## What the page checks
