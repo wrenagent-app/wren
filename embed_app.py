@@ -20,5 +20,15 @@ SHELL = r'''<script>
 block = '<!--APP-EMBED-START-->\n' + SHELL + '\n<!--APP-EMBED-END-->'
 idx = re.sub(r'<!--APP-EMBED-START-->.*?<!--APP-EMBED-END-->\n?', '', idx, flags=re.S)
 idx = idx.replace('</body>', block + '\n</body>', 1)
+
+# Write each data-link target into the static href as well. The script still sets them at load, but crawlers and
+# readers without JavaScript (link previews, research tools) only see the HTML, and "#" told them there were no docs.
+import html as _html
+cfg = re.search(r'links:\s*\{(.*?)\n\s*\}', idx, flags=re.S).group(1)
+LINKS = dict(re.findall(r"(\w+):\s*'([^']*)'", cfg))
+def _href(m):
+    k = m.group(1)
+    return f'href="{_html.escape(LINKS[k], quote=True)}" data-link="{k}"' if k in LINKS else m.group(0)
+idx = re.sub(r'href="[^"]*" data-link="(\w+)"', _href, idx)
 p.write_text(idx)
-print('landing links to app.html and docs.html')
+print('landing links to app.html and docs.html, static hrefs:', len(re.findall(r'data-link=', idx)))

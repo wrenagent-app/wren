@@ -5,6 +5,7 @@ All notable changes to this project are listed here.
 ## [Unreleased]
 
 ### Added
+- Landing page: an "API reference" link in the footer, pointing to the hosted API's reference in `server/README.md`.
 - Landing page: a live $WREN staking section (`#staking`) with total staked, rewards still to pay out and the pool's end date, read straight from Robinhood Chain (falling back to the Wren server's relay), plus a "$WREN staking is live" link in the hero and a Staking link in the nav.
 - $WREN staking is live: WrenStaking is deployed on Robinhood Chain at `0xC8377DA83a2A3D521048c4C59db78EeB7741c615` and set in the app. Its runtime code matches `contracts/deploy/WrenStaking.json`. The deploy tool now says when the app already has a contract.
 - $WREN staking: `contracts/src/WrenStaking.sol`, a single-token pool on Robinhood Chain (stake $WREN, earn $WREN) based on Synthetix StakingRewards. No lock and no fee. Rewards come only from pools the owner funds, paid out over 1 to 365 days and split by share of the total staked. The owner can never move stakes, earned rewards or scheduled rewards, and can only take back unallocated rewards. 14 Hardhat tests, including a randomized solvency run.
@@ -20,6 +21,7 @@ All notable changes to this project are listed here.
 - The $WREN page no longer says nothing is staked: holding is still enough for a tier, and staking is separate and optional.
 
 ### Fixed
+- Landing page links now carry their real `href` in the HTML (docs, app, install, GitHub, npm and the rest) instead of `#` filled in by script, so link previews, research tools and readers without JavaScript can find the docs. `embed_app.py` writes them from `CONFIG.links` on every build.
 - Stake page: the "sign in to Privy again" advice now shows only for Privy's own email wallet. When an external wallet connected through Privy (such as Bitget Wallet) refuses a transaction, the page shows that wallet's error and does not ask for an email sign-in.
 - Staking deploy page: some wallet apps refused the deploy ("Transaction request failed", then "Authorization revoked"). The deploy now goes through the standard CREATE2 deployment proxy when Robinhood Chain has it, so the wallet sees an ordinary contract call. The owner, token and pool length are constructor arguments as before, and the deployed code is the same. After switching the wallet to Robinhood Chain, the page asks for its accounts again (for wallets that authorize a site per chain). A wallet's own refusal now says what to try next.
 - Server: an `ANTHROPIC_API_KEY` holding a character that cannot go in an HTTP header (often the "…" of a shortened copy) made every Terminal message fail with a bare "chat failed". Spaces, line breaks, zero-width characters and quotes around the key are now removed. Any other such character turns the AI off with a clear reason: `/api/health` reports `ai.problem: "key_invalid_characters"`, and chat answers 503 `ai_key_invalid` saying to paste the full key again. Other SDK errors now name their cause after "chat failed".
