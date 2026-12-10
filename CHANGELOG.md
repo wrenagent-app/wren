@@ -33,6 +33,7 @@ All notable changes to this project are listed here.
 - The $WREN page no longer says nothing is staked: holding is still enough for a tier, and staking is separate and optional.
 
 ### Fixed
+- Launch: when a chain's public RPC answered without a result (for example while rate limited), the check could stop with "Cannot convert undefined to a BigInt". The page now retries once and otherwise says the RPC did not answer and nothing was sent.
 - Landing page links now carry their real `href` in the HTML (docs, app, install, GitHub, npm and the rest) instead of `#` filled in by script, so link previews, research tools and readers without JavaScript can find the docs. `embed_app.py` writes them from `CONFIG.links` on every build.
 - Stake page: the "sign in to Privy again" advice now shows only for Privy's own email wallet. When an external wallet connected through Privy (such as Bitget Wallet) refuses a transaction, the page shows that wallet's error and does not ask for an email sign-in.
 - Staking deploy page: some wallet apps refused the deploy ("Transaction request failed", then "Authorization revoked"). The deploy now goes through the standard CREATE2 deployment proxy when Robinhood Chain has it, so the wallet sees an ordinary contract call. The owner, token and pool length are constructor arguments as before, and the deployed code is the same. After switching the wallet to Robinhood Chain, the page asks for its accounts again (for wallets that authorize a site per chain). A wallet's own refusal now says what to try next.
