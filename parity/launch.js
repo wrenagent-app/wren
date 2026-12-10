@@ -97,13 +97,23 @@ const LAUNCH=(()=>{
     const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
     try{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:ctl.signal});
       const j=await r.json().catch(()=>null);if(!j||typeof j!=='object')throw new Error('HTTP '+r.status);
-      if(j.error)throw Object.assign(new Error(j.error.message||'RPC error'),{data:j.error.data,rpc:true});return j.result}
+      if(j.error)throw Object.assign(new Error(j.error.message||'RPC error'),{data:j.error.data,rpc:true});
+      // a rate-limited or broken node can answer without a result; never hand that on as a value
+      if(!('result' in j)||j.result===undefined)throw new Error('no result (HTTP '+r.status+')');
+      return j.result}
     finally{clearTimeout(to)}
   }
+  const busy=(k,e)=>Object.assign(new Error(`${EVM[k].name}'s public RPC did not answer (${e.message||e}). Try again in a moment. Nothing was sent.`),{cause:e});
   async function rpc(k,method,params){
     if(k==='rh'&&viaRelay)return post(relay(),method,params);
     try{return await post(EVM[k].rd,method,params)}
-    catch(e){if(k!=='rh'||e.rpc||!relay())throw e;viaRelay=true;return post(relay(),method,params)}
+    catch(e){
+      if(e.rpc)throw e;
+      if(k==='rh'&&relay()){viaRelay=true;return post(relay(),method,params)}
+      // one quiet retry for a node that timed out, was rate limited or answered without a result
+      await new Promise(r=>setTimeout(r,700));
+      try{return await post(EVM[k].rd,method,params)}catch(e2){throw e2.rpc?e2:busy(k,e2)}
+    }
   }
   const ethCall=(k,to,data)=>rpc(k,'eth_call',[{to,data},'latest']);
   // a simulation from the user's address with a large balance written over it for the call only, so the check
