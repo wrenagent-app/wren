@@ -12,11 +12,11 @@ Launching a token is your decision and your risk. Wren does not review, list or 
 |---|---|---|---|
 | Robinhood Chain | [Pons](https://ponsfamily.com) | Ready | Browser wallet, or the wallet you signed in with |
 | Solana | [pump.fun](https://pump.fun) | Ready, when the Wren server has uploads switched on | Solana wallet: Phantom, Solflare or Backpack |
-| Base | [Clanker](https://clanker.world) | Beta | Browser wallet, or the wallet you signed in with |
-| BNB Chain | [flap.sh](https://flap.sh) | Beta | Browser wallet |
-| Elysium | [Montra](https://montramarkets.xyz) | Beta | Browser wallet |
+| Base | [Clanker](https://clanker.world) | Ready | Browser wallet, or the wallet you signed in with |
+| BNB Chain | [flap.sh](https://flap.sh) | Ready | Browser wallet |
+| Elysium | [Montra](https://montramarkets.xyz) | Ready | Browser wallet |
 
-A launchpad is switched on here once its contract calls have been checked against mainnet with simulations of real launches. **Beta** means that check passed but Wren has not yet made a real launch through it; it becomes **Ready** after one. Until a launchpad is switched on, its card says **Coming soon** and the page links to the launchpad's own site.
+A launchpad is switched on here once its contract calls have been checked against mainnet with simulations of real launches. **Beta** means that check passed but Wren has not yet made a real launch through it; it becomes **Ready** after one. All five have had a real launch. A choice that has not been used in a real launch yet (a Pons trade tax, a Clanker tax above 1%, a flap.sh tax token) still shows a Beta note in the review. Until a launchpad is switched on, its card says **Coming soon** and the page links to the launchpad's own site.
 
 The wallet you sign in to Wren with (Privy) works on Base and Robinhood Chain. For BNB Chain and Elysium, open the page in a browser wallet such as MetaMask, Rabby or Trust Wallet. For Solana, use a wallet that supports the Wallet Standard (Phantom, Solflare, Backpack), as an extension or in the wallet app's own browser.
 

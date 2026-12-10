@@ -3759,7 +3759,7 @@ const LAUNCH=(()=>{
        // the first buy settles in the same transaction that opens the curve, so nobody can trade in between;
        // the 1% floor only guards against the launch terms changing before the transaction lands
        if(f.buy>0n)tx=build(got*99n/100n);
-       return {tx,token,rows:[['Launch fee',fmtAmt(fee)+' ETH, to Pons'],
+       return {tx,token,beta:tax?'A Pons trade tax':'',rows:[['Launch fee',fmtAmt(fee)+' ETH, to Pons'],
          ...(f.buy>0n?[['First buy',fmtAmt(f.buy)+' ETH'],['You receive',`${fmtAmt(got,18,0)} ${esc(f.symbol)} (${(Number(got*10000n/supply)/100).toFixed(2)}% of ${fmtAmt(supply,18,0)})`]]:[]),
          ['Trade tax',tax?`${tax}% on every buy and sell, on top of Pons's fee, paid to ${shortA(from)}`:'None'],
          ['Creator fees','Paid to '+shortA(from)],['Graduation',`At ${fmtAmt(grad,18,3)} ETH in the curve`]]};
@@ -3767,7 +3767,7 @@ const LAUNCH=(()=>{
      tokenFrom(r){const t=k256('TokenLaunched(address,address,address,address,uint256,uint256)');const l=(r.logs||[]).find(l=>l.address.toLowerCase()===PONS_F&&l.topics[0]===t);return l?asAddr(l.topics[1]):null},
      errors(d){PONS_SEL=PONS_SEL||errSel(PONS_ERR);const n=PONS_SEL[String(d).slice(0,10)];return n?PONS_ERR[n]:null}},
     {k:'pump',chain:'sol',pad:'pump.fun',site:'https://pump.fun',siteL:'pump.fun',kind:'sol',img:'file',maxImg:4*1024*1024,ready:false,beta:false,what:'Bonding curve on Solana.',why:'pump.fun launches need image uploads to IPFS, and they are not switched on for this Wren server yet.',page:m=>'https://pump.fun/coin/'+m},
-    {k:'clanker',chain:'base',pad:'Clanker',site:'https://clanker.world',siteL:'clanker.world',kind:'evm',img:'url',ready:true,beta:true,
+    {k:'clanker',chain:'base',pad:'Clanker',site:'https://clanker.world',siteL:'clanker.world',kind:'evm',img:'url',ready:true,beta:false,
      what:'Clanker v5 on Base: a Uniswap v4 pool from the first block, with a 1% to 9% trade tax in ETH.',
      page:a=>'https://clanker.world/clanker/'+a,
      opts:{id:'lchTier',label:'Trade tax',help:'Charged on every buy and sell, in ETH. Clanker keeps 0.5% of each trade (0.6% to 0.9% when the tax is 6% to 9%); the rest is yours.',choices:TAXCH(true)},
@@ -3796,14 +3796,14 @@ const LAUNCH=(()=>{
        let got=0n;if(st.buy>0n){got=BigInt(out[2]);st.min=got*99n/100n;if(st.min===0n)throw new Error('The first buy is too small to get any tokens.')}
        // the deadline is set again from the latest block right before signing (finalize), so a slow review does not expire it
        this.st=st;this.build=build;this.params=params;
-       return {tx:build(),token:st.token,rows:[['Launch fee',st.fee>0n?fmtAmt(st.fee)+' ETH, to Clanker':'None (Clanker charges 0 today)'],
+       return {tx:build(),token:st.token,beta:tax>1?'A Clanker trade tax above 1%':'',rows:[['Launch fee',st.fee>0n?fmtAmt(st.fee)+' ETH, to Clanker':'None (Clanker charges 0 today)'],
          ...(st.buy>0n?[['First buy',fmtAmt(st.buy)+` ETH, ${tax}% tax included`],['You receive',`${fmtAmt(got,18,0)} ${esc(f.symbol)} (${(Number(got*10000n/10n**27n)/100).toFixed(2)}% of 1,000,000,000)`]]:[]),
          ['Trade tax',`${tax}% of every buy and sell, in ETH. Clanker keeps ${pc(cut)}% of each trade; ${pc(tax-cut)}% is yours to claim at ${shortA(from)}`],['Anti-snipe','For 20 seconds, other buyers pay a fee that falls from 99%']]};
      },
      async finalize(q){const st=this.st;if(!st)return q.tx;const b=await rpc('base','eth_getBlockByNumber',['latest',false]);st.now=BigInt(b.timestamp);return this.build()},
      tokenFrom(r){const t='0x207384e895174175cc774fe7f7457b37c382f27ebf53d37d5257b862f80eaf9c';const l=(r.logs||[]).find(l=>l.address.toLowerCase()===CLK_F.toLowerCase()&&l.topics[0]===t);return l?asAddr(l.topics[1]):null},
      errors(d){const n=CLK_SEL()[String(d).slice(0,10)];return n?CLK_ERR[n]:null}},
-    {k:'bnb',chain:'bnb',pad:'flap.sh',site:'https://flap.sh',siteL:'flap.sh',kind:'evm',img:'file',maxImg:3*1024*1024,ready:true,beta:true,
+    {k:'bnb',chain:'bnb',pad:'flap.sh',site:'https://flap.sh',siteL:'flap.sh',kind:'evm',img:'file',maxImg:3*1024*1024,ready:true,beta:false,
      what:'Bonding curve on BNB Chain. The token moves to PancakeSwap when 80% is sold.',
      page:a=>'https://flap.sh/bnb/'+a.toLowerCase(),
      opts:{id:'lchTier',label:'Trade tax',help:'None makes a standard flap.sh token. With a tax, every buy and sell pays it; after flap.sh\'s protocol share, the rest goes to you. A tax token\'s address ends in 7777.',choices:TAXCH(false)},
@@ -3824,7 +3824,7 @@ const LAUNCH=(()=>{
        let out;try{out=wordsOf(await simulate('bnb',build()))}catch(e){throw explain(e,'flap.sh')}
        if(asAddr(out[0]).toLowerCase()!==st.token.toLowerCase())throw new Error('flap.sh would create the token at another address than the one found. Nothing was sent.');
        this.st=st;this.build=build;this.f=f;
-       return {tx:build(),token:st.token,rows:[['Launch fee','None (flap.sh charges 0 today)'],
+       return {tx:build(),token:st.token,beta:tax?'A flap.sh tax token':'',rows:[['Launch fee','None (flap.sh charges 0 today)'],
          ...(st.buy>0n?[['First buy',fmtAmt(st.buy)+(tax?' BNB':' BNB, no fee on your own first buy')]]:[]),
          ...(tax?[['Trade tax',`${tax}% on every buy and sell. After flap.sh's protocol share, the rest goes to ${shortA(from)}`],['Trading','1% fee on the curve, then PancakeSwap']]
            :[['Trading','1% fee on the curve. After PancakeSwap, LP fees go to holders of 10,000+ tokens']]),['Image','Uploaded to flap.sh when you press Launch']]};
@@ -3843,7 +3843,7 @@ const LAUNCH=(()=>{
      },
      tokenFrom(r){const t='0x504e7f360b2e5fe33cbaaae4c593bc55305328341bf79009e43e0e3b7f699603';const l=(r.logs||[]).find(l=>l.address.toLowerCase()===FLAP_P.toLowerCase()&&l.topics[0]===t);return l?asAddr(wordsOf(l.data)[3]):null},
      errors(d){const n=FLAP_SEL[String(d).slice(0,10)];return n?FLAP_ERR[n]:null}},
-    {k:'montra',chain:'ely',pad:'Montra',site:'https://montramarkets.xyz',siteL:'montramarkets.xyz',kind:'evm',img:'url',ready:true,beta:true,
+    {k:'montra',chain:'ely',pad:'Montra',site:'https://montramarkets.xyz',siteL:'montramarkets.xyz',kind:'evm',img:'url',ready:true,beta:false,
      what:'Uniswap v4 pool on Elysium from the first block, in HYPE.',
      opts:{id:'lchTier',label:'Trading fee',help:'Charged on every trade in the pool. Your wallet receives the creator share.',choices:[[0,'1%'],[1,'2%'],[2,'3%'],[3,'5%'],[4,'10%']]},
      page:a=>'https://montramarkets.xyz/token/'+a.toLowerCase(),
@@ -4085,7 +4085,8 @@ const LAUNCH=(()=>{
        :`<p class="muted">${N} reads ${p.pad}'s live terms, builds the launch and runs it in a simulation from your address first. You see the fee, the first buy, the gas and the new token's address before your wallet opens.</p>
         <button class="btn light tk-go" data-lch="check"${S.busy?' disabled':''}>${I('shield')}Check the launch</button>`}
       <p class="stk-msg" id="lchMsg"></p>
-      ${p.beta?`<p class="fine lch-beta"><b>Beta.</b> ${p.pad}'s calls were checked against ${C.name} mainnet by simulation; ${N} has not made a real launch through it yet. Start with a small first buy, or none.</p>`:''}
+      ${p.beta?`<p class="fine lch-beta"><b>Beta.</b> ${p.pad}'s calls were checked against ${C.name} mainnet by simulation; ${N} has not made a real launch through it yet. Start with a small first buy, or none.</p>`
+        :q&&q.beta?`<p class="fine lch-beta"><b>Beta.</b> ${q.beta} was checked against ${C.name} mainnet by simulation; ${N} has not made a real launch with one yet. Start with a small first buy, or none.</p>`:''}
       <p class="fine">${sol?`Signed by your own wallet on Solana; the token key is made in this tab and never leaves it. ${N}'s server only hands out the one-time IPFS upload link: it never sees the launch and holds no key. ${N} adds no fee: you pay pump.fun's fees, PumpPortal's 0.5% on a first buy, and the network fee.`:`Signed by your own wallet on ${C.name}. ${N}'s server never sees the launch and holds no key, and ${N} adds no fee: you pay ${p.pad}'s fee and gas only.`}</p>`;
   }
   function recentHTML(){
